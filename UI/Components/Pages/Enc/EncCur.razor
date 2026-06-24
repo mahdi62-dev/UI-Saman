@@ -1,0 +1,155 @@
+﻿@page "/EncCur"
+
+<PageTitle>سامان سلامت - @PageTitle</PageTitle>
+
+<div class="container-fluid h-99">
+    <div class="row h-99">
+
+        <div class="col-md-3 col-sm-12">
+            <UI.Components.Shared.UC.Enc.EncSidebar @ref="_encSidebar" @bind-Enc="@enc" IsPage="false" IsEncCur="true"></UI.Components.Shared.UC.Enc.EncSidebar>
+        </div>
+        <div class="col-md-9 col-sm-12 stretch-card overflow-auto mb-2">
+            <div style="max-height: 40rem;">
+                <div class="card shadow">
+                    <div class="card-body">
+                        <div class="col-lg-12">
+                            <div class="border-bottom mt-4">
+                                <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain">
+                                    <Items>
+                                        <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-enc-add" Tooltip="جدید"/>
+                                        <DxToolbarItem IconCssClass="tb-icon tb-icon-printer" Tooltip="پرینت" Click="@DoEncPrint"/>
+                                        <DxToolbarItem IconCssClass="tb-icon tb-icon-enc-cancel" Tooltip="کنسلی بیمار" Click="@DoEncCancel"/>
+                                    </Items>
+                                </DxToolbar>
+                            </div>
+
+                            <div class="d-flex align-items-start border-bottom pt-4">
+                                <i class="tb-icon tb-icon-patient-profile  color-gray"></i>
+                                <div class="ms-4 px-2 ms-3">
+                                    <h6 @onclick="@DoEncEdit" class="color-gray fw-bold" role="button">پذیرش</h6>
+                                    <h6 class="text-muted mt-2">
+
+                                        @if (_AppDataState.EncCur.StartDate != null)
+                                        {
+                                            <small>
+                                                <i class="tb-icon tb-icon-calendar"></i>
+                                                <label> تاریخ پذیرش</label>
+                                                <label>
+                                                    @_AppDataState.EncCur.StartDate.Substring(11, 5)
+                                                </label>
+                                                <label>
+                                                    @_AppDataState.EncCur.StartDate.Substring(0, 10)
+                                                </label>
+                                            </small>
+                                        }
+                                    </h6>
+                                    <h6 class="text-muted">
+                                        @if (_AppDataState.EncCur.EndDate != null)
+                                        {
+                                            <small>
+                                                <i class="tb-icon tb-icon-calendar"></i>
+                                                <label> تاریخ ترخیص:</label>
+                                                <label>
+                                                    @_AppDataState.EncCur.EndDate.Substring(11, 5)
+                                                </label>
+                                                <span class="d-inline"></span>
+                                                <label>
+                                                    @_AppDataState.EncCur.EndDate.Substring(0, 10)
+                                                </label>
+                                            </small>
+                                        }
+                                    </h6>
+
+                                    <h6 class="text-muted">
+                                        <small>
+                                            <label>
+                                                بخش: @_AppDataState.EncCur.DepName
+                                            </label>
+
+                                            <label>
+                                                / علت مراجعه: @_AppDataState.EncCur.ChiefComplaintName
+                                            </label>
+                                        </small>
+                                    </h6>
+
+                                    @if (!string.IsNullOrEmpty(_AppDataState.EncCur.Description))
+                                    {
+                                        <h6 class="text-primary">
+                                            <small>
+                                                <label>
+                                                    @_AppDataState.EncCur.Description
+                                                </label>
+                                            </small>
+                                        </h6>
+                                    }
+                                </div>
+                            </div>
+
+                            <div class="d-flex align-items-start border-bottom pt-4">
+                                <i class="tb-icon tb-icon-enccur-profile color-gray"></i>
+                                <div class="ms-4 px-2 wrapper ms-3">
+                                    <h6 @onclick="@DoPaitentEdit" class="fw-bold color-gray" role="button">پرونده</h6>
+                                    <h6 class="text-muted">
+                                        <small>
+                                            <label>
+                                                وضعیت تاهل: @_AppDataState.EncCur.MaritalStatusName
+                                            </label>
+
+                                            <label>
+                                                / ملیت: @_AppDataState.EncCur.CountryName
+                                            </label>
+
+                                            <label>
+                                                / تحصیلات: @_AppDataState.EncCur.EducationLevelName
+                                            </label>
+
+                                            <label>
+                                                / شغل: @_AppDataState.EncCur.JobName
+                                            </label>
+                                        </small>
+                                    </h6>
+                                    <p class="text-muted">
+                                        <small>
+                                            @if (!string.IsNullOrEmpty(_AppDataState.EncCur.BirthDate))
+                                            {
+                                                <label>
+                                                    تاریخ تولد: @_AppDataState.EncCur.BirthDate.Substring(0, 10)
+                                                </label>
+                                            }
+                                            <label>
+                                                موبایل: @_AppDataState.EncCur.Mobile
+                                            </label>
+
+                                            <label>
+                                                / تلفن: @_AppDataState.EncCur.Tel
+                                            </label>
+
+                                            <label>
+                                                / آدرس: @_AppDataState.EncCur.AddressFull
+                                            </label>
+                                        </small>
+                                    </p>
+
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <UI.Components.Shared.UC.Enc.EncMedicalHistoryToolbar EncParam="@_AppDataState.EncCur"/>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+
+<UI.Components.Shared.UC.MassagePopup.MassagePopup PopupVisible="@_PopupDialogVisible"
+                                                   PopupHeaderText="@_PopupHeaderText"
+                                                   PopupMessage="@_PopupBodyMassage"
+                                                   PopupClosed="@PopupClosed"
+                                                   @bind-PopupResult="@_PopupResult"
+                                                   ButtonText1="@_ButtonText1"
+                                                   ButtonText2="@_ButtonText2"
+                                                   IsWarningMessage="@_IsWarningMessage">
+
+</UI.Components.Shared.UC.MassagePopup.MassagePopup>

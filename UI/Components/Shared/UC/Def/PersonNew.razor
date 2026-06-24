@@ -1,0 +1,664 @@
+﻿@page "/PersonNew"
+@using APP
+
+@layout MainLayout
+
+<PageTitle>سامان نوین/فرم تعریف پرسنل</PageTitle>
+<div class="row overflow-auto h-99">
+<div class="col-12 stretch-card">
+<div style="max-height: 40rem;">
+
+<div class="row">
+    <div class="col-lg-12 col-md-12 col-sm-12 mb-3 stretch-card">
+        <div class="card shadow">
+            <div class="card-body">
+                <div class="border-bottom mt-2">
+                    <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain" Title="سامان سلامت">
+                        <TitleTemplate>
+                            <h6 class="title">لیست کاربران</h6>
+                        </TitleTemplate>
+                    </DxToolbar>
+                </div>
+                <div class="row">
+                    <DxGrid @ref="@MyGrid"
+                            Data="@_PersList"
+                            KeyFieldName="PersID"
+                            ShowFilterRow="true"
+                            PageSizeSelectorAllRowsItemVisible="true"
+                            SizeMode="SizeMode.Small"
+                            ShowGroupPanel="true"
+                            CssClass="grid-size p-0"
+                            ColumnCaptionAlignment="GridTextAlignment.Right"
+                            SelectionMode="GridSelectionMode.Single"
+                            AllowSelectRowByClick="true"
+                            RowClick="OnRowClick"
+                            VirtualScrollingEnabled="true"
+                            FocusedRowEnabled="true">
+
+                        <ToolbarTemplate>
+                            <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain">
+
+                                <DxToolbarItem Text="انتخاب ستون" BeginGroup="true" Click="ColumnChooserButton_Click" IconCssClass="grid-toolbar-column-chooser"/>
+                                <DxToolbarItem Text="خروجی" IconCssClass="grid-toolbar-export">
+                                    <Items>
+                                        <DxToolbarItem Text="To XLSX" Click="ExportXlsxItem_Click"/>
+                                    </Items>
+                                </DxToolbarItem>
+                            </DxToolbar>
+                        </ToolbarTemplate>
+
+                        <Columns>
+                            <DxGridDataColumn Caption="غیر فعال" FieldName="IsDisable" Width="5%"/>
+                            <DxGridDataColumn Caption="کد" FieldName="PersID" Width="5%" TextAlignment="GridTextAlignment.Right"/>
+                            <DxGridDataColumn Caption="کد ملی" FieldName="NationalCode" Width="10%" TextAlignment="GridTextAlignment.Right"/>
+                            <DxGridDataColumn Caption="نام" FieldName="Name" Width="40%" TextAlignment="GridTextAlignment.Right"/>
+                            <DxGridDataColumn Caption="رسته" FieldName="PersTypeName" Width="10%" TextAlignment="GridTextAlignment.Right"/>
+                            <DxGridDataColumn Caption="گروه" FieldName="PersTypeGroup" Width="15%" TextAlignment="GridTextAlignment.Right"/>
+                            <DxGridDataColumn Caption="قرارداد" FieldName="ContractTypeName" Width="15%" TextAlignment="GridTextAlignment.Right"/>
+                            <DxGridDataColumn Caption="بخش" FieldName="DepName" Width="15%" TextAlignment="GridTextAlignment.Right"/>
+                            <DxGridDataColumn Caption="حقوق" FieldName="IsSalary" Width="15%"/>
+                            <DxGridDataColumn Caption="بیمه" FieldName="IsInsurance" Width="15%"/>
+                            <DxGridDataColumn Caption="کارانه" FieldName="IsPercase" Width="15%"/>
+                        </Columns>
+
+                        <TotalSummary>
+                            <DxGridSummaryItem SummaryType="GridSummaryItemType.Count"
+                                               FieldName="PersID"/>
+                        </TotalSummary>
+                    </DxGrid>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+<div class="col-lg-12 col-md-12 col-sm-12 mb-3 stretch-card">
+<div class="card shadow">
+<div class="card-body">
+<div class="border-bottom mt-2">
+    <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain" Title="سامان سلامت">
+        <TitleTemplate>
+            <h6 class="title">فرم تعریف پرسنل</h6>
+        </TitleTemplate>
+
+        <Items>
+            <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-printer" Tooltip="پرینت"/>
+            <DxToolbarItem IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره" Click="@DoSave" Enabled="_IsEnabled"/>
+            <DxToolbarItem IconCssClass="tb-icon tb-icon-new" Tooltip="جدید" Click="@DoNew"/>
+        </Items>
+    </DxToolbar>
+</div>
+<div class="row">
+
+@if (uiFirstNameVisible)
+{
+    <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+        <label class="@RequiredErrorFirstName control-label">@uiFirstNameCaption</label>
+        <DxMaskedInput @bind-Value="@_Pers.FirstName"
+                       Mask="@MaskValid.MaskPersian"
+                       MaskMode="@MaskMode.RegEx"
+                       Enabled="@_IsEnabled">
+            <DxRegExMaskProperties PlaceholdersVisible="false"/>
+        </DxMaskedInput>
+    </div>
+}
+
+@if (uiLastNameVisible)
+{
+    <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+        <label class="@RequiredErrorLastName control-label">@uiLastNameCaption</label>
+        <DxMaskedInput @bind-Value="@_Pers.LastName"
+                       Mask="@MaskValid.MaskPersian"
+                       MaskMode="@MaskMode.RegEx"
+                       Enabled="@_IsEnabled">
+            <DxRegExMaskProperties PlaceholdersVisible="false"/>
+        </DxMaskedInput>
+    </div>
+}
+
+@if (uiFatherNameVisible)
+{
+    <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+        <label class="@RequiredErrorFatherName control-label">@uiFatherNameCaption</label>
+        <DxMaskedInput @bind-Value="@_Pers.FatherName"
+                       Mask="@MaskValid.MaskPersian"
+                       MaskMode="@MaskMode.RegEx"
+                       Enabled="@_IsEnabled">
+            <DxRegExMaskProperties PlaceholdersVisible="false"/>
+        </DxMaskedInput>
+    </div>
+}
+
+@if (uiNationalCodeVisible)
+{
+    <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+        <label class="@RequiredErrorNationalCode control-label">@uiNationalCodeCaption</label>
+        <DxMaskedInput @bind-Value="@_Pers.NationalCode"
+                       Mask="@MaskValid.MaskNationalCode"
+                       MaskMode="@MaskMode.RegEx"
+                       Enabled="@_IsEnabled"
+                       BindValueMode="BindValueMode.OnInput">
+            <DxRegExMaskProperties PlaceholdersVisible="false"/>
+        </DxMaskedInput>
+    </div>
+}
+
+@if (uiIDCardNumberVisible)
+{
+    <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+        <label class="@RequiredErrorIDCardNumber control-label">@uiIDCardNumberCaption</label>
+        <DxMaskedInput @bind-Value="@_Pers.IDCardNumber"
+                       Mask="@MaskValid.MaskNum"
+                       MaskMode="@MaskMode.RegEx"
+                       Enabled="@_IsEnabled">
+            <DxRegExMaskProperties PlaceholdersVisible="false"/>
+        </DxMaskedInput>
+    </div>
+}
+
+
+@if (uiGenderVisible)
+{
+    <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+        <label class="@RequiredErrorGender control-label">@uiGenderCaption</label>
+        <DxComboBox Data="@AdrGenderList"
+                    @bind-Value="@_Pers.Gender"
+                    ListRenderMode="ListRenderMode.Entire"
+                    FilteringMode="DataGridFilteringMode.Contains"
+                    TextFieldName="Name"
+                    ValueFieldName="ID"
+                    DropDownWidthMode="DropDownWidthMode.EditorWidth"
+                    Enabled="@_IsEnabled"/>
+    </div>
+}
+
+
+@if (uiBirthDateVisible)
+{
+    <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+        <label class="@RequiredErrorBirthDate control-label">@uiBirthDateCaption</label>
+        <UI.Components.Shared.UC.UcDate @bind-SDateTime="@_Pers.BirthDate" Enabled="@_IsEnabled"/>
+    </div>
+}
+
+@if (uiMaritalStatusVisible)
+{
+    <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+        <label class="@RequiredErrorMarital control-label">@uiMaritalStatusCaption</label>
+        <DxComboBox Data="@AdrMaritalList"
+                    @bind-Value="@_Pers.MaritalStatus"
+                    ListRenderMode="ListRenderMode.Entire"
+                    FilteringMode="DataGridFilteringMode.Contains"
+                    TextFieldName="Name"
+                    ValueFieldName="ID"
+                    DropDownWidthMode="DropDownWidthMode.EditorWidth"
+                    Enabled="@_IsEnabled"/>
+    </div>
+}
+
+@if (uiPersTypeVisible)
+{
+    <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+        <label class="@RequiredErrorPersType control-label">@uiPersTypeCaption</label>
+        <DxComboBox Data="@AdrPersTypeList"
+                    @bind-Value="@_Pers.PersType"
+                    ListRenderMode="ListRenderMode.Entire"
+                    FilteringMode="DataGridFilteringMode.Contains"
+                    TextFieldName="Name"
+                    ValueFieldName="ID"
+                    DropDownWidthMode="DropDownWidthMode.EditorWidth"
+                    Enabled="@_IsEnabled"/>
+    </div>
+}
+@if (uiContractTypeVisible)
+{
+    <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+        <label class="@RequiredErrorContractType control-label">@uiContractTypeCaption</label>
+        <DxComboBox Data="@AdrContractTypeList"
+                    @bind-Value="@_Pers.ContractType"
+                    ListRenderMode="ListRenderMode.Entire"
+                    FilteringMode="DataGridFilteringMode.Contains"
+                    TextFieldName="Name"
+                    ValueFieldName="ID"
+                    DropDownWidthMode="DropDownWidthMode.EditorWidth"
+                    Enabled="@_IsEnabled"/>
+    </div>
+}
+
+
+@if (uiBankVisible)
+{
+    <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+        <label class="@RequiredErrorBank control-label">@uiBankCaption</label>
+        <DxComboBox Data="@AdrBankList"
+                    @bind-Value="@_Pers.Bank"
+                    ListRenderMode="ListRenderMode.Entire"
+                    FilteringMode="DataGridFilteringMode.Contains"
+                    TextFieldName="Name"
+                    ValueFieldName="ID"
+                    DropDownWidthMode="DropDownWidthMode.EditorWidth"
+                    Enabled="@_IsEnabled"/>
+    </div>
+}
+
+@if (uiBankAccountNumberVisible)
+{
+    <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+        <label class="@RequiredErrorBankAccountNumber control-label">@uiBankAccountNumberCaption</label>
+        <DxMaskedInput @bind-Value="@_Pers.BankAccountNumber"
+                       Mask="@MaskValid.MaskNum"
+                       MaskMode="@MaskMode.RegEx"
+                       Enabled="@_IsEnabled">
+            <DxRegExMaskProperties PlaceholdersVisible="false"/>
+        </DxMaskedInput>
+    </div>
+}
+
+@if (uiDepVisible)
+{
+    <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+        <label class="@RequiredErrorDep control-label">@uiDepCaption</label>
+        <DxComboBox Data="@DepList"
+                    @bind-Value="@_Pers.Dep"
+                    ListRenderMode="ListRenderMode.Entire"
+                    FilteringMode="DataGridFilteringMode.Contains"
+                    TextFieldName="Name"
+                    ValueFieldName="DepID"
+                    DropDownWidthMode="DropDownWidthMode.EditorWidth"
+                    Enabled="@_IsEnabled"/>
+    </div>
+}
+
+@if (uiFullNameEnVisible)
+{
+    <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+        <label class="@RequiredErrorFullNameEn control-label">@uiFullNameEnCaption</label>
+        <DxTextBox @bind-Text="@_Pers.FullNameEn"
+                   Enabled="@_IsEnabled">
+        </DxTextBox>
+    </div>
+}
+
+@if (uiCityVisible)
+{
+    <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+        <label class="@RequiredErrorCity control-label">@uiCityCaption</label>
+        <DxComboBox Data="@AdrCityList"
+                    @bind-Value="@_Pers.City"
+                    ListRenderMode="ListRenderMode.Entire"
+                    FilteringMode="DataGridFilteringMode.Contains"
+                    TextFieldName="Name"
+                    ValueFieldName="ID"
+                    DropDownWidthMode="DropDownWidthMode.EditorWidth"
+                    Enabled="@_IsEnabled"/>
+    </div>
+}
+
+@if (uiAddressDetailVisible)
+{
+    <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+        <label class="@RequiredErrorAddressDetail control-label">@uiAddressDetailCaption</label>
+        <DxTextBox @bind-Text="@_Pers.AddressDetail"
+                   Enabled="@_IsEnabled">
+        </DxTextBox>
+    </div>
+}
+
+@if (uiTelVisible)
+{
+    <div class="col-lg-5ths  col-md-4 col-sm-12 mt-2">
+        <label class="@RequiredErrorTel control-label">@uiTelCaption</label>
+        <DxMaskedInput @bind-Value="@_Pers.Tel"
+                       Mask="@MaskValid.MaskNum"
+                       MaskMode="@MaskMode.RegEx"
+                       Enabled="@_IsEnabled">
+            <DxRegExMaskProperties PlaceholdersVisible="false"/>
+        </DxMaskedInput>
+    </div>
+}
+@if (uiMobileVisible)
+{
+    <div class="col-lg-5ths  col-md-4 col-sm-12 mt-2">
+        <label class="@RequiredErrorMobile control-label">@uiMobileCaption</label>
+        <DxMaskedInput @bind-Value="@_Pers.Mobile"
+                       Mask="@MaskValid.MaskMobile"
+                       MaskMode="@MaskMode.RegEx"
+                       Enabled="@_IsEnabled">
+            <DxRegExMaskProperties PlaceholdersVisible="false"/>
+        </DxMaskedInput>
+    </div>
+}
+
+
+@if (uiEmailVisible)
+{
+    <div class="col-lg-5ths  col-md-4 col-sm-12 mt-2">
+        <label class="@RequiredErrorEmail control-label">@uiEmailCaption</label>
+        <DxMaskedInput @bind-Value="@_Pers.Email"
+                       Mask="@MaskValid.MaskEmail"
+                       MaskMode="@MaskMode.RegEx"
+                       Enabled="@_IsEnabled">
+            <DxRegExMaskProperties PlaceholdersVisible="false"/>
+        </DxMaskedInput>
+    </div>
+}
+
+
+@if (uiDescriptionVisible)
+{
+    <div class="col-lg-5ths col-lg-1 col-md-4 col-sm-12 mt-2">
+        <label class="@RequiredErrorDescription control-label">@uiDescriptionCaption</label>
+        <DxTextBox @bind-Text="@_Pers.Description"
+                   Enabled="@_IsEnabled">
+        </DxTextBox>
+    </div>
+}
+
+</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="row">
+    <div class="col-lg-12 col-md-12 col-sm-12 mb-3 stretch-card">
+        <div class="card shadow">
+            <div class="card-body">
+                <div class="border-bottom mt-2">
+                    <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain" Title="سامان سلامت">
+                        <TitleTemplate>
+                            <h6 class="title">تعریف کاربری</h6>
+                        </TitleTemplate>
+                    </DxToolbar>
+                </div>
+                <div class="row">
+
+                    @if (uiResuNameVisible)
+                    {
+                        <div class="col-lg-2 col-md-2 col-sm-12 mt-2">
+                            <label class="@RequiredErrorResuName control-label">@uiResuNameCaption</label>
+                            <DxTextBox @bind-Text="@_Pers.ResuName"
+                                       BindValueMode="BindValueMode.OnInput"
+                                       CssClass="dx-demo-editor-width"
+                                       @bind-value="@_Pers.ResuName"
+                                       Enabled="@_IsEnabled">
+                            </DxTextBox>
+                        </div>
+                    }
+
+                    @if (uiDrowssapVisible)
+                    {
+                        <div class="col-lg-2 col-md-2 col-sm-12 mt-2">
+                            <label class="@RequiredErrorDrowssap control-label">@uiDrowssapCaption</label>
+                            <DxTextBox @bind-Text="@_Pers.Drowssap"
+                                       BindValueMode="BindValueMode.OnInput"
+                                       Password="true"
+                                       CssClass="dx-demo-editor-width"
+                                       Enabled="@_IsEnabled">
+                            </DxTextBox>
+                        </div>
+                    }
+
+                    @if (uiIsDisableVisible)
+                    {
+                        <div class="col-lg-2 col-md-2 col-sm-12 mt-2">
+                            <label class="control-label d-block pb-1">@uiIsDisableCaption</label>
+                            <div style="border: 1px solid #ced4da; border-radius: 0.1875rem;">
+                                <DxCheckBox @bind-Checked="@_Pers.IsDisable" Enabled="@_IsEnabled">
+                                    <small class="pe-2">غیرفعال</small>
+                                </DxCheckBox>
+                            </div>
+                        </div>
+                    }
+
+                    @if (uiIsSalaryVisible)
+                    {
+                        <div class="col-lg-2 col-md-2 col-sm-12 mt-2">
+                            <label class="control-label d-block pb-1">@uiIsSalaryCaption</label>
+                            <div style="border: 1px solid #ced4da; border-radius: 0.1875rem;">
+                                <DxCheckBox @bind-Checked="@_Pers.IsSalary" Enabled="@_IsEnabled">
+                                    <small class="pe-2">حقوق</small>
+                                </DxCheckBox>
+                            </div>
+                        </div>
+                    }
+
+                    @if (uiIsInsuranceVisible)
+                    {
+                        <div class="col-lg-2 col-md-2 col-sm-12 mt-2">
+                            <label class="control-label d-block pb-1">@uiIsInsuranceCaption</label>
+                            <div style="border: 1px solid #ced4da; border-radius: 0.1875rem;">
+                                <DxCheckBox @bind-Checked="@_Pers.IsInsurance" Enabled="@_IsEnabled">
+                                    <small class="pe-2">بیمه</small>
+                                </DxCheckBox>
+                            </div>
+                        </div>
+                    }
+
+                    @if (uiIsPercaseVisible)
+                    {
+                        <div class="col-lg-2 col-md-2 col-sm-12 mt-2">
+                            <label class="control-label d-block pb-1">@uiIsPercaseCaption</label>
+                            <div style="border: 1px solid #ced4da; border-radius: 0.1875rem;">
+                                <DxCheckBox @bind-Checked="@_Pers.IsPercase" Enabled="@_IsEnabled">
+                                    <small class="pe-2">کارانه</small>
+                                </DxCheckBox>
+                            </div>
+                        </div>
+                    }
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-12 col-md-12 col-sm-12 mb-3 stretch-card">
+        <div class="card shadow">
+            <div class="card-body">
+                <div class="border-bottom mt-2">
+                    <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain" Title="سامان سلامت">
+                        <TitleTemplate>
+                            <h6 class="title">اطلاعات پزشک</h6>
+                        </TitleTemplate>
+                    </DxToolbar>
+                </div>
+                <div class="row">
+
+                    @if (uiRegNumberVisible)
+                    {
+                        <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+                            <label class="@RequiredErrorRegNumber control-label">@uiRegNumberCaption</label>
+                            <DxMaskedInput @bind-Value="@_Pers.RegNumber"
+                                           Mask="@MaskValid.MaskNum"
+                                           MaskMode="@MaskMode.RegEx"
+                                           Enabled="@_IsEnabled">
+                                <DxRegExMaskProperties PlaceholdersVisible="false"/>
+                            </DxMaskedInput>
+                        </div>
+                    }
+
+                    @if (uiDrRoleVisible)
+                    {
+                        <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+                            <label class="@RequiredErrorDrRole control-label">@uiDrRoleCaption</label>
+                            <DxComboBox Data="@AdrDrRoleTypeList"
+                                        @bind-Value="@_Pers.DrRoleType"
+                                        ListRenderMode="ListRenderMode.Entire"
+                                        FilteringMode="DataGridFilteringMode.Contains"
+                                        TextFieldName="Name"
+                                        ValueFieldName="ID"
+                                        DropDownWidthMode="DropDownWidthMode.EditorWidth"
+                                        Enabled="@_IsEnabled"/>
+                        </div>
+                    }
+                    @if (uiAcademicLevelVisible)
+                    {
+                        <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+                            <label class="@RequiredErrorAcademicLevel control-label">@uiAcademicLevelCaption</label>
+                            <DxComboBox Data="@AdrAcademicLevelList"
+                                        @bind-Value="@_Pers.AcademicLevel"
+                                        ListRenderMode="ListRenderMode.Entire"
+                                        FilteringMode="DataGridFilteringMode.Contains"
+                                        TextFieldName="Name"
+                                        ValueFieldName="ID"
+                                        DropDownWidthMode="DropDownWidthMode.EditorWidth"
+                                        Enabled="@_IsEnabled"/>
+                        </div>
+                    }
+                    @if (uiDrExpertVisible)
+                    {
+                        <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+                            <label class="@RequiredErrorDrExpert control-label">@uiDrExpertCaption</label>
+                            <DxComboBox Data="@AdrDrExpertList"
+                                        @bind-Value="@_Pers.DrExpert"
+                                        ListRenderMode="ListRenderMode.Entire"
+                                        FilteringMode="DataGridFilteringMode.Contains"
+                                        TextFieldName="Name"
+                                        ValueFieldName="ID"
+                                        DropDownWidthMode="DropDownWidthMode.EditorWidth"
+                                        Enabled="@_IsEnabled"/>
+                        </div>
+                    }
+                    @if (uiDrExpertiseVisible)
+                    {
+                        <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+                            <label class="@RequiredErrorDrExpertise control-label">@uiDrExpertiseCaption</label>
+                            <DxComboBox Data="@AdrDrExpertiseList"
+                                        @bind-Value="@_Pers.DrExpertise"
+                                        ListRenderMode="ListRenderMode.Entire"
+                                        FilteringMode="DataGridFilteringMode.Contains"
+                                        TextFieldName="Name"
+                                        ValueFieldName="ID"
+                                        DropDownWidthMode="DropDownWidthMode.EditorWidth"
+                                        Enabled="@_IsEnabled"/>
+                        </div>
+                    }
+                    @if (uiDrLevelVisible)
+                    {
+                        <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+                            <label class="@RequiredErrorDrLevel control-label">@uiDrLevelCaption</label>
+                            <DxComboBox Data="@AdrDrLevelList"
+                                        @bind-Value="@_Pers.DrLevel"
+                                        ListRenderMode="ListRenderMode.Entire"
+                                        FilteringMode="DataGridFilteringMode.Contains"
+                                        TextFieldName="Name"
+                                        ValueFieldName="ID"
+                                        DropDownWidthMode="DropDownWidthMode.EditorWidth"
+                                        Enabled="@_IsEnabled"/>
+                        </div>
+                    }
+                    @if (uiDrUiTypeVisible)
+                    {
+                        <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+                            <label class="@RequiredErrorDrUiType control-label">@uiDrUiTypeCaption</label>
+                            <DxComboBox Data="@AdrDrUiTypeList"
+                                        @bind-Value="@_Pers.DrUiType"
+                                        ListRenderMode="ListRenderMode.Entire"
+                                        FilteringMode="DataGridFilteringMode.Contains"
+                                        TextFieldName="Name"
+                                        ValueFieldName="ID"
+                                        DropDownWidthMode="DropDownWidthMode.EditorWidth"
+                                        Enabled="@_IsEnabled"/>
+                        </div>
+                    }
+
+                    @if (uiIsFullTimeVisible)
+                    {
+                        <div class="col-lg-5ths col-lg-1 col-md-4 col-sm-12 mt-2">
+                            <label class="control-label d-block pb-1">@uiIsFullTimeCaption</label>
+                            <div style="border: 1px solid #ced4da; border-radius: 0.1875rem;">
+                                <DxCheckBox @bind-Checked="@_Pers.IsFullTime" Enabled="@_IsEnabled">
+                                    <small class="pe-2">هیئت علمی</small>
+                                </DxCheckBox>
+                            </div>
+                        </div>
+                    }
+
+                    @if (uiShareVisible)
+                    {
+                        <div class="col-lg-5ths col-lg-1 col-md-4 col-sm-12 mt-2">
+                            <label class="control-label d-block pb-1">@uiShareCaption</label>
+                            <div style="border: 1px solid #ced4da; border-radius: 0.1875rem;">
+                                <DxCheckBox @bind-Checked="@_Pers.Share" Enabled="@_IsEnabled">
+                                    <small class="pe-2">سهامدار</small>
+                                </DxCheckBox>
+                            </div>
+                        </div>
+                    }
+
+                    @if (uiShareCountVisible)
+                    {
+                        <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+                            <label class="@RequiredErrorShareCount control-label">@uiShareCountCaption</label>
+                            <DxMaskedInput @bind-Value="@_Pers.ShareCount"
+                                           Mask="@MaskValid.MaskNum"
+                                           MaskMode="@MaskMode.RegEx"
+                                           Enabled="@_IsEnabled">
+                                <DxRegExMaskProperties PlaceholdersVisible="false"/>
+                            </DxMaskedInput>
+                        </div>
+                    }
+
+                    @if (uiSignTextEnVisible)
+                    {
+                        <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+                            <label class="control-label">@uiSignTextEnCaption</label>
+                            <DxMaskedInput @bind-Value="@_Pers.SignTextEn"
+                                           Mask="@MaskValid.MaskEnglish"
+                                           MaskMode="@MaskMode.RegEx"
+                                           Enabled="@_IsEnabled">
+                                <DxRegExMaskProperties PlaceholdersVisible="false"/>
+                            </DxMaskedInput>
+                        </div>
+                    }
+
+                    @if (uiSignTextFaVisible)
+                    {
+                        <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+                            <label class="control-label">@uiSignTextFaCaption</label>
+                            <DxMaskedInput @bind-Value="@_Pers.SignTextFa"
+                                           Mask="@MaskValid.MaskPersian"
+                                           MaskMode="@MaskMode.RegEx"
+                                           Enabled="@_IsEnabled">
+                                <DxRegExMaskProperties PlaceholdersVisible="false"/>
+                            </DxMaskedInput>
+                        </div>
+                    }
+
+                    @if (uiDrIsPortalVisible)
+                    {
+                        <div class="col-lg-5ths col-lg-1 col-md-4 col-sm-12 mt-2">
+                            <label class="control-label d-block pb-1">@uiDrIsPortalCaption</label>
+                            <div style="border: 1px solid #ced4da; border-radius: 0.1875rem;">
+                                <DxCheckBox @bind-Checked="@_Pers.DrIsPortal" Enabled="@_IsEnabled">
+                                    <small class="pe-2">@uiDrIsPortalCaption</small>
+                                </DxCheckBox>
+                            </div>
+                        </div>
+                    }
+
+                    @if (uiExplainVisible)
+                    {
+                        <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+                            <label class="control-label">@uiExplainCaption</label>
+                            <DxTextBox @bind-Text="@_Pers.Explain"
+                                       Enabled="@_IsEnabled">
+                            </DxTextBox>
+                        </div>
+                    }
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+</div>
+</div>
+
+<style>
+    .grid-size { max-height: 300px; }
+</style>

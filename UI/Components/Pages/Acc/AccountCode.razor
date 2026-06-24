@@ -1,0 +1,129 @@
+﻿@page "/AccountCode"
+
+@layout MainLayout
+
+@inject NavigationManager UriHelper
+<PageTitle>سامان سلامت - @PageTitle</PageTitle>
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-6 col-sm-12 stretch-card">
+            <div class="card">
+                <div class="card-body shadow">
+                    <div class="col-md-12 text-center">
+                        <h5 class="card-title cw-320">لیست حساب‌ها</h5>
+
+                        <DxTreeView @ref="@treeView"
+                                    Data="@_AccList"
+                                    AnimationType="LayoutAnimationType.Slide"
+                                    FilterMinLength="2"
+                                    ShowFilterPanel="true"
+                                    Target="_blank"
+                                    FilterMode="NavigationFilterMode.EntireBranch"
+                                    AllowSelectNodes="true"
+                                    SelectionChanged="@SelectAccChanged"
+                                    CssClass="rtl"
+                                    NodeExpandCollapseAction="TreeViewNodeExpandCollapseAction.NodeClick"
+                                    CollapseButtonIconCssClass="oi oi-minus"
+                                    ExpandButtonIconCssClass="oi oi-plus">
+                            <DataMappings>
+                                <DxTreeViewDataMapping Text="AccountCodeName"
+                                                       Key="AccountID"
+                                                       ParentKey="ParentID"
+                                                       Target="SelectedGroup"/>
+                            </DataMappings>
+                        </DxTreeView>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+        <div class="col-md-6 col-sm-12 stretch-card">
+            <div class="card">
+                <div class="card-body shadow">
+                    <div class="row">
+
+                        <div class="col-md-12 col-sm-12 mt-2">
+                            <label class="control-label">سطح حساب</label>
+                            <DxComboBox Data="@AdrAccountLevel"
+                                        @bind-Value="@_Acc.AccountLevel"
+                                        ListRenderMode="ListRenderMode.Entire"
+                                        FilteringMode="DataGridFilteringMode.Contains"
+                                        TextFieldName="Name"
+                                        ValueFieldName="ID"
+                                        DropDownWidthMode="DropDownWidthMode.EditorWidth"/>
+                        </div>
+
+                        <div class="col-md-12 col-sm-12 mt-2">
+                            <label class="control-label">حساب سرشاخه</label>
+                            <DxTextBox @bind-Text="@_Acc.AccountCode">
+                            </DxTextBox>
+
+                            <DxComboBox Data="@AdrAccountLevel"
+                                        @bind-Value="@_Acc.AccountLevel"
+                                        ListRenderMode="ListRenderMode.Entire"
+                                        FilteringMode="DataGridFilteringMode.Contains"
+                                        TextFieldName="Name"
+                                        ValueFieldName="ID"
+                                        DropDownWidthMode="DropDownWidthMode.EditorWidth"/>
+                        </div>
+
+                        <div class="col-md-12 col-sm-12 mt-2">
+                            <label class="control-label">حساب سرشاخه</label>
+                            <DxTextBox @bind-Text="@_Acc.AccountCode">
+                            </DxTextBox>
+
+                            <DxComboBox Data="@AdrAccountLevel"
+                                        @bind-Value="@_Acc.AccountLevel"
+                                        ListRenderMode="ListRenderMode.Entire"
+                                        FilteringMode="DataGridFilteringMode.Contains"
+                                        TextFieldName="Name"
+                                        ValueFieldName="ID"
+                                        DropDownWidthMode="DropDownWidthMode.EditorWidth"/>
+                        </div>
+
+                        <div class="col-md-12 col-sm-12 mt-2">
+                            <label class="control-label">کد</label>
+                            <DxTextBox @bind-Text="@_Acc.AccountCode">
+                            </DxTextBox>
+                        </div>
+
+                        <div class="col-md-12 col-sm-12 mt-2">
+                            <label class="control-label">عنوان حساب</label>
+                            <DxTextBox @bind-Text="@_Acc.AccountName">
+                            </DxTextBox>
+                        </div>
+
+                        <div class="col-md-12 col-sm-12 mt-2">
+                            <label class="control-label">عنوان حساب 2</label>
+                            <DxTextBox @bind-Text="@_Acc.AccountName2">
+                            </DxTextBox>
+                        </div>
+
+                        <div class="col-md-12 col-sm-12 mt-2">
+                            <label class="control-label d-block pb-1">وضعیت</label>
+                            <div style="border: 1px solid #ced4da; border-radius: 0.1875rem;">
+                                <DxCheckBox @bind-Checked="@_Acc.IsDisable">
+                                    <small class="pe-2">غیرفعال</small>
+                                </DxCheckBox>
+                            </div>
+                        </div>
+
+                        <div class="col-md-12 col-sm-12 mt-2">
+                            <label class="control-label d-block">ماهیت</label>
+                            <DxRadioGroup Items="@AdrAccountType"
+                                          @bind-Value="@_Acc.AccountType"
+                                          ValueFieldName="ID"
+                                          TextFieldName="Name"
+                                          Layout="RadioGroupLayout.Horizontal"
+                                          CssClass="dx-demo-radio-group"/>
+                        </div>
+
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

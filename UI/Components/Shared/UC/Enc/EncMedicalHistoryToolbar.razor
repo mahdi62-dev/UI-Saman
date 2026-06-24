@@ -1,0 +1,246 @@
+﻿@page "/EncMedicalHistoryToolbar"
+@using BLL.Models
+@using Enc = BLL.Models.Enc
+@using SFHeartMD = BLL.Models.SFHeartMD
+@using DrDesk = BLL.Models.DrDesk
+@inject IJSRuntime JS
+
+<div class="col-lg-12 col-md-12 col-sm-12 pt-2">
+    <div class="card shadow">
+        <div class="card-body">
+            <div class="row">
+                <div class="d-flex justify-content-between">
+
+                    <div class="rtl">
+                        <label role="button" class="@SFHeartMDCss" @onclick="@(e => HeartMedicalHistoryShow(true))">شرح حال</label>
+                        <label role="button" class="@DrPrescriptionHistoryCss" @onclick="@(e => DrPrescriptionHistoryShow(true))">سوابق نسخ</label>
+                        <label role="button" class="@DrVisitCss" @onclick="@(e => DrVisitShow(true))">ویزیت</label>
+                        <label role="button" class="@DrPrescriptionCss" @onclick="@(e => DrPrescShow(true))">نسخه نویسی </label>
+                        <label role="button" class="@DrPrescriptionCss" @onclick="@(e => HFFollowupHistoryShow(true))">HF Followup History</label>
+                    </div>
+
+                    <h6 class="ltr">
+                        <small>@_AppDataState.EncCur.StartDate - تاریخ مراجعه</small>
+                    </h6>
+
+                </div>
+            </div>
+
+            <div class="row pt-3">
+                <div class="d-flex justify-content-between">
+                    <h6 class="rtl text-success">
+                        @if (!string.IsNullOrEmpty(_md.ChiefComplaintText))
+                        {
+                            <small>@_md.ChiefComplaintText</small>
+                        }
+                    </h6>
+
+                    <h6 class="text-info ltr">
+                        @if (!string.IsNullOrEmpty(_md.MDHistoryText))
+                        {
+                            <small>@_md.MDHistoryText</small>
+                        }
+                    </h6>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<div class="flex-grow-1 mt-2">
+
+    @if (ShowComponentHeartMedicalHistory)
+    {
+        <UI.Components.Shared.UC.SF.SFHeartMedicalHistory OnLoad="@(e => Load())" OnClose="Close"></UI.Components.Shared.UC.SF.SFHeartMedicalHistory>
+    }
+    @if (ShowComponentDrPrescHistory)
+    {
+        <UI.Components.Shared.UC.Dr.DrPrescHistory OnLoad="@(e => Load())"></UI.Components.Shared.UC.Dr.DrPrescHistory>
+    }
+    @if (ShowComponentDrVisit)
+    {
+        <UI.Components.Shared.UC.Dr.DrVisit OnLoad="@(e => Load())" OnClose="Close"></UI.Components.Shared.UC.Dr.DrVisit>
+    }
+    @if (ShowComponentDrPresc)
+    {
+        <UI.Components.Shared.UC.Dr.DrPresc OnLoad="@(e => Load())"></UI.Components.Shared.UC.Dr.DrPresc>
+    }
+    @if (ShowComponentHFFollowupHistoryShow)
+    {
+        <UI.Components.Shared.UC.SF.HFFollowupHistory OnLoad="@(e => Load())" OnClose="Close"></UI.Components.Shared.UC.SF.HFFollowupHistory>
+    }
+</div>
+
+@code {
+
+    [Parameter] public Enc EncParam { get; set; }
+
+    protected string DrPrescriptionCss, DrPrescriptionLabCss, DrPrescriptionHistoryCss, DrVisitCss, SFHeartMDCss;
+
+    bool ShowComponentHeartMedicalHistory { get; set; }
+    bool ShowComponentDrPrescHistory { get; set; }
+    bool ShowComponentDrVisit { get; set; }
+    bool ShowComponentDrPresc { get; set; }
+    bool ShowComponentHFFollowupHistoryShow { get; set; }
+
+
+    protected SFHeartMD _md = new();
+    protected DrDesk drDesk = new();
+    protected BLL.DrDesk _bllDrDesk = new();
+
+    protected List<DrDeskEncHistory> _DrDeskEncHistory = new();
+    protected List<DrDeskEncDocuments> _DrDeskEncDocuments = new();
+    protected List<DrDeskEncServiceHistory> _DrDeskEncServiceHistory = new();
+
+    protected DrDeskEncStatus _DrDeskEncStatus = new();
+
+    protected BLL.SFHeartMD _bllSFHeartMD = new();
+
+    protected int _drDeskID = 1;
+
+
+    protected override void OnParametersSet()
+    {
+        ShowComponentDrVisit = false;
+        ShowComponentHeartMedicalHistory = false;
+        ShowComponentDrPrescHistory = false;
+        ShowComponentDrPresc = false;
+        ShowComponentHFFollowupHistoryShow = false;
+
+        Load();
+    }
+
+    protected void Load()
+    {
+        LoadEncStatuseDrJob();
+        LoadMD();
+    }
+
+    protected void LoadMD()
+    {
+        _md = new SFHeartMD();
+        _md.CRUD = 1;
+        _md.FuncType = 1;
+        _md.EncID = _AppDataState.EncCur.EncID;
+
+        _md = _bllSFHeartMD.SFHeartMDCUD(_md);
+
+        if (_md.SFHeartMDID == 0)
+        {
+            _md.CRUD = 1;
+            _md.FuncType = 2;
+            _md.EncID = _AppDataState.EncCur.EncID;
+            _md.PatientID = _AppDataState.EncCur.PatientID;
+            _md = _bllSFHeartMD.SFHeartMDCUD(_md);
+        }
+    }
+
+
+    public void LoadEncStatuseDrJob()
+    {
+        #region EncStatuseDrJob
+
+        drDesk.DrDeskID = 0;
+        drDesk.FuncType = 5;
+        drDesk.EncID = _AppDataState.EncCur.EncID;
+
+        _DrDeskEncStatus = _bllDrDesk.DrDeskEncStatusCRUD(drDesk);
+
+        DrPrescriptionCss = DrPrescriptionLabCss =
+            DrPrescriptionHistoryCss = DrVisitCss = SFHeartMDCss = "badge bg-light text-dark";
+
+        if (_DrDeskEncStatus.IsDrPrescriptionDrug == 1 && _DrDeskEncStatus.IsDrPrescriptionLab == 1)
+        {
+            DrPrescriptionCss = "badge bg-dark";
+        }
+
+        if (_DrDeskEncStatus.IsDrPrescriptionHistory == 1)
+        {
+            DrPrescriptionHistoryCss = "badge bg-dark";
+        }
+
+        if (_DrDeskEncStatus.IsDrVisit == 1)
+        {
+            DrVisitCss = "badge bg-dark";
+        }
+
+        if (_DrDeskEncStatus.IsSFHeartMD == 1)
+        {
+            SFHeartMDCss = "badge bg-dark";
+        }
+
+        #endregion
+    }
+
+    #region Inject
+
+    [Inject] IJSRuntime JSRuntime { get; set; }
+
+    [Inject] protected NavigationManager NavigationManager { get; set; }
+
+    [Inject] protected AppDataState _AppDataState { get; set; }
+
+    #endregion
+
+
+    private void DrVisitShow(bool show)
+    {
+        ShowComponentDrVisit = show;
+
+        ShowComponentHeartMedicalHistory = false;
+        ShowComponentDrPrescHistory = false;
+        ShowComponentDrPresc = false;
+        ShowComponentHFFollowupHistoryShow = false;
+    }
+
+    private void HeartMedicalHistoryShow(bool show)
+    {
+        ShowComponentHeartMedicalHistory = show;
+
+        ShowComponentDrPrescHistory = false;
+        ShowComponentDrVisit = false;
+        ShowComponentDrPresc = false;
+        ShowComponentHFFollowupHistoryShow = false;
+    }
+
+    private void DrPrescriptionHistoryShow(bool show)
+    {
+        ShowComponentDrPrescHistory = show;
+
+        ShowComponentHeartMedicalHistory = false;
+        ShowComponentDrVisit = false;
+        ShowComponentDrPresc = false;
+        ShowComponentHFFollowupHistoryShow = false;
+    }
+
+    private void DrPrescShow(bool show)
+    {
+        ShowComponentDrPresc = show;
+
+        ShowComponentDrPrescHistory = false;
+        ShowComponentHeartMedicalHistory = false;
+        ShowComponentDrVisit = false;
+        ShowComponentHFFollowupHistoryShow = false;
+    }
+
+    private void HFFollowupHistoryShow(bool show)
+    {
+        ShowComponentHFFollowupHistoryShow = show;
+
+        ShowComponentDrPresc = false;
+        ShowComponentDrPrescHistory = false;
+        ShowComponentHeartMedicalHistory = false;
+        ShowComponentDrVisit = false;
+    }
+
+    protected void Close()
+    {
+        ShowComponentDrPresc = false;
+        ShowComponentDrPrescHistory = false;
+        ShowComponentHeartMedicalHistory = false;
+        ShowComponentDrVisit = false;
+        ShowComponentHFFollowupHistoryShow = false;
+    }
+
+}

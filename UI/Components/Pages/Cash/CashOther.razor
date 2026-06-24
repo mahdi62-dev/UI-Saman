@@ -1,0 +1,306 @@
+﻿@page "/CashOther"
+@using APP
+@layout MainLayout
+
+<PageTitle>سامان سلامت - @PageTitle</PageTitle>
+<div class="container-fluid">
+<div class="row">
+<div class="col-md-3 col-sm-12 stretch-card">
+    <div class="card shadow">
+        <div class="card-body">
+            <div class="col-md-12 text-center pb-0">
+                <div class="border-bottom" alt="صندوق">
+
+                    <div class="d-flex justify-content-center pb-3" alt="صندوق">
+                        <p class="tb-icon-4 tb-icon-cash-other"></p>
+                    </div>
+
+                    <div class="mb-0 mt-0 justify-content-center">
+                        <h5>قبض</h5>
+
+                        <div class="d-flex justify-content-center">
+
+                            <div class="ps-2 pt-1">
+                                <p class="tb-icon tb-icon-double-right" role="button" @onclick="@(e => CashNavigate(100))" alt="CashLast"></p>
+                            </div>
+
+                            <div class="ps-2 pt-1">
+                                <p class="tb-icon tb-icon-right" role="button" @onclick="@(e => CashNavigate(101))" alt="CashNext"></p>
+                            </div>
+
+                            <div style="width: 100px;">
+                                <DxMaskedInput @bind-Value="@_Cash.CashID"
+                                               @onkeyup="@PageCode_keyup"
+                                               Mask="@MaskValid.MaskNum"
+                                               MaskMode="@MaskMode.RegEx"
+                                               InputCssClass="text-center">
+                                    <DxRegExMaskProperties PlaceholdersVisible="false"/>
+                                </DxMaskedInput>
+                            </div>
+
+                            <div class="ps-2 pt-1">
+                                <p class="tb-icon tb-icon-left" role="button" @onclick="@(e => CashNavigate(102))" alt="CashPre"></p>
+                            </div>
+
+                            <div class="ps-2 pt-1">
+                                <p class="tb-icon tb-icon-double-left" role="button" @onclick="@(e => CashNavigate(103))" alt="CashFirst"></p>
+                            </div>
+
+                        </div>
+
+                        <p class="mx-auto pt-4" dir="ltr">
+                            <small>تاریخ قبض</small>
+                        </p>
+                        <p class="mx-auto" dir="ltr">
+                            <small>@_Cash.CashDate</small>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="col-md-9 col-sm-12 stretch-card">
+
+<div class="row">
+    <div class="card shadow">
+        <div class="card-body">
+
+            <div class="border-bottom mt-4">
+                <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain" Title="سامان سلامت">
+
+                    <TitleTemplate>
+                        <h6 class="title">صندوق متفرقه</h6>
+                    </TitleTemplate>
+
+                    <Items>
+                        <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-printer" Tooltip="پرینت" Click="@DoPrint"/>
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره" Click="@DoSave"/>
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-new" Tooltip="جدید" Click="@DoNew"/>
+                    </Items>
+                </DxToolbar>
+            </div>
+
+            <div class="row">
+
+                @*مبلغ پرداختی / دریافتی*@
+                <div class="col-lg-5ths col-md-2 col-sm-12 mt-2">
+                    <label class="@CaptionPayAmountCss control-label">مبلغ پرداختی / دریافتی</label>
+                    <DxMaskedInput @bind-Value="@_Cash.PayAmount"
+                                   Mask="n0"
+                                   Enabled="@_enabled"
+                                   BindValueMode="BindValueMode.OnInput">
+                    </DxMaskedInput>
+                </div>
+
+                @*نوع تراکنش*@
+                <div class="col-lg-5ths col-md-2 col-sm-12 mt-2">
+                    <label class="@CaptionTransTypeCss control-label">نوع تراکنش</label>
+                    <DxComboBox Data="@_AdrTransTypeList"
+                                ListRenderMode="ListRenderMode.Entire"
+                                FilteringMode="DataGridFilteringMode.Contains"
+                                TextFieldName="Name"
+                                ValueFieldName="ID"
+                                @bind-Value="@_Cash.TransType"
+                                Enabled="@_enabled"/>
+                </div>
+
+                @*نحوه پرداخت*@
+                <div class="col-lg-5ths col-md-2 col-sm-12 mt-2">
+                    <label class="@CaptionPayTypeCss control-label">نحوه پرداخت</label>
+                    <DxComboBox Data="@_AdrPayTypeList"
+                                ListRenderMode="ListRenderMode.Entire"
+                                FilteringMode="DataGridFilteringMode.Contains"
+                                TextFieldName="Name"
+                                ValueFieldName="ID"
+                                @bind-Value="@_Cash.PayType"
+                                Enabled="@_enabled"/>
+                </div>
+
+                @*گروه*@
+                <div class="col-lg-5ths col-md-2 col-sm-12 mt-2">
+                    <label class="@CaptionPayGroupCss control-label">گروه</label>
+                    <DxComboBox Data="@_AdrPayGroupList"
+                                ListRenderMode="ListRenderMode.Entire"
+                                FilteringMode="DataGridFilteringMode.Contains"
+                                TextFieldName="Name"
+                                ValueFieldName="ID"
+                                @bind-Value="@_Cash.PayGroup"
+                                Enabled="@_enabled"/>
+                </div>
+
+                @*پزشک*@
+                <div class="col-lg-5ths col-md-2 col-sm-12 mt-2">
+                    <label class="control-label">پزشک</label>
+                    <DxComboBox Data="@_DrList"
+                                ListRenderMode="ListRenderMode.Entire"
+                                FilteringMode="DataGridFilteringMode.Contains"
+                                TextFieldName="Name"
+                                ValueFieldName="DrID"
+                                @bind-Value="@_Cash.DrID"
+                                Enabled="@_enabled"/>
+                </div>
+            </div>
+
+            <div class="row">
+
+                @*بانک*@
+                <div class="col-lg-5ths col-md-2 col-sm-12 mt-2">
+                    <label class="@CaptionBankCss control-label">بانک</label>
+                    <DxComboBox Data="@_AdrBankList"
+                                ListRenderMode="ListRenderMode.Entire"
+                                FilteringMode="DataGridFilteringMode.Contains"
+                                TextFieldName="Name"
+                                ValueFieldName="ID"
+                                @bind-Value="@_Cash.Bank"
+                                Enabled="@_enabled"/>
+                </div>
+
+                <!-- شماره فیش / چک -->
+                <div class="col-lg-5ths col-md-2 col-sm-12 mt-2">
+                    <label class="control-label">شماره فیش / چک</label>
+                    <DxTextBox @bind-Text="@_Cash.BankNumber"
+                               BindValueMode="BindValueMode.OnInput"
+                               Enabled="@_enabled">
+                    </DxTextBox>
+                </div>
+
+                <!-- تاریخ فیش / چک -->
+                <div class="col-lg-5ths col-md-2 col-sm-12 mt-2">
+                    <label class="control-label">تاریخ فیش / چک</label>
+                    <UI.Components.Shared.UC.UcDate @bind-SDateTime="@_Cash.BankDate"
+                                                    Enabled="@_enabled"/>
+                </div>
+
+                <!-- گیرنده -->
+                <div class="col-lg-5ths col-md-2 col-sm-12 mt-2">
+                    <label class="control-label">گیرنده</label>
+                    <DxTextBox @bind-Text="@_Cash.Receiver"
+                               BindValueMode="BindValueMode.OnInput"
+                               Enabled="@_enabled">
+                    </DxTextBox>
+                </div>
+
+                @*بابت*@
+                <div class="col-lg-5ths col-md-2 col-sm-12 mt-2">
+                    <div class="d-flex align-items-center  mb-1">
+                        <label class="control-label">بابت</label>
+                        <p class="tb-icon tb-icon-edit text-primary" role="button" title="اضافه کردن آیتم" @onclick="() => ShowAdrPopup = true"></p>
+                    </div>
+
+                    <DxComboBox Data="@_AdrAboutList"
+                                ListRenderMode="ListRenderMode.Entire"
+                                FilteringMode="DataGridFilteringMode.Contains"
+                                TextFieldName="Name"
+                                ValueFieldName="ID"
+                                @bind-Value="@_Cash.About"
+                                Enabled="@_enabled"/>
+                </div>
+
+            </div>
+
+            <div class="row">
+
+                <!-- تاریخ -->
+                <div class="col-lg-5ths col-md-2 col-sm-12 mt-2">
+                    <label class="control-label">تاریخ</label>
+                    <UI.Components.Shared.UC.UcDate @bind-SDateTime="@_Cash.CashDate" Enabled="@_enabled"/>
+                </div>
+
+                <!-- توضیحات -->
+                <div class="col-lg-5ths col-md-10 col-sm-12 mt-2">
+                    <label class="control-label">توضیحات</label>
+                    <DxTextBox @bind-Text="@_Cash.Note"
+                               BindValueMode="BindValueMode.OnInput"
+                               Enabled="@_enabled">
+                    </DxTextBox>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<div class="row pt-3">
+    <div class="card shadow">
+        <div class="card-body">
+            <div class="col-md-12">
+                <div class=" border-bottom d-block d-md-flex justify-content-between mt-4 mt-md-0 pt-2">
+                    <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain" Title="سامان سلامت">
+                        <TitleTemplate>
+                            <h6 class="title">لیست قبض ها</h6>
+                        </TitleTemplate>
+                    </DxToolbar>
+                </div>
+                <div class="row pt-2">
+                    <DxGrid @ref="@MyGrid"
+                            Data="@_CashList"
+                            PageSize="10"
+                            ShowFilterRow="true"
+                            ValidationEnabled="false"
+                            KeyFieldName="EncID"
+                            PagerNavigationMode="PagerNavigationMode.Auto"
+                            PageSizeSelectorVisible="true"
+                            PageSizeSelectorAllRowsItemVisible="true"
+                            PageSizeSelectorItems="@(new[] { 5, 10, 20 })"
+                            CssClass="p-0"
+                            SizeMode="SizeMode.Small">
+
+                        <Columns>
+                            <DxGridDataColumn Caption="نوع قبض" FieldName="CashTypeName" Width="10%"/>
+                            <DxGridDataColumn Caption="شماره قبض" FieldName="CashID" Width="15%"/>
+                            <DxGridDataColumn Caption="تاریخ قبض" FieldName="CashDate" Width="10%"/>
+                            <DxGridDataColumn Caption="نحوه پرداخت" FieldName="PayTypeName" Width="15%"/>
+                            <DxGridDataColumn Caption="گروه" FieldName="PayGroupName" Width="15%"/>
+                            <DxGridDataColumn Caption="مبلغ" FieldName="PayAmount" Width="15%"/>
+                            <DxGridDataColumn Caption="توضیحات" FieldName="Note" Width="10%"/>
+                            <DxGridDataColumn Caption="کاربر" FieldName="PersName" Width="10%"/>
+                        </Columns>
+                        <TotalSummary>
+                            <DxGridSummaryItem SummaryType="GridSummaryItemType.Count"
+                                               FieldName="CashID"/>
+                            <DxGridSummaryItem SummaryType="GridSummaryItemType.Sum"
+                                               FieldName="PayAmount"/>
+                        </TotalSummary>
+                    </DxGrid>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+</div>
+</div>
+</div>
+
+
+@if (_PopupReportDialogVisible)
+{
+    <UI.Components.Shared.UC.MassagePopup.MassagePopupReport PopupVisible="@_PopupReportDialogVisible"
+                                                             PopupHeaderText="@_PopupReportHeaderText"
+                                                             PopupClosed="@PopupReportClosed"
+                                                             RepID="@_RepID"
+                                                             Var1="@_var1"
+                                                             Connstr="@_Connstr">
+    </UI.Components.Shared.UC.MassagePopup.MassagePopupReport>
+    _PopupReportDialogVisible = false;
+}
+
+<DxPopup @bind-Visible="@ShowAdrPopup"
+         ShowFooter="true"
+         HeaderText="لیست تعاریف"
+         Closed="@PopupAdrClosed"
+         HorizontalAlignment="HorizontalAlignment.Center"
+         VerticalAlignment="VerticalAlignment.Center"
+         AllowDrag="true"
+         CssClass="rtl"
+         Width="auto"
+         Height="auto">
+
+    <BodyTemplate>
+        <UI.Components.Shared.UC.Def.ADR ADID="51">
+        </UI.Components.Shared.UC.Def.ADR>
+    </BodyTemplate>
+
+</DxPopup>

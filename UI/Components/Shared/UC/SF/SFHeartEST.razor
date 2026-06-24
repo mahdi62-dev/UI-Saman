@@ -1,0 +1,83 @@
+﻿@page "/SFHeartEST"
+@layout LayoutLogin
+
+<PageTitle>Page Title</PageTitle>
+
+<div class="ltr" style="font-family: IRANSansXEnNum !important;">
+
+    <div class="card  shadow text-left">
+        <div class="card-body  text-left">
+            <div dir="rtl" class="border-bottom mt-2">
+                <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain">
+                    <Items>
+                        <DxToolbarItem BeginGroup="true" Name="Center" IconCssClass="tb-icon tb-icon-close" Tooltip="ذخیره" Click="@DoCancel"/>
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره" Click="@AsyncSave" Enabled="_EnableSave"/>
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-printer" Tooltip="پرینت"/>
+
+                        <DxToolbarItem BeginGroup="true" IconCssClass="tb-icon tb-icon-userprofile" Alignment="ToolbarItemAlignment.Right" Text="@_AppDataState.Oper.OperPersName">
+                            <div class="d-flex ltr">
+                                <h6 class="title">EST Report</h6>
+                                @if (_est.SFHeartESTID > 0)
+                                {
+                                    <h6 class="ps-4 pe-2">ID:@_est.SFHeartESTID</h6>
+                                    <p class="tb-icon tb-icon-check-circle" style="color: green" title="ذخیره گردید"></p>
+                                }
+                            </div>
+                        </DxToolbarItem>
+                    </Items>
+                </DxToolbar>
+            </div>
+
+            <div class="row  text-left ltr">
+                <div class="col-md-3 col-sm-12 mt-2 text-left">
+                    <label class="control-label d-block">Stenosis</label>
+                    <DxRadioGroup Items="@AdrPN"
+                                  @bind-Value="@_est.Result"
+                                  ValueFieldName="ID"
+                                  TextFieldName="Name2"
+                                  Layout="RadioGroupLayout.Horizontal"
+                                  CssClass="dx-demo-radio-group"/>
+                </div>
+
+                <div class="col-md-9 col-sm-12 mt-2 text-left">
+                    <label class="control-label">Note</label>
+                    <DxTextBox @bind-Text="@_est.Note"
+                               BindValueMode="BindValueMode.OnInput">
+                    </DxTextBox>
+                </div>
+            </div>
+
+            <div dir="rtl" class="border-top mt-2">
+                <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain" CssClass="mt-2">
+                    <Items>
+                        <DxToolbarItem BeginGroup="true" Name="Center" IconCssClass="tb-icon tb-icon-close" Tooltip="ذخیره" Click="@DoCancel"/>
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره" Click="@AsyncSave" Enabled="_EnableSave"/>
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-printer" Tooltip="پرینت"/>
+
+                        <DxToolbarItem BeginGroup="true" IconCssClass="tb-icon tb-icon-userprofile" Alignment="ToolbarItemAlignment.Right" Text="@_AppDataState.Oper.OperPersName">
+                            <div class="d-flex ltr">
+                                <h6 class="title">EST Report</h6>
+                                @if (_est.SFHeartESTID > 0)
+                                {
+                                    <h6 class="ps-4 pe-2">ID:@_est.SFHeartESTID</h6>
+                                    <p class="tb-icon tb-icon-check-circle" style="color: green" title="ذخیره گردید"></p>
+                                }
+                            </div>
+                        </DxToolbarItem>
+                    </Items>
+                </DxToolbar>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<DxLoadingPanel @bind-Visible="PanelVisible"
+                IsContentBlocked="true"
+                ApplyBackgroundShading="true"
+                IndicatorAreaVisible="true"
+                Text="@LoadingPanelText"
+                PositionTarget="body"
+                TextAlignment="LoadingPanelTextAlignment.Left"/>
+
+<Toast @ref="MyToast"/>

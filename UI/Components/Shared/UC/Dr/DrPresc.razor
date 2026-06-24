@@ -1,0 +1,442 @@
+﻿@page "/DrPresc"
+@using APP
+@using BLL.Models
+@implements IDisposable
+
+<div class="card  shadow">
+<div class="card-body">
+<div class="col-lg-12 col-md-12">
+<div class="col-lg-12 col-md-12">
+
+    <DxTabs @bind-ActiveTabIndex="@ActiveTabIndexDrPresc" TabClick="OnTabClick">
+        @foreach (var drpres in AdrDrPrescList)
+        {
+            <DxTab Text=@drpres.Name></DxTab>
+        }
+    </DxTabs>
+
+    <div class="border-bottom mt-4">
+
+        <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain">
+            <TitleTemplate>
+                <h6 class="title">@AdrDrPrescriptionName</h6>
+            </TitleTemplate>
+            <Items>
+                <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon tb-icon-sms" Tooltip="ارسال SMS" Click="@DoSms"/>
+                <DxToolbarItem IconCssClass="tb-icon tb-icon-printer" Tooltip="پرینت" Click="@DoPrescPrint"/>
+                <DxToolbarItem IconCssClass="tb-icon tb-icon-new" Tooltip="نسخه جدید" Click="@DoDrPrescNew"/>
+            </Items>
+        </DxToolbar>
+
+    </div>
+
+    <div class="row pt-1 d-flex justify-content-between">
+
+        <div class="col-lg-2  col-md-2 col-sm-12">
+            <label class="@CaptionDrPrescriptionDate2Css control-label">تاریخ نسخه</label>
+            <UI.Components.Shared.UC.UcDate @bind-SDateTime="@_DrPrescription.Date2"/>
+        </div>
+
+        <div class="ltr col-lg-10  col-md-10 col-sm-12">
+            <DxPager PageCount="@_RecNO"
+                     NavigationMode="@PagerNavigationMode.InputBox"
+                     SizeMode="SizeMode.Small"
+                     ActivePageIndexChanged="@OnActivePageIndexChanged"/>
+        </div>
+    </div>
+
+
+    <div class="row">
+        @if (_PrescType == 2)
+        {
+            <div class="ltr text-left col-md-12 col-sm-12 pt-2">
+                <label role="button" class="@PrescriptionNoneItemsCss m-1" @onclick="() => DoSelect(0)">None</label>
+                <label role="button" class="@PrescriptionCompleteItemsCss m-1" @onclick="() => DoSelect(1)">Complete</label>
+                <label role="button" class="@PrescriptionSecondItemsCss m-1" @onclick="() => DoSelect(2)">Second</label>
+                <label role="button" class="@PrescriptionFatItemsCss m-1" @onclick="() => DoSelect(3)">Fat</label>
+            </div>
+        }
+
+        <div class="d-flex justify-content-between align-items-center mb-1">
+            @if (_PrescType == 2)
+            {
+                <div class="ltr text-left col-md-12 col-sm-12 pt-2">
+                    @foreach (var item in AdrDrPrescriptionItem)
+                    {
+                        var a = _drPresciptionItemList.Where(r => r.ItemID == item.ID);
+                        @if (a.FirstOrDefault() != null)
+                        {
+                            PrescriptionItemCss = "badge bg-info";
+                        }
+                        else
+                        {
+                            PrescriptionItemCss = "badge badge-info badge-outlined";
+                        }
+
+                        <label role="button" class="@PrescriptionItemCss m-1 " @onclick="() => DoAdd(item.ID, item.Name)">@item.Name</label>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+    <div class="row">
+        <!-- سرویس -->
+        <div class="col-md-4 col-sm-12 pt-2">
+            <label class="@CaptionDrPrescriptionItemCss  control-label">آیتم</label>
+            <DxComboBox Data="@AdrDrPrescriptionItem"
+                        @bind-Value="@_Item"
+                        ListRenderMode="ListRenderMode.Entire"
+                        FilteringMode="DataGridFilteringMode.Contains"
+                        TextFieldName="@nameof(_Item.Name)"/>
+        </div>
+
+        @if (_PrescType == 1)
+        {
+            <!-- تعداد -->
+            <div class="col-md-2 col-sm-12 pt-2">
+                <label class="control-label">@_Caption</label>
+                <DxMaskedInput @bind-Value="@_DrPrescriptionItem.Num"
+                               Mask="@MaskValid.MaskNum"
+                               MaskMode="@MaskMode.RegEx">
+                    <DxRegExMaskProperties PlaceholdersVisible="false"/>
+
+                </DxMaskedInput>
+            </div>
+
+            <!-- زمان مصرف -->
+            <div class="col-md-3 col-sm-12 pt-2">
+                <label class="control-label">زمان مصرف</label>
+                <DxComboBox Data="@AdrDDrPresctionUseTime"
+                            ListRenderMode="ListRenderMode.Entire"
+                            FilteringMode="DataGridFilteringMode.Contains"
+                            TextFieldName="Name"
+                            @bind-Value="@_UseTime"/>
+
+            </div>
+
+            <!-- دوز مصرف -->
+            <div class="col-md-3 col-sm-12 pt-2">
+                <div class="d-flex align-items-center  mb-1">
+                    <label class="control-label">دوز مصرف</label>
+                    <p class="tb-icon tb-icon-edit text-primary" role="button" title="اضافه کردن آیتم" @onclick="() => ShowAdrPopup = true"></p>
+                </div>
+
+                <DxComboBox Data="@AdrDrPrescriptionUseDose"
+                            ListRenderMode="ListRenderMode.Entire"
+                            FilteringMode="DataGridFilteringMode.Contains"
+                            TextFieldName="Name"
+                            @bind-Value="@_UseDose"/>
+
+            </div>
+        }
+
+        <!-- توضیحات -->
+        <div class="col-md-6 col-sm-12 pt-2">
+            <label class="control-label">توضیحات</label>
+            <DxMaskedInput @bind-Value="@_DrPrescriptionItem.Note">
+                <DxRegExMaskProperties PlaceholdersVisible="false"/>
+            </DxMaskedInput>
+        </div>
+    </div>
+
+    <div class="row mt-4">
+        <div class="d-block d-md-flex justify-content-between mt-4 mt-md-0">
+            <div class="text-center mt-4 mt-md-0">
+                <DxButton RenderStyle="ButtonRenderStyle.Primary"
+                          IconPosition="ButtonIconPosition.BeforeText"
+                          Click="() => DoAdd(0, string.Empty)"
+                          IconCssClass="tb-icon tb-icon-plus m-1"
+                          Text="ثبت"
+                          SizeMode="SizeMode.Medium">
+                </DxButton>
+
+                <DxButton RenderStyle="ButtonRenderStyle.Danger"
+                          IconPosition="ButtonIconPosition.BeforeText"
+                          Click="() => DoDel(0)"
+                          IconCssClass="tb-icon tb-icon-minus m-1"
+                          Text="حذف"
+                          SizeMode="SizeMode.Medium">
+                </DxButton>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<div class="col-lg-12 col-md-12 mt-4">
+    <div class="row">
+        <DxGrid @ref="@MyGrid"
+                Data="@_drPresciptionItemList"
+                PageSize="10"
+                ShowFilterRow="true"
+                ValidationEnabled="false"
+                KeyFieldName="RecNO"
+                SelectionMode="GridSelectionMode.Multiple"
+                AllowSelectRowByClick="true"
+                @bind-SelectedDataItems="@SelectedGridRows"
+                EditMode="GridEditMode.EditRow"
+                EditorRenderMode="GridEditorRenderMode.Integrated"
+                EditModelSaving="Grid_EditModelSaving"
+                DataItemDeleting="Grid_DataItemDeleting"
+                CssClass="p-0"
+                SizeMode="SizeMode.Small">
+
+            <Columns>
+                @if (_PrescType == 1)
+                {
+                    <DxGridSelectionColumn/>
+                    <DxGridCommandColumn NewButtonVisible="false" Width="20%"/>
+
+                    <DxGridDataColumn Caption="ردیف" FieldName="RecNO" Width="10%"/>
+
+                    <DxGridDataColumn Caption="آیتم" FieldName="ItemName" Width="40%">
+                        <CellEditTemplate>
+                            @{
+                                var item = (DrPrescriptionItem)context.EditModel;
+                            }
+                            <DxComboBox Data="@AdrDrPrescriptionItem"
+                                        ListRenderMode="ListRenderMode.Entire"
+                                        FilteringMode="DataGridFilteringMode.Contains"
+                                        TextFieldName="Name"
+                                        ValueFieldName="ID"
+                                        @bind-Value="@item.ItemID"/>
+                        </CellEditTemplate>
+                    </DxGridDataColumn>
+
+                    <DxGridDataColumn Caption="@_Caption" FieldName="Num" Width="10%">
+                        <CellEditTemplate>
+                            @{
+                                var item = (DrPrescriptionItem)context.EditModel;
+                            }
+                            <input class="p-1 form-control form-control-sm"
+                                   @bind-value="@item.Num"/>
+                        </CellEditTemplate>
+                    </DxGridDataColumn>
+
+                    <DxGridDataColumn Caption="زمان مصرف" FieldName="UseTimeName" Width="15%">
+                        <CellEditTemplate>
+                            @{
+                                var item = (DrPrescriptionItem)context.EditModel;
+                            }
+                            <DxComboBox Data="@AdrDDrPresctionUseTime"
+                                        ListRenderMode="ListRenderMode.Entire"
+                                        FilteringMode="DataGridFilteringMode.Contains"
+                                        TextFieldName="Name"
+                                        ValueFieldName="ID"
+                                        @bind-Value="@item.UseTime"/>
+                        </CellEditTemplate>
+                    </DxGridDataColumn>
+
+                    <DxGridDataColumn Caption="دوز مصرفی" FieldName="UseDoseName" Width="15%">
+                        <CellEditTemplate>
+                            @{
+                                var item = (DrPrescriptionItem)context.EditModel;
+                            }
+                            <DxComboBox Data="@AdrDrPrescriptionUseDose"
+                                        ListRenderMode="ListRenderMode.Entire"
+                                        FilteringMode="DataGridFilteringMode.Contains"
+                                        TextFieldName="Name"
+                                        ValueFieldName="ID"
+                                        @bind-Value="@item.UseDose"/>
+                        </CellEditTemplate>
+                    </DxGridDataColumn>
+
+                    <DxGridDataColumn Caption="یادداشت" FieldName="Note" Width="25%">
+                        <CellEditTemplate>
+                            @{
+                                var item = (DrPrescriptionItem)context.EditModel;
+                            }
+                            <input class="p-1 form-control form-control-sm"
+                                   @bind-value="@item.Note"/>
+                        </CellEditTemplate>
+                    </DxGridDataColumn>
+                }
+
+                @if (_PrescType > 1)
+                {
+                    <DxGridSelectionColumn/>
+                    <DxGridCommandColumn NewButtonVisible="false" Width="15%"/>
+
+                    <DxGridDataColumn Caption="ردیف" FieldName="RecNO" Width="10%"/>
+                    <DxGridDataColumn Caption="آیتم" FieldName="ItemName" Width="40%">
+                        <CellEditTemplate>
+                            @{
+                                var item = (DrPrescriptionItem)context.EditModel;
+                            }
+                            <DxComboBox Data="@AdrDrPrescriptionItem"
+                                        ListRenderMode="ListRenderMode.Entire"
+                                        FilteringMode="DataGridFilteringMode.Contains"
+                                        TextFieldName="Name"
+                                        ValueFieldName="ID"
+                                        @bind-Value="@item.ItemID"/>
+                        </CellEditTemplate>
+                    </DxGridDataColumn>
+
+                    <DxGridDataColumn Caption="یادداشت" FieldName="Note" Width="25%">
+                        <CellEditTemplate>
+                            @{
+                                var item = (DrPrescriptionItem)context.EditModel;
+                            }
+                            <input class="p-1 form-control form-control-sm"
+                                   @bind-value="@item.Note"/>
+                        </CellEditTemplate>
+                    </DxGridDataColumn>
+                }
+
+            </Columns>
+
+            <TotalSummary>
+                <DxGridSummaryItem SummaryType="GridSummaryItemType.Count"
+                                   FieldName="RecNO"/>
+            </TotalSummary>
+
+        </DxGrid>
+
+    </div>
+</div>
+
+</div>
+</div>
+</div>
+
+<div class="card  shadow">
+    <div class="card-body">
+        <div class="col-lg-12 col-md-12">
+
+            <div class="d-flex justify-content-between  border-bottom d-block d-md-flex justify-content-between mt-4 mt-md-0">
+                <div>
+                    <h6 class="title">سابقه نسخه</h6>
+                </div>
+                <div role="button" title="ثبت" @onclick="@DoInsertPre">
+                    <p class="title tb-icon tb-icon-upload" title="Upload"></p>
+                </div>
+                <h6 class="title">@_DrPrescriptionPre.Date2</h6>
+            </div>
+            <style>
+                .my-style .card { background-color: lightsteelblue; }
+            </style>
+
+            <div class="row mt-2">
+                <div class="col-lg-12 col-md-12">
+                    <div class="row">
+                        <DxGrid @ref="@MyGridPre"
+                                Data="@_drPresciptionItemListPre"
+                                PageSize="10"
+                                ShowFilterRow="true"
+                                ValidationEnabled="false"
+                                KeyFieldName="RecNO"
+                                SelectionMode="GridSelectionMode.Multiple"
+                                AllowSelectRowByClick="true"
+                                @bind-SelectedDataItems="@SelectedGridRowsPre"
+                                CssClass="my-style p-0"
+                                SizeMode="SizeMode.Small">
+
+                            <Columns>
+                                @if (_PrescType == 1)
+                                {
+                                    <DxGridSelectionColumn/>
+
+                                    <DxGridDataColumn Caption="ردیف" FieldName="RecNO" Width="7%"/>
+                                    <DxGridDataColumn Caption="نسخه" FieldName="IsDrPresc" Width="3%">
+                                        <CellDisplayTemplate>
+                                            @if ((string)context.Value != "1")
+                                            {
+                                                <p class="tb-icon tb-icon-comment text-center" title="شرح حال"></p>
+                                            }
+                                        </CellDisplayTemplate>
+                                    </DxGridDataColumn>
+                                    <DxGridDataColumn Caption="آیتم" FieldName="ItemName" Width="30%"/>
+                                    <DxGridDataColumn Caption="@_Caption" FieldName="Num" Width="5%"/>
+                                    <DxGridDataColumn Caption="زمان مصرف" FieldName="UseTimeName" Width="10%"/>
+                                    <DxGridDataColumn Caption="دوز مصرفی" FieldName="UseDoseName" Width="10%"/>
+                                    <DxGridDataColumn Caption="یادداشت" FieldName="Note" Width="25%"/>
+                                    <DxGridDataColumn Caption="اولین تجویز" FieldName="FirstDrPresDate" Width="10%"/>
+                                }
+                                @if (_PrescType > 1)
+                                {
+                                    <DxGridSelectionColumn/>
+
+                                    <DxGridDataColumn Caption="ردیف" FieldName="RecNO" Width="15%"/>
+                                    <DxGridDataColumn Caption="نسخه" FieldName="IsDrPresc" Width="10%">
+                                        <CellDisplayTemplate>
+                                            @if ((string)context.Value != "1")
+                                            {
+                                                <p class="tb-icon tb-icon-comment text-center" title="شرح حال"></p>
+                                            }
+                                        </CellDisplayTemplate>
+                                    </DxGridDataColumn>
+                                    <DxGridDataColumn Caption="آیتم" FieldName="ItemName" Width="40%"/>
+                                    <DxGridDataColumn Caption="@_Caption" FieldName="Num" Width="20%"/>
+                                    <DxGridDataColumn Caption="یادداشت" FieldName="Note" Width="25%"/>
+                                }
+                            </Columns>
+
+                            <TotalSummary>
+                                <DxGridSummaryItem SummaryType="GridSummaryItemType.Count"
+                                                   FieldName="RecNO"/>
+                            </TotalSummary>
+
+                        </DxGrid>
+
+
+                    </div>
+
+
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<UI.Components.Shared.UC.MassagePopup.MassagePopup PopupVisible="@_PopupDialogVisible"
+                                                   PopupHeaderText="@_PopupHeaderText"
+                                                   PopupMessage="@_PopupBodyMassage"
+                                                   PopupClosed="@PopupClosed"
+                                                   ButtonText1="@_ButtonText1"
+                                                   IsWarningMessage="@_IsWarningMessage">
+</UI.Components.Shared.UC.MassagePopup.MassagePopup>
+
+
+@functions {
+
+    public void Dispose()
+    {
+        //anti-pattern work around
+        //liveCycle OnUnload don't exists
+        //DoSms();
+    }
+
+}
+
+
+@if (_PopupReportDialogVisible)
+{
+    <UI.Components.Shared.UC.MassagePopup.MassagePopupReport PopupVisible="@_PopupReportDialogVisible"
+                                                             PopupHeaderText="@_PopupReportHeaderText"
+                                                             PopupClosed="@PopupReportClosed"
+                                                             RepID="@_RepID"
+                                                             Var1="@_var1"
+                                                             Connstr="@_Connstr"
+                                                             Dir="ltr">
+    </UI.Components.Shared.UC.MassagePopup.MassagePopupReport>
+    _PopupReportDialogVisible = false;
+}
+
+<DxPopup @bind-Visible="@ShowAdrPopup"
+         ShowFooter="true"
+         HeaderText="لیست تعاریف"
+         Closed="@PopupAdrClosed"
+         HorizontalAlignment="HorizontalAlignment.Center"
+         VerticalAlignment="VerticalAlignment.Center"
+         AllowDrag="true"
+         CssClass="rtl"
+         Width="auto"
+         Height="auto">
+
+    <BodyTemplate>
+        <UI.Components.Shared.UC.Def.ADR ADID="4002">
+        </UI.Components.Shared.UC.Def.ADR>
+    </BodyTemplate>
+
+</DxPopup>

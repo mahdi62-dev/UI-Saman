@@ -1,0 +1,172 @@
+﻿@page "/ReportDef"
+@using APP
+@layout MainLayout
+@inject NavigationManager UriHelper
+
+
+<PageTitle>سامان سلامت - @PageTitle</PageTitle>
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-12 col-sm-12 stretch-card">
+            <div class="card">
+                <div class="card-body shadow">
+                    <div class="border-bottom mt-1">
+                        <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain" Title="سامان سلامت">
+                            <TitleTemplate>
+                                <h6 class="title">Save-Load(Report)</h6>
+                            </TitleTemplate>
+                        </DxToolbar>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6 col-sm-12 stretch-card">
+            <div class="card">
+                <div class="card-body shadow">
+                    <div class="border-bottom mt-1">
+                        <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain" Title="سامان سلامت">
+                            <TitleTemplate>
+                                <h6 class="title">Save in DB</h6>
+                            </TitleTemplate>
+                        </DxToolbar>
+                    </div>
+
+                    <div class="col-lg-4 col-md-12 col-sm-12 mt-2">
+                        <label class="@RequiredRepID control-label">RepID</label>
+                        <DxTextBox @bind-Text="@_RepID"
+                                   BindValueMode="BindValueMode.OnInput">
+                        </DxTextBox>
+                    </div>
+
+                    <div class="col-lg-4 col-md-12 col-sm-12 mt-2">
+                        <label class="@RequiredRepName control-label">RepName</label>
+                        <DxTextBox @bind-Text="@_RepName"
+                                   BindValueMode="BindValueMode.OnInput">
+                        </DxTextBox>
+                    </div>
+
+                    <div class="col-lg-4 col-md-12 col-sm-12 mt-2">
+                        <label class="control-label">Select Report</label>
+                        <div class="input-group">
+                            <InputFile type="file" class="form-control form-control-sm" id="inputGroupFile04" aria-describedby="inputGroupFileAddon04" aria-label="Upload" OnChange="@OnInputFileChange" accept=".mrt"/>
+                        </div>
+                        @if (Success)
+                        {
+                            <p class="tb-icon tb-icon-check-circle" style="color: green" title="ذخیره گردید"></p>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+        <div class="col-md-6 col-sm-12 stretch-card">
+            <div class="card">
+                <div class="card-body shadow">
+                    <div class="border-bottom mt-1">
+                        <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain" Title="سامان سلامت">
+                            <TitleTemplate>
+                                <h6 class="title">Download From DB</h6>
+                            </TitleTemplate>
+                            <Items>
+                                <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-download" Tooltip="Download" Click="@DoDownload"/>
+                            </Items>
+                        </DxToolbar>
+                    </div>
+
+                    <div class="col-lg-4 col-md-12 col-sm-12 mt-2">
+                        <label class="control-label">Select Report</label>
+
+                        <DxComboBox Data="@_bllReportList"
+                                    Value="@_SelectedValueReport"
+                                    ValueChanged="@((int repvalue) => OnValueChanged(repvalue))"
+                                    ListRenderMode="ListRenderMode.Entire"
+                                    FilteringMode="DataGridFilteringMode.Contains"
+                                    TextFieldName="FileName"
+                                    ValueFieldName="RepID"
+                                    DropDownWidthMode="DropDownWidthMode.EditorWidth">
+                            <Columns>
+                                <DxListEditorColumn FieldName="@nameof(_Report.RepID)"
+                                                    Caption="ID"
+                                                    Width="60px"/>
+                                <DxListEditorColumn FieldName="@nameof(_Report.FileName)"
+                                                    Caption="Name"/>
+                            </Columns>
+                        </DxComboBox>
+
+                    </div>
+
+                    <div class="col-lg-4 col-md-12 col-sm-12 mt-2">
+                        <label class="@RequiredRepID control-label">RepID</label>
+                        <DxMaskedInput @bind-Value="@_Report.RepID"
+                                       Mask="@MaskValid.MaskNum"
+                                       MaskMode="@MaskMode.RegEx">
+                            <DxRegExMaskProperties PlaceholdersVisible="false"/>
+                        </DxMaskedInput>
+
+                    </div>
+
+                    <div class="col-lg-4 col-md-12 col-sm-12 mt-2">
+                        <label class="@RequiredRepName control-label">RepName</label>
+                        <DxMaskedInput @bind-Value="@_Report.FileName">
+                            <DxRegExMaskProperties PlaceholdersVisible="false"/>
+                        </DxMaskedInput>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mt-3">
+        <div class="col-md-12 col-sm-12 stretch-card">
+            <div class="card">
+                <div class="card-body shadow">
+                    <div class="border-bottom mt-1">
+                        <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain" Title="سامان سلامت">
+                            <TitleTemplate>
+                                <h6 class="title">Save-Load(Doc-Dic)</h6>
+                            </TitleTemplate>
+                        </DxToolbar>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6 col-sm-12 stretch-card">
+            <div class="card">
+                <div class="card-body shadow">
+                    <div class="border-bottom mt-1">
+                        <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain" Title="سامان سلامت">
+                            <TitleTemplate>
+                                <h6 class="title">Save in DB</h6>
+                            </TitleTemplate>
+                        </DxToolbar>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+        <div class="col-md-6 col-sm-12 stretch-card">
+            <div class="card">
+                <div class="card-body shadow">
+                    <div class="border-bottom mt-1">
+                        <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain" Title="سامان سلامت">
+                            <TitleTemplate>
+                                <h6 class="title">Load From DB</h6>
+                            </TitleTemplate>
+                        </DxToolbar>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>

@@ -1,0 +1,695 @@
+﻿@page "/Clinic"
+@using BLL.Models
+@inject IJSRuntime JS
+
+<PageTitle>سامان سلامت - @PageTitle</PageTitle>
+
+<div class="container-fluid">
+<div class="row">
+<div class="col-md-3 col-sm-12 stretch-card">
+    <div class="card shadow" style="height: 50rem;">
+        <div class="card-body">
+            <div class="col-md-12 text-center pb-0">
+                <h5>داشبورد کلینیک</h5>
+
+                <div class="border-top" alt="پذیرش">
+                    <div class="mb-0 mt-0 justify-content-center">
+                        <div class="d-flex justify-content-center">
+                            <div style="width: 200px;">
+                                <div class="mt-2">
+                                    <label class="control-label">سال</label>
+                                    <DxSpinEdit Value="@Dash.Year"
+                                                BindValueMode="BindValueMode.OnInput"
+                                                InputDelay="500"
+                                                NullText="Type a value..."
+                                                CssClass="cw-320"
+                                                InputId="seInputBinding"
+                                                MinValue="1399"
+                                                MaxValue="1402"
+                                                ValueChanged="@((int newValue) => OnYearValueChanged(newValue))"/>
+                                </div>
+
+                                <div class="mt-2">
+                                    <label class="control-label">ماه</label>
+                                    <DxSpinEdit Value="@Dash.Mon"
+                                                BindValueMode="BindValueMode.OnInput"
+                                                InputDelay="500"
+                                                NullText="Type a value..."
+                                                CssClass="cw-320"
+                                                InputId="seInputBinding"
+                                                MinValue="1"
+                                                MaxValue="12"
+                                                ValueChanged="@((int newValue) => OnMonValueChanged(newValue))"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row col-lg-9 col-md-9 col-sm-12 ps-0">
+<div class="col-lg-12 col-md-12 col-sm-12 text-center text-primary pt-1">
+    <div class="card shadow bg-light">
+        <div class="card-body p-1">
+            <h5 class="card-title m-1">تحلیل مالی</h5>
+        </div>
+    </div>
+</div>
+<div class="col-lg-12 col-md-12 col-sm-12 pt-2">
+    <div class="card shadow">
+        <div class="card-body">
+            <div class="row d-flex justify-content-between g-4">
+                <div class="col-xl-4">
+                    <div class="bg-facebook rounded d-flex flex-row p-3">
+                        <p class="tb-icon-4 tb-icon-graph-rising text-white"></p>
+                        <div class="me-5">
+                            <p class="mb-2">درآمد</p>
+                            <h6 class="mb-0">@Convert.ToInt64(Dash.F25).ToString("n0") ریال</h6>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-xl-4">
+                    <div class="bg-light rounded d-flex flex-row p-3">
+                        <i class="tb-icon-4 tb-icon-level"></i>
+                        <div class="me-5">
+                            <p class="mb-2">تراز</p>
+                            <h6 class="mb-0">@Dash.F4</h6>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-xl-4">
+                    <div class="bg-google rounded d-flex flex-row p-3">
+                        <p class="tb-icon-4 tb-icon-graph-descending text-white"></p>
+                        <div class="me-5">
+                            <p class="mb-2">هزینه</p>
+                            <h6 class="mb-0">@Convert.ToInt64(Dash.F3).ToString("n0") ریال</h6>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="col-lg-12 col-md-12 col-sm-12 pt-1">
+    <div class="card shadow">
+        <div class="card-body">
+            <div class="row d-flex justify-content-between g-4">
+                <div class="col-xl-4">
+                    <div class="bg-facebook rounded d-flex flex-row p-3">
+                        <p class="tb-icon-4 tb-icon-hospital-reception text-white"></p>
+                        <div class="me-5">
+                            <p class="mb-2">تعداد ویزیت</p>
+                            <h6 class="mb-0">@Convert.ToInt64(Dash.F5).ToString("n0")</h6>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-xl-4">
+                    <div class="bg-light rounded d-flex flex-row p-3">
+                        <i class="tb-icon-4 tb-icon-level-slider"></i>
+                        <div class="me-5">
+                            <p class="mb-2">نقطه سربه سر</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-xl-4">
+                    <div class="bg-google rounded d-flex flex-row p-3">
+                        <p class="tb-icon-4 tb-icon-hospital-reception text-white"></p>
+                        <div class="me-5">
+                            <p class="mb-2">تعداد پذیرش</p>
+                            <h6 class="mb-0">@Convert.ToInt64(Dash.F6).ToString("n0")</h6>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="col-lg-4 col-md-12 col-sm-12 pt-3">
+    <div class="card shadow border-primary">
+        <div class="card-body">
+            <div class="rounded d-flex flex-row p-2">
+                <i class="tb-icon-2 tb-icon-sum text-primary"></i>
+                <div class="me-3">
+                    <p class="mb-2">تعداد ویزیت</p>
+                    <h6 class="mb-0">@Convert.ToInt64(Dash.F1).ToString("n0")</h6>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="col-lg-4 col-md-12 col-sm-12 pt-3">
+    <div class="card shadow border-success">
+        <div class="card-body">
+            <div class="rounded d-flex flex-row p-2">
+                <i class="tb-icon-2 tb-icon-income text-success"></i>
+                <div class="me-3">
+                    <p class="mb-2">درآمد به ازاء هر ویزیت</p>
+                    <h6 class="mb-0">@Convert.ToInt64(Dash.F10).ToString("n0") ریال</h6>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="col-lg-4 col-md-12 col-sm-12 pt-3">
+    <div class="card shadow border-danger">
+        <div class="card-body">
+            <div class="rounded d-flex flex-row p-2">
+                <i class="tb-icon-2 tb-icon-cost text-danger"></i>
+                <div class="me-3">
+                    <p class="mb-2">هزینه به ازاء هر ویزیت</p>
+                    <h6 class="mb-0">@Dash.F7</h6>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="col-lg-4 col-md-12 col-sm-12 pt-3">
+    <div class="card shadow border-primary">
+        <div class="card-body">
+            <div class="rounded d-flex flex-row p-2">
+                <i class="tb-icon-2 tb-icon-sum text-primary"></i>
+                <div class="me-3">
+                    <p class="mb-2">تعداد روز</p>
+                    <h6 class="mb-0">@Dash.F13</h6>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="col-lg-4 col-md-12 col-sm-12 pt-3">
+    <div class="card shadow  border-success">
+        <div class="card-body">
+            <div class="rounded d-flex flex-row p-2">
+                <i class="tb-icon-2 tb-icon-income text-success"></i>
+                <div class="me-3">
+                    <p class="mb-2">درآمد به ازاء هر روز</p>
+                    <h6 class="mb-0">@Convert.ToInt64(Dash.F12).ToString("n0") ریال</h6>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="col-lg-4 col-md-12 col-sm-12 pt-3">
+    <div class="card shadow border-danger">
+        <div class="card-body">
+            <div class="rounded d-flex flex-row p-2">
+                <i class="tb-icon-2 tb-icon-cost text-danger"></i>
+                <div class="me-3">
+                    <p class="mb-2">هزینه به ازاء هر روز</p>
+                    <h6 class="mb-0">@Dash.F9</h6>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="col-lg-4 col-md-12 col-sm-12 pt-3">
+    <div class="card shadow border-primary">
+        <div class="card-body">
+            <div class="rounded d-flex flex-row p-2">
+                <i class="tb-icon-2 tb-icon-sum text-primary"></i>
+                <div class="me-3">
+                    <p class="mb-2">تعداد واحد</p>
+                    <h6 class="mb-0">@Convert.ToInt64(Dash.F2).ToString("n0")</h6>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="col-lg-4 col-md-12 col-sm-12 pt-3">
+    <div class="card shadow border-success">
+        <div class="card-body">
+            <div class="rounded d-flex flex-row p-2">
+                <i class="tb-icon-2 tb-icon-income text-success"></i>
+                <div class="me-3">
+                    <p class="mb-2">درآمد به ازاء هر واحد</p>
+                    <h6 class="mb-0">@Convert.ToInt64(Dash.F11).ToString("n0") ریال</h6>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="col-lg-4 col-md-12 col-sm-12 pt-3">
+    <div class="card shadow border-danger">
+        <div class="card-body">
+            <div class="rounded d-flex flex-row p-2">
+                <i class="tb-icon-2 tb-icon-cost text-danger"></i>
+                <div class="me-3">
+                    <p class="mb-2">هزینه به ازاء هر واحد</p>
+                    <h6 class="mb-0">@Dash.F8</h6>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="col-lg-4 col-md-12 col-sm-12 pt-3">
+    <div class="card shadow border-primary">
+        <div class="card-body">
+            <div class="rounded d-flex flex-row p-2">
+                <i class="tb-icon-2 tb-icon-ratio text-primary"></i>
+                <div class="me-3">
+                    <p class="mb-2">نسبت وجه نقد</p>
+                    <h6 class="mb-0">@Dash.F14 %</h6>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="col-lg-4 col-md-12 col-sm-12 pt-3">
+    <div class="card shadow border-success">
+        <div class="card-body">
+            <div class="rounded d-flex flex-row p-2">
+                <i class="tb-icon-2 tb-icon-ratio text-success"></i>
+                <div class="me-3">
+                    <p class="mb-2">نسبت وجه نقد به کارانه پزشکان</p>
+                    <h6 class="mb-0">@Dash.F15 %</h6>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="col-lg-4 col-md-12 col-sm-12 pt-3">
+    <div class="card shadow border-danger">
+        <div class="card-body">
+            <div class="rounded d-flex flex-row p-2">
+                <i class="tb-icon-2 tb-icon-cost text-danger"></i>
+                <div class="me-3">
+                    <h7 class="mb-2">هزینه نیروی انسانی غیر پزشک به ازاء ویزیت</h7>
+                    <h6 class="mb-2">A</h6>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="col-lg-12 col-md-12 col-sm-12 text-center text-primary pt-3">
+    <div class="card shadow bg-light">
+        <div class="card-body p-1">
+            <h5 class="card-title m-1">شاخص های عملکردی</h5>
+        </div>
+    </div>
+</div>
+
+<div class="col-lg-4 col-md-12 col-sm-12 pt-3">
+    <div class="card shadow border-primary">
+        <div class="card-body">
+            <div class="rounded d-flex flex-row p-2">
+                <i class="tb-icon-2 tb-icon-graph text-primary"></i>
+                <div class="me-3">
+                    <p class="mb-2">نسبت ویزیت-روز به منشی</p>
+                    <h6 class="mb-0">@Dash.F15 %</h6>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="col-lg-4 col-md-12 col-sm-12 pt-3">
+    <div class="card shadow border-primary">
+        <div class="card-body">
+            <div class="rounded d-flex flex-row p-2">
+                <i class="tb-icon-2 tb-icon-graph text-primary"></i>
+                <div class="me-3">
+                    <p class="mb-2">درصدویزیت های روز اول</p>
+                    <h6 class="mb-0">@Dash.F15 %</h6>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="col-lg-4 col-md-12 col-sm-12 pt-3">
+    <div class="card shadow border-primary">
+        <div class="card-body">
+            <div class="rounded d-flex flex-row p-2">
+                <i class="tb-icon-2 tb-icon-graph text-primary"></i>
+                <div class="me-3">
+                    <p class="mb-2">تعداد واحد درمانگا کوثر</p>
+                    <h6 class="mb-0">@Dash.F15 %</h6>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="col-lg-4 col-md-12 col-sm-12 pt-3">
+    <div class="card shadow border-primary">
+        <div class="card-body">
+            <div class="rounded d-flex flex-row p-2">
+                <i class="tb-icon-2 tb-icon-graph text-primary"></i>
+                <div class="me-3">
+                    <p class="mb-2">ویزیت روزانه هر واحد</p>
+                    <h6 class="mb-0">@Dash.F15 %</h6>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="col-lg-4 col-md-12 col-sm-12 pt-3">
+    <div class="card shadow border-primary">
+        <div class="card-body">
+            <div class="rounded d-flex flex-row p-2">
+                <i class="tb-icon-2 tb-icon-graph text-primary"></i>
+                <div class="me-3">
+                    <p class="mb-2">درصد ویزیت به بیمار ترخیصی</p>
+                    <h6 class="mb-0">@Dash.F15 %</h6>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="col-lg-4 col-md-12 col-sm-12 pt-3">
+    <div class="card shadow border-primary">
+        <div class="card-body">
+            <div class="rounded d-flex flex-row p-2">
+                <i class="tb-icon-2 tb-icon-graph text-primary"></i>
+                <div class="me-3">
+                    <p class="mb-2">درصد ویزیت Preop</p>
+                    <h6 class="mb-0">@Dash.F15 %</h6>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="col-lg-4 col-md-12 col-sm-12 pt-3">
+    <div class="card shadow border-primary">
+        <div class="card-body">
+            <div class="rounded d-flex flex-row p-2">
+                <i class="tb-icon-2 tb-icon-graph text-primary"></i>
+                <div class="me-3">
+                    <p class="mb-2">ویزیت در هر روز</p>
+                    <h6 class="mb-0">@Dash.F15 %</h6>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="col-lg-4 col-md-12 col-sm-12 pt-3">
+    <div class="card shadow border-primary">
+        <div class="card-body">
+            <div class="rounded d-flex flex-row p-2">
+                <i class="tb-icon-2 tb-icon-graph text-primary"></i>
+                <div class="me-3">
+                    <p class="mb-2">نسبت پروسیجر به ویزیت</p>
+                    <h6 class="mb-0">@Dash.F15 %</h6>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="col-lg-4 col-md-12 col-sm-12 pt-3">
+    <div class="card shadow border-primary">
+        <div class="card-body">
+            <div class="rounded d-flex flex-row p-2">
+                <i class="tb-icon-2 tb-icon-graph text-primary"></i>
+                <div class="me-3">
+                    <p class="mb-2">ظرفیت درمانگاه</p>
+                    <h6 class="mb-0">@Dash.F15 %</h6>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="col-lg-12 col-md-12 col-sm-12 text-center text-primary pt-3">
+    <div class="card shadow bg-light">
+        <div class="card-body p-1">
+            <h5 class="card-title m-1">سایر</h5>
+        </div>
+    </div>
+</div>
+
+<div class="col-lg-4 col-md-12 col-sm-12 pt-3">
+    <div class="card shadow border-primary">
+        <div class="card-body">
+            <div class="rounded d-flex flex-row p-2">
+                <i class="tb-icon-2 tb-icon-graph text-primary"></i>
+                <div class="me-3">
+                    <p class="mb-2">تعداد منشی به واحد</p>
+                    <h6 class="mb-0">@Dash.F15 %</h6>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="col-lg-4 col-md-12 col-sm-12 pt-3">
+    <div class="card shadow border-primary">
+        <div class="card-body">
+            <div class="rounded d-flex flex-row p-2">
+                <i class="tb-icon-2 tb-icon-graph text-primary"></i>
+                <div class="me-3">
+                    <p class="mb-2">تعداد کنسلی درمانگاه</p>
+                    <h6 class="mb-0">@Dash.F15 %</h6>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="col-lg-4 col-md-12 col-sm-12 pt-3">
+    <div class="card shadow border-primary">
+        <div class="card-body">
+            <div class="rounded d-flex flex-row p-2">
+                <i class="tb-icon-2 tb-icon-graph text-primary"></i>
+                <div class="me-3">
+                    <p class="mb-2">تعداد تاخیر بیش از یک ساعت</p>
+                    <h6 class="mb-0">@Dash.F15 %</h6>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="col-lg-4 col-md-12 col-sm-12 pt-3">
+    <div class="card shadow border-primary">
+        <div class="card-body">
+            <div class="rounded d-flex flex-row p-2">
+                <i class="tb-icon-2 tb-icon-graph text-primary"></i>
+                <div class="me-3">
+                    <p class="mb-2">تعداد کاء به ازاء هر ویزیت</p>
+                    <h6 class="mb-0">@Dash.F15 %</h6>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="col-lg-4 col-md-12 col-sm-12 pt-3">
+    <div class="card shadow border-primary">
+        <div class="card-body">
+            <div class="rounded d-flex flex-row p-2">
+                <i class="tb-icon-2 tb-icon-graph text-primary"></i>
+                <div class="me-3">
+                    <p class="mb-2">تعداد کاء به ازاء هر یونیت</p>
+                    <h6 class="mb-0">@Dash.F15 %</h6>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="col-lg-4 col-md-12 col-sm-12 pt-3">
+    <div class="card shadow border-primary">
+        <div class="card-body">
+            <div class="rounded d-flex flex-row p-2">
+                <i class="tb-icon-2 tb-icon-graph text-primary"></i>
+                <div class="me-3">
+                    <p class="mb-2">درصد نوبت های غیر حضوری</p>
+                    <h6 class="mb-0">@Dash.F15 %</h6>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="col-lg-4 col-md-12 col-sm-12 pt-3">
+    <div class="card shadow border-primary">
+        <div class="card-body">
+            <div class="rounded d-flex flex-row p-2">
+                <i class="tb-icon-2 tb-icon-graph text-primary"></i>
+                <div class="me-3">
+                    <p class="mb-2">متوسط زمان انجام ویزیت</p>
+                    <h6 class="mb-0">@Dash.F15 %</h6>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="col-lg-4 col-md-12 col-sm-12 pt-3">
+    <div class="card shadow border-primary">
+        <div class="card-body">
+            <div class="rounded d-flex flex-row p-2">
+                <i class="tb-icon-2 tb-icon-graph text-primary"></i>
+                <div class="me-3">
+                    <p class="mb-2">متوسط انتظار برای ویزیت</p>
+                    <h6 class="mb-0">@Dash.F15 %</h6>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="col-lg-12 col-md-12 col-sm-12 text-center text-primary pt-3">
+    <div class="card shadow bg-light">
+        <div class="card-body p-1">
+            <h5 class="card-title m-1">نمودار تحلیلی</h5>
+        </div>
+    </div>
+
+</div>
+
+<div class="col-lg-6 col-md-12 col-sm-12 pt-3">
+    <div class="card shadow border-primary">
+        <div class="card-body">
+            <DxChart T="Dash"
+                     Data="@DashChart1"
+                     Width="100%">
+                <DxChartTitle Text="کارائی درمانگاه بر اساس تراز">
+                    <DxChartSubTitle Text="تفیکیک سرفصل"/>
+                </DxChartTitle>
+                <DxChartBarSeries Name="سرفصلهای درآمد"
+                                  T="Dash"
+                                  TArgument="string"
+                                  TValue="double"
+                                  ArgumentField="pasi => pasi.F2"
+                                  ValueField="pasi => Convert.ToDouble(pasi.F4)"
+                                  SummaryMethod="Enumerable.Sum"/>
+
+                <DxChartLegend Position="RelativePosition.Outside"
+                               HorizontalAlignment="HorizontalAlignment.Center"
+                               VerticalAlignment="VerticalEdge.Bottom"/>
+
+                <DxChartTooltip Enabled="true"
+                                Position="RelativePosition.Outside">
+                    <div style="margin: 0.75rem">
+                        <div class="fw-bold">@context.Point.Argument</div>
+                        <div>سرفصل : @context.Point.SeriesName</div>
+                        <div>درصد: @($"{context.Point.Value:N0}")</div>
+                    </div>
+                </DxChartTooltip>
+            </DxChart>
+        </div>
+    </div>
+</div>
+
+<div class="col-lg-6 col-md-12 col-sm-12 pt-3">
+    <div class="card shadow border-primary">
+        <div class="card-body">
+            <DxPieChart Data="@DashChart2"
+                        Diameter="diameter"
+                        InnerDiameter="innerDiameter"
+                        T="Dash">
+                <DxPieChartSeries T="Dash"
+                                  TArgument="string"
+                                  TValue="double"
+                                  ValueField="si => Convert.ToDouble(si.F4)"
+                                  ArgumentField="si => si.F2"
+                                  SummaryMethod="Enumerable.Sum">
+                    <DxChartSeriesLabel Visible="showLabels"
+                                        Position="labelPosition">
+                        <DxChartSeriesLabelConnector Visible="true"/>
+                    </DxChartSeriesLabel>
+                </DxPieChartSeries>
+                <DxChartTooltip Enabled="true"
+                                Position="RelativePosition.Outside">
+                    <div style="margin: 0.75rem">
+                        <div class="fw-light">@context.Point.Argument</div>
+                        <div>درصد: @(context.Point.Value)</div>
+                    </div>
+                </DxChartTooltip>
+                <DxChartTitle Text="تعداد پذیرش هر درمانگاه">
+                    <DxChartSubTitle Text="تفیکیک سرفصل"/>
+                </DxChartTitle>
+                <DxChartLegend HorizontalAlignment="HorizontalAlignment.Center"
+                               VerticalAlignment="VerticalEdge.Bottom"
+                               Position="RelativePosition.Outside"
+                               Orientation="Orientation.Horizontal"/>
+            </DxPieChart>
+        </div>
+    </div>
+</div>
+
+<div class="col-lg-6 col-md-12 col-sm-12 pt-3">
+    <div class="card shadow border-primary">
+        <div class="card-body">
+            <DxChart T="Dash"
+                     Data="@DashChart1"
+                     Width="100%">
+                <DxChartTitle Text="تحلیل درآمدهای اتاق عمل">
+                    <DxChartSubTitle Text="تفیکیک سرفصل"/>
+                </DxChartTitle>
+                <DxChartBarSeries Name="سرفصلهای درآمد"
+                                  T="Dash"
+                                  TArgument="string"
+                                  TValue="double"
+                                  ArgumentField="pasi => pasi.F2"
+                                  ValueField="pasi => Convert.ToDouble(pasi.F4)"
+                                  SummaryMethod="Enumerable.Sum"/>
+
+                <DxChartLegend Position="RelativePosition.Outside"
+                               HorizontalAlignment="HorizontalAlignment.Center"
+                               VerticalAlignment="VerticalEdge.Bottom"/>
+
+                <DxChartTooltip Enabled="true"
+                                Position="RelativePosition.Outside">
+                    <div style="margin: 0.75rem">
+                        <div class="fw-bold">@context.Point.Argument</div>
+                        <div>سرفصل : @context.Point.SeriesName</div>
+                        <div>درصد: @($"{context.Point.Value:N0}")</div>
+                    </div>
+                </DxChartTooltip>
+            </DxChart>
+        </div>
+    </div>
+</div>
+
+<div class="col-lg-6 col-md-12 col-sm-12 pt-3">
+    <div class="card shadow border-primary">
+        <div class="card-body">
+            <DxPieChart Data="@DashChart1"
+                        Diameter="diameter"
+                        InnerDiameter="innerDiameter"
+                        T="Dash">
+                <DxPieChartSeries T="Dash"
+                                  TArgument="string"
+                                  TValue="double"
+                                  ValueField="si => Convert.ToDouble(si.F4)"
+                                  ArgumentField="si => si.F2"
+                                  SummaryMethod="Enumerable.Sum">
+                    <DxChartSeriesLabel Visible="showLabels"
+                                        Position="labelPosition">
+                        <DxChartSeriesLabelConnector Visible="true"/>
+                    </DxChartSeriesLabel>
+                </DxPieChartSeries>
+                <DxChartTooltip Enabled="true"
+                                Position="RelativePosition.Outside">
+                    <div style="margin: 0.75rem">
+                        <div class="fw-light">@context.Point.Argument</div>
+                        <div>درصد: @(context.Point.Value)</div>
+                    </div>
+                </DxChartTooltip>
+                <DxChartTitle Text="تحلیل درآمدهای اتاق عمل">
+                    <DxChartSubTitle Text="تفیکیک سرفصل"/>
+                </DxChartTitle>
+                <DxChartLegend HorizontalAlignment="HorizontalAlignment.Center"
+                               VerticalAlignment="VerticalEdge.Bottom"
+                               Position="RelativePosition.Outside"
+                               Orientation="Orientation.Horizontal"/>
+            </DxPieChart>
+        </div>
+    </div>
+</div>
+</div>
+
+
+</div>
+</div>

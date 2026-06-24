@@ -1,0 +1,71 @@
+﻿@using Enc = BLL.Models.Enc
+<div class="row">
+    <div class="col-12 stretch-card">
+        <div class="card">
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-lg-12">
+                        <div class="d-flex justify-content-between align-items-center">
+                            @*<div>
+                                  <h4 class="card-title card-title-dash">Top Performer</h4>
+                                </div>*@
+                        </div>
+                        <div class="mt-0">
+
+                            @foreach (var enc in _EncList)
+                            {
+                                <div class="wrapper d-flex align-items-center justify-content-between py-2 border-bottom">
+                                    <div class="d-flex">
+                                        <img class="img-sm rounded-10 " style="opacity: 0.3;" src="images/icon-user.png">
+                                        <div class="px-2 wrapper ms-3">
+                                            <label @onclick="@(e => SelectPatient(enc.LastEncID))" class="d-block px-2 ms-1 mb-1 text-primary fw-bold" role="button">
+                                                @enc.FirstName @enc.LastName
+                                            </label>
+                                            <small class="px-2 text-muted mb-0">@enc.FatherName / @enc.Age سال</small>
+                                        </div>
+                                    </div>
+                                    <div class="text-muted">
+                                        <p dir="ltr">
+                                            <small>@enc.StartDate</small>
+                                        </p>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+
+    [Parameter] public IReadOnlyList<Enc> _EncList { get; set; }
+
+    [Parameter] public int SelectedPatientID { get; set; }
+
+    [Parameter] public EventCallback<int> SelectedPatientIDChanged { get; set; }
+
+    private Task OnSelectedPatientIDChanged()
+    {
+        return SelectedPatientIDChanged.InvokeAsync(SelectedPatientID);
+    }
+
+    private void SelectPatient(int pID)
+    {
+        SelectedPatientID = pID;
+
+        OnSelectedPatientIDChanged();
+        PatientSearchPopupClose();
+    }
+
+
+    [Parameter] public EventCallback OnPatientSearchPopupClose { get; set; }
+
+    private async Task PatientSearchPopupClose()
+    {
+        await OnPatientSearchPopupClose.InvokeAsync();
+    }
+
+}

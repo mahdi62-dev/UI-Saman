@@ -1,0 +1,317 @@
+﻿@page "/DrDesk1"
+@inject IJSRuntime JS
+
+
+<PageTitle>سامان سلامت - @PageTitle</PageTitle>
+
+<div class="container-fluid h-99">
+    <div class="row h-99">
+
+        <div class="col-md-3 col-sm-12">
+            <UI.Components.Shared.UC.Enc.EncSidebar @ref="_encSidebar" IsPage="false" IsDrDesk1="true" EncChanged="OnEncChanged"></UI.Components.Shared.UC.Enc.EncSidebar>
+        </div>
+        <div class="col-md-9 col-sm-12 stretch-card overflow-auto mb-2">
+            <div style="max-height: 40rem;">
+
+                <div class="row col-lg-12 col-md-12 col-sm-12 p-0 m-0">
+                    <div class="ltr col-lg-6 col-md-12 col-sm-12">
+                        <div class="card shadow">
+                            <div class="card-body">
+
+                                <div class="d-flex align-items-center justify-content-between mb-1">
+                                    <h6 class="card-title" title="پذیرش های بیمار">Encounter History</h6>
+                                </div>
+
+                                <div class="p-1" style="height: 250px; overflow-y: scroll;">
+                                    @foreach (var itemEncHistory in _DrDeskEncHistory)
+                                    {
+                                        <div class="align-items-center border-bottom py-2">
+                                            <div class="w-100">
+                                                <div class="d-flex justify-content-between align-items-center">
+                                                    <div class="d-flex align-items-center">
+                                                        <p class="tb-icon tb-icon-calendar text-muted me-1"></p>
+                                                        <label class="m-1 text-primary " role="button" @onclick="@(e => EncHistory(itemEncHistory.EncID))">
+                                                            <small>@itemEncHistory.StartDate</small>
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                                <div class="d-flex justify-content-between align-items-center">
+                                                    <div class="d-flex align-items-center">
+                                                        <label class="mb-0 text-muted">
+                                                            @if (!string.IsNullOrEmpty(itemEncHistory.ChiefComplaintName))
+                                                            {
+                                                                <samll> @itemEncHistory.ChiefComplaintName</samll>
+                                                                <br/>
+                                                            }
+                                                            @if (!string.IsNullOrEmpty(itemEncHistory.ServiceRegName))
+                                                            {
+                                                                <small class="text-dark">@itemEncHistory.ServiceRegName</small>
+                                                            }
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="ltr col-lg-3 col-md-12 col-sm-12">
+                        <div class="card shadow">
+                            <div class="card-body">
+                                <div class="d-flex align-items-center justify-content-between mb-1">
+                                    <h6 class="card-title" title="تمامی مدارک بیمار">Patient Documents</h6>
+                                </div>
+                                <div class="ltr text-left p-1" style="height: 250px; overflow-y: scroll;">
+                                    <div class="table-responsive">
+                                        <table class="table">
+                                            <tbody>
+                                            @foreach (var itemEncDocuments in _DrDeskEncDocuments)
+                                            {
+                                                var sfId = itemEncDocuments.ID;
+                                                var isservice = itemEncDocuments.IsService;
+
+                                                <tr>
+                                                    <td class="text-primary p-2" role="button" @onclick="@(e => EncSpecialFormHistory(sfId))">
+                                                        <small>@itemEncDocuments.Name</small>
+                                                    </td>
+                                                    <td/>
+                                                    <td>
+                                                        @if (itemEncDocuments.ReportCount > 0)
+                                                        {
+                                                            <div class="badge rounded-pill bg-info" title="New Special Forms" role="button" @onclick="@(e => SpecialFormNew(sfId, isservice))">
+                                                                <small>@itemEncDocuments.ReportCount</small>
+                                                            </div>
+                                                        }
+
+                                                        @if (itemEncDocuments.AttachCount > 0)
+                                                        {
+                                                            <div class="badge rounded-pill bg-secondary" title="Attach">
+                                                                <small>@itemEncDocuments.AttachCount</small>
+                                                            </div>
+                                                        }
+                                                    </td>
+                                                </tr>
+                                            }
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="ltr col-lg-3 col-md-12 col-sm-12">
+                        <div class="card shadow">
+                            <div class="card-body">
+                                <div class="d-flex align-items-center justify-content-between mb-1">
+                                    <h6 class=" d-flex card-title" title="مدارک پذیرش مورد نظر">
+                                        Service History :
+                                        @if (drDesk.FuncType != 3 && !string.IsNullOrEmpty(_AppDataState.EncCur.StartDate))
+                                        {
+                                            @_AppDataState.EncCur.StartDate.Substring(0, 10)
+                                        }
+                                    </h6>
+                                </div>
+
+                                <div class="p-1" style="height: 250px; overflow-y: scroll;">
+                                    <ul class="list-group-flush ps-0 pe-3">
+                                        @foreach (var itemEncServiceHistory in _DrDeskEncServiceHistory)
+                                        {
+                                            <li>
+                                                <div class="d-flex justify-content-between">
+                                                    @if (itemEncServiceHistory.IsForm == 1)
+                                                    {
+                                                        <p class="badge rounded-pill bg-info" role="button" title="فرم تخصصی"
+                                                           @onclick="@(e => SFShow(itemEncServiceHistory.AttID, itemEncServiceHistory.TypeID))">
+                                                            @itemEncServiceHistory.Date.Substring(0, 10) - @itemEncServiceHistory.Name
+                                                        </p>
+                                                    }
+
+                                                    @if (itemEncServiceHistory.IsForm == 0)
+                                                    {
+                                                        <p class="badge rounded-pill bg-secondary" role="button" title="خارج مرکز"
+                                                           @onclick="@(e => AttShow(itemEncServiceHistory.TypeID, itemEncServiceHistory.AttID))">
+                                                            @itemEncServiceHistory.Date.Substring(0, 10) - @itemEncServiceHistory.Name
+                                                        </p>
+                                                    }
+
+                                                </div>
+                                            </li>
+                                        }
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <UI.Components.Shared.UC.Enc.EncMedicalHistoryToolbar EncParam="@_AppDataState.EncCur"/>
+
+                    <div class="flex-grow-1">
+
+                        @if (drDesk.SFIDType == 1 && _ShowSFForms)
+                        {
+                            <UI.Components.Shared.UC.SF.SFHeartEcho @bind-SFRecID="@_SFRecID" OnSFClose="SFClose"/>
+                            _ShowSFForms = false;
+                        }
+
+                        @*@if (drDesk.SFIDType == 2 && _ShowSFForms == true)
+                    {
+                    <UI.Components.Shared.UC.SF.SFHeartAngiography @bind-SFRecID="@_SFRecID" OnSFClose="SFClose" />
+                    _ShowSFForms = false;
+                    }
+                    @if (drDesk.SFIDType == 3 && _ShowSFForms == true)
+                    {
+                    <UI.Components.Shared.UC.SF.SFHeartAngioplasty @bind-SFRecID="@_SFRecID" OnSFClose="SFClose" />
+                    _ShowSFForms = false;
+                    }
+                    @if (drDesk.SFIDType == 4 && _ShowSFForms == true)
+                    {
+                    <UI.Components.Shared.UC.SF.SFHeartCABG @bind-SFRecID="@_SFRecID" OnSFClose="SFClose" />
+                    _ShowSFForms = false;
+                    }
+                    @if (drDesk.SFIDType == 5 && _ShowSFForms == true)
+                    {
+                    <UI.Components.Shared.UC.SF.SFHeartABI @bind-SFRecID="@_SFRecID" OnSFClose="SFClose" />
+                    _ShowSFForms = false;
+                    }
+                    @if (drDesk.SFIDType == 6 && _ShowSFForms == true)
+                    {
+                    <UI.Components.Shared.UC.SF.SFHeartTBI @bind-SFRecID="@_SFRecID" OnSFClose="SFClose" />
+                    _ShowSFForms = false;
+                    }
+                    @if (drDesk.SFIDType == 7 && _ShowSFForms == true)
+                    {
+                    <UI.Components.Shared.UC.SF.SFHeartADBP @bind-SFRecID="@_SFRecID" OnSFClose="SFClose" />
+                    _ShowSFForms = false;
+                    }*@
+                        @if (drDesk.SFIDType == 8 && _ShowSFForms)
+                        {
+                            <UI.Components.Shared.UC.SF.SFHeartEST @bind-SFRecID="@_SFRecID" OnSFClose="SFClose"/>
+                            _ShowSFForms = false;
+                        }
+                        @if (drDesk.SFIDType == 14 && _ShowSFForms)
+                        {
+                            <UI.Components.Shared.UC.SF.SFVaricoseVeins @bind-SFRecID="@_SFRecID" OnSFClose="SFClose"/>
+                            _ShowSFForms = false;
+                        }
+                        @if (drDesk.SFIDType == 23 && _ShowSFForms)
+                        {
+                            <UI.Components.Shared.UC.SF.SFDDimer @bind-SFRecID="@_SFRecID" OnSFClose="SFClose"/>
+                            _ShowSFForms = false;
+                        }
+                        @if (drDesk.SFIDType == 24 && _ShowSFForms)
+                        {
+                            <UI.Components.Shared.UC.SF.SFProBNP @bind-SFRecID="@_SFRecID" OnSFClose="SFClose"/>
+                            _ShowSFForms = false;
+                        }
+                        @if (drDesk.SFIDType == 25 && _ShowSFForms)
+                        {
+                            <UI.Components.Shared.UC.SF.SFTroponin @bind-SFRecID="@_SFRecID" OnSFClose="SFClose"/>
+                            _ShowSFForms = false;
+                        }
+                        @if (drDesk.SFIDType == 33 && _ShowSFForms)
+                        {
+                            <UI.Components.Shared.UC.SF.SFOkProc @bind-SFRecID="@_SFRecID" OnSFClose="SFClose"/>
+                            _ShowSFForms = false;
+                        }
+                        @if (drDesk.SFIDType == 34 && _ShowSFForms)
+                        {
+                            <UI.Components.Shared.UC.SF.SFCardiacInjection @bind-SFRecID="@_SFRecID" OnSFClose="SFClose"/>
+                            _ShowSFForms = false;
+                        }
+
+                        @if (drDesk.SFIDType == 40 && _ShowSFForms)
+                        {
+                            <UI.Components.Shared.UC.SF.SFProstate @bind-SFRecID="@_SFRecID" OnSFClose="SFClose" />
+                            _ShowSFForms = false;
+                        }
+                    </div>
+
+                    @if (_showAttFile)
+                    {
+                        <div class="col-lg-12 col-md-12 col-sm-12" style="overflow-y: scroll;">
+                            <div class="card shadow text-left">
+                                <div class="card-body stretch-card text-left p-2">
+
+                                    @*  @foreach (var item in _AttFileList)
+                            { *@
+                                    <div class="ltr border-bottom d-block d-md-flex justify-content-between">
+
+                                        <ul class="m-0 p-0 nav">
+                                            <li class="m-0 p-0 nav-item">
+                                                @if (_att.AttFileType == 2)
+                                                {
+                                                    <a class="nav-link" role="button" @onclick="@DownloadFileFromStream" title="دانلود پیوست">
+                                                        <p class="tb-icon tb-icon-download ps-2"></p>
+                                                    </a>
+                                                }
+                                            </li>
+
+                                        </ul>
+
+                                        <ul class="m-0 p-0 nav">
+                                            <li class="m-0 p-0 nav-item">
+                                                <a class="nav-link">
+                                                    <div class="text-center">
+                                                        <label class="badge bg-info ps-2">
+                                                            <small>@_att.AttTagName</small>
+                                                        </label>
+                                                    </div>
+                                                </a>
+                                            </li>
+                                        </ul>
+
+                                        <ul class="m-0 p-0 nav">
+                                            <li class="m-0 p-0 nav-item">
+                                                <a class="nav-link">
+                                                    <div class="text-center">
+                                                        <small>@_att.Date</small>
+                                                    </div>
+                                                </a>
+                                            </li>
+                                        </ul>
+
+                                    </div>
+
+
+                                    <div class="justify-content-between">
+                                        <div class="m-2" style="text-align: center;">
+
+                                            @if (_att.AttFileType == 2)
+                                            {
+                                                <DxPdfViewer CssClass="ltr w-100 pdf-viewer"
+                                                             DocumentContent="@_att.AttFile"
+                                                             ZoomLevel="1.25"/>
+                                            }
+
+                                            @if (_att.AttFileType == 1)
+                                            {
+                                                <img src="@_att.AttFile1" style="width: 80%;"/>
+                                            }
+                                        </div>
+                                    </div>
+                                    @*  } *@
+                                </div>
+                            </div>
+                        </div>
+
+                        _showAttFile = false;
+                    }
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<UI.Components.Shared.UC.MassagePopup.MassagePopup PopupVisible="@_PopupDialogVisible"
+                                                   PopupHeaderText="@_PopupHeaderText"
+                                                   PopupMessage="@_PopupBodyMassage"
+                                                   PopupClosed="@PopupClosed"
+                                                   ButtonText1="@_ButtonText1"
+                                                   IsWarningMessage="@_IsWarningMessage">
+
+</UI.Components.Shared.UC.MassagePopup.MassagePopup>

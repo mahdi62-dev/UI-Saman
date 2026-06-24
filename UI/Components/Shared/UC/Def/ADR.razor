@@ -1,0 +1,267 @@
+﻿@page "/ADR"
+@using APP
+@using BLL.Models
+
+@layout MainLayout
+
+<div class="row overflow-auto h-99">
+<div class="col-12 stretch-card">
+<div style="max-height: 40rem;">
+
+<div class="card">
+<div class="card-body">
+<div class="border-bottom mt-2">
+
+    <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain">
+        <Items>
+            <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-delete" Tooltip="حذف" Click="@DoDel"/>
+            <DxToolbarItem IconCssClass="tb-icon tb-icon-new" Tooltip="جدید" Click="@DoNew"/>
+            <DxToolbarItem IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره" Click="@DoSave" Enabled="_IsEnableSave"/>
+        </Items>
+    </DxToolbar>
+
+</div>
+
+<div class="row rtl flex-grow">
+    <div class="col-md-10 col-sm-12 mt-2">
+        <label class="control-label">لیست</label>
+
+        <DxComboBox Data="@_adList"
+                    ValueFieldName="@nameof(_ad.ID)"
+                    TextFieldName="@nameof(_ad.DName)"
+                    AllowUserInput="true"
+                    ListRenderMode="ListRenderMode.Entire"
+                    FilteringMode="DataGridFilteringMode.Contains"
+                    @bind-Value="@_ad.ID"
+                    SelectedItemChanged="@((AD a) => SelectAdChanged(a))"
+                    SearchMode="ListSearchMode.AutoSearch"
+                    SearchFilterCondition="ListSearchFilterCondition.Contains"
+                    SearchTextParseMode="ListSearchTextParseMode.GroupWordsByAnd"
+                    EditFormat="{0} {1}"
+                    CssClass="cw-480"
+                    DropDownWidthMode="DropDownWidthMode.EditorWidth"
+                    InputId="cbMultiColumn">
+
+            <DxListEditorColumn FieldName="@nameof(_ad.ID)"
+                                Caption="کد"
+                                Width="70px"/>
+
+            <DxListEditorColumn FieldName="@nameof(_ad.DName)"
+                                Caption="شرح"/>
+
+            <DxListEditorColumn FieldName="@nameof(_ad.Name)"
+                                Caption="عنوان"/>
+
+        </DxComboBox>
+    </div>
+
+    <div class="col-md-2 col-sm-12 mt-2">
+        <label class="control-label"></label>
+        <DxCheckBox @bind-Checked="@_adr.isDisable"
+                    CssClass="mb-1 col"
+                    Enabled="_IsEnableChkDisable">
+            غیرفعال
+        </DxCheckBox>
+    </div>
+
+    <div class="col-md-2 col-sm-12 mt-2">
+        <label class="control-label">کد</label>
+        <DxMaskedInput @bind-Value="@_adr.ID"
+                       Mask="@MaskValid.MaskNum"
+                       MaskMode="@MaskMode.RegEx"
+                       Enabled="false">
+            <DxRegExMaskProperties PlaceholdersVisible="false"/>
+        </DxMaskedInput>
+    </div>
+
+    <div class="col-md-2 col-sm-12 mt-2">
+        <label class="control-label">عنوان</label>
+        <DxMaskedInput @bind-Value="@_adr.Name"
+                       Enabled="_IsEnableName">
+        </DxMaskedInput>
+    </div>
+
+    <div class="col-md-2 col-sm-12 mt-2">
+        <label class="control-label">عنوان 2</label>
+        <DxMaskedInput @bind-Value="@_adr.Name2"
+                       Enabled="_IsEnableName">
+        </DxMaskedInput>
+    </div>
+
+    @if (_AppDataState.Oper.OperPersID == 1)
+    {
+        <div class="col-md-2 col-sm-12 mt-2">
+            <label class="control-label">Name3</label>
+            <DxMaskedInput @bind-Value="@_adr.Name3"
+                           Enabled="_IsEnableName">
+            </DxMaskedInput>
+        </div>
+
+        <div class="col-md-2 col-sm-12 mt-2">
+            <label class="control-label">Explain</label>
+            <DxMaskedInput @bind-Value="@_adr.Explain"
+                           Enabled="_IsEnableName">
+            </DxMaskedInput>
+        </div>
+
+        <div class="col-md-2 col-sm-12 mt-2">
+            <label class="control-label">ParentADID</label>
+            <DxMaskedInput @bind-Value="@_adr.ParentADID"
+                           Mask="@MaskValid.MaskNum"
+                           MaskMode="@MaskMode.RegEx"
+                           Enabled="_IsEnableName">
+                <DxRegExMaskProperties PlaceholdersVisible="false"/>
+            </DxMaskedInput>
+        </div>
+
+        <div class="col-md-2 col-sm-12 mt-2">
+            <label class="control-label">ParentID</label>
+            <DxMaskedInput @bind-Value="@_adr.ParentID"
+                           Mask="@MaskValid.MaskNum"
+                           MaskMode="@MaskMode.RegEx"
+                           Enabled="_IsEnableName">
+                <DxRegExMaskProperties PlaceholdersVisible="false"/>
+            </DxMaskedInput>
+        </div>
+
+        <div class="col-md-2 col-sm-12 mt-2">
+            <label class="control-label">GroupName</label>
+            <DxMaskedInput @bind-Value="@_adr.GroupName"
+                           Enabled="_IsEnableName">
+            </DxMaskedInput>
+        </div>
+
+        <div class="col-md-2 col-sm-12 mt-2">
+            <label class="control-label">ترتیب نمایش</label>
+            <DxMaskedInput @bind-Value="@_adr.SortID"
+                           Mask="@MaskValid.MaskNum"
+                           MaskMode="@MaskMode.RegEx"
+                           Enabled="_IsEnableName">
+                <DxRegExMaskProperties PlaceholdersVisible="false"/>
+            </DxMaskedInput>
+        </div>
+
+        <div class="col-md-2 col-sm-12 mt-2">
+            <label class="control-label">GroupA</label>
+            <DxMaskedInput @bind-Value="@_adr.GroupA"
+                           Enabled="_IsEnableName">
+            </DxMaskedInput>
+        </div>
+
+        <div class="col-md-2 col-sm-12 mt-2">
+            <label class="control-label">MapIDA</label>
+            <DxMaskedInput @bind-Value="@_adr.MapIDA"
+                           Mask="@MaskValid.MaskNum"
+                           MaskMode="@MaskMode.RegEx"
+                           Enabled="_IsEnableName">
+                <DxRegExMaskProperties PlaceholdersVisible="false"/>
+            </DxMaskedInput>
+        </div>
+
+        <div class="col-md-2 col-sm-12 mt-2">
+            <label class="control-label">Val1</label>
+            <DxMaskedInput @bind-Value="@_adr.Val1"
+                           Mask="@MaskValid.MaskNum"
+                           MaskMode="@MaskMode.RegEx"
+                           Enabled="_IsEnableName">
+                <DxRegExMaskProperties PlaceholdersVisible="false"/>
+            </DxMaskedInput>
+        </div>
+
+        <div class="col-md-2 col-sm-12 mt-2">
+            <label class="control-label">ValStr1</label>
+            <DxMaskedInput @bind-Value="@_adr.ValStr1"
+                           Enabled="_IsEnableName">
+            </DxMaskedInput>
+        </div>
+
+        <div class="col-md-2 col-sm-12 mt-2">
+            <label class="control-label">Val2</label>
+            <DxMaskedInput @bind-Value="@_adr.Val2"
+                           Mask="@MaskValid.MaskNum"
+                           MaskMode="@MaskMode.RegEx"
+                           Enabled="_IsEnableName">
+                <DxRegExMaskProperties PlaceholdersVisible="false"/>
+            </DxMaskedInput>
+        </div>
+
+        <div class="col-md-2 col-sm-12 mt-2">
+            <label class="control-label">ValStr2</label>
+            <DxMaskedInput @bind-Value="@_adr.ValStr2"
+                           Enabled="_IsEnableName">
+            </DxMaskedInput>
+        </div>
+
+        <div class="col-md-2 col-sm-12 mt-2">
+            <label class="control-label">CenterID</label>
+            <DxMaskedInput @bind-Value="@_adr.CenterID"
+                           Enabled="_IsEnableName">
+            </DxMaskedInput>
+        </div>
+    }
+
+    <div class="col-md-12 col-sm-12 mt-2 pt-2">
+        <DxGrid @ref="@MyGrid"
+                Data="@_adrList"
+                PagerPosition="GridPagerPosition.Bottom"
+                ShowFilterRow="true"
+                AllowSelectRowByClick="true"
+                SelectionMode="GridSelectionMode.Single"
+                KeyFieldName="ID"
+                @bind-SelectedDataItems="@SelectedGridRows"
+                SelectedDataItemChanged="@OnSelectedDataItemChanged"
+                CssClass="p-0 DxGridMaxHeight"
+                ColumnCaptionAlignment="GridTextAlignment.Right"
+                TextWrapEnabled="true"
+                VirtualScrollingEnabled="true"
+                AllowSort="true">
+
+            <Columns>
+                <DxGridSelectionColumn Caption="انتخاب" Width="10%" TextAlignment="GridTextAlignment.Right"/>
+                <DxGridDataColumn Caption="کد" FieldName="ID" Width="10%" TextAlignment="GridTextAlignment.Right"/>
+
+                <DxGridDataColumn Caption="غیر فعال" FieldName="isDisable" TextAlignment="GridTextAlignment.Right" FilterRowValue="false">
+                    <CellDisplayTemplate>
+                        <DxCheckBox Checked="@((bool)context.Value)" Enabled="false"/>
+                    </CellDisplayTemplate>
+                </DxGridDataColumn>
+
+                <DxGridDataColumn Caption="عنوان" FieldName="Name" Width="35%" TextAlignment="GridTextAlignment.Right"/>
+                <DxGridDataColumn Caption="عنوان 2" FieldName="Name2" Width="35%" TextAlignment="GridTextAlignment.Right"/>
+                <DxGridDataColumn Caption="ترتیب نمایش" FieldName="SortID" Width="20%" TextAlignment="GridTextAlignment.Right"/>
+
+                @if (_AppDataState.Oper.OperPersID == 1)
+                {
+                    <DxGridDataColumn Caption="عنوان 3" FieldName="Name3" Width="20%" TextAlignment="GridTextAlignment.Right"/>
+                    <DxGridDataColumn Caption="Explain" FieldName="Explain" Width="20%" TextAlignment="GridTextAlignment.Right"/>
+                    <DxGridDataColumn Caption="ParentADID" FieldName="ParentADID" Width="20%" TextAlignment="GridTextAlignment.Right"/>
+                    <DxGridDataColumn Caption="ParentID" FieldName="ParentID" Width="20%" TextAlignment="GridTextAlignment.Right"/>
+                    <DxGridDataColumn Caption="GroupName" FieldName="GroupName" Width="20%" TextAlignment="GridTextAlignment.Right"/>
+                    <DxGridDataColumn Caption="GroupA" FieldName="GroupA" Width="20%" TextAlignment="GridTextAlignment.Right"/>
+                    <DxGridDataColumn Caption="MapIDA" FieldName="MapIDA" Width="20%" TextAlignment="GridTextAlignment.Right"/>
+                    <DxGridDataColumn Caption="Val1" FieldName="Val1" Width="20%" TextAlignment="GridTextAlignment.Right"/>
+                    <DxGridDataColumn Caption="ValStr1" FieldName="ValStr1" Width="20%" TextAlignment="GridTextAlignment.Right"/>
+                    <DxGridDataColumn Caption="Val2" FieldName="Val2" Width="20%" TextAlignment="GridTextAlignment.Right"/>
+                    <DxGridDataColumn Caption="ValStr2" FieldName="ValStr2" Width="20%" TextAlignment="GridTextAlignment.Right"/>
+                    <DxGridDataColumn Caption="CenterID" FieldName="CenterID" Width="20%" TextAlignment="GridTextAlignment.Right"/>
+                }
+
+            </Columns>
+
+        </DxGrid>
+
+    </div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+<UI.Components.Shared.UC.MassagePopup.MassagePopup PopupVisible="@_PopMsgVisible"
+                                                   PopupHeaderText="@_PopMsgHeaderText"
+                                                   PopupMessage="@_PopMsgBodyMessage"
+                                                   PopupClosed="@PopMsgClosed"
+                                                   ButtonText1="@_ButtonText1"
+                                                   IsWarningMessage="@_IsWarningMessage">
+</UI.Components.Shared.UC.MassagePopup.MassagePopup>

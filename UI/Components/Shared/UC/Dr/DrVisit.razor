@@ -1,0 +1,187 @@
+﻿@page "/DrVisit"
+@layout MainLayout
+
+<style>
+    .my-class { max-height: 220px; }
+</style>
+
+<div class="ltr" style="font-family: IRANSansXEnNum !important;">
+
+    <div class="card  shadow">
+        <div class="card-body">
+
+            <div dir="rtl" class="border-bottom mt-2">
+                <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain">
+                    <Items>
+                        <DxToolbarItem BeginGroup="true" Name="Center" IconCssClass="tb-icon tb-icon-close" Tooltip="ذخیره" Click="@DoCancel"/>
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره" Click="@AsyncSave" Enabled="_EnableSave"/>
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-printer" Tooltip="پرینت"/>
+
+                        <DxToolbarItem BeginGroup="true" IconCssClass="tb-icon tb-icon-userprofile" Alignment="ToolbarItemAlignment.Right" Text="@_AppDataState.Oper.OperPersName">
+                            <div class="d-flex ltr">
+                                <h6 class="title">Physician Visit Form</h6>
+                                @if (_drVisit.DrVisitID > 0)
+                                {
+                                    <div class="d-flex justify-content-between">
+                                        <h6 class="ps-4 pe-2">ID:@_drVisit.DrVisitID</h6>
+                                        <p class="tb-icon tb-icon-check-circle" style="color: green" title="ذخیره گردید"></p>
+                                    </div>
+                                }
+                            </div>
+                        </DxToolbarItem>
+                    </Items>
+                </DxToolbar>
+            </div>
+
+            <div class="row">
+                <div class="col-lg-6 col-md-6 col-sm-12 mt-2">
+
+                    <DxGrid @ref="MyGrid"
+                            Data="@AdrVisitItem"
+                            KeyboardNavigationEnabled="true"
+                            ShowFilterRow="true"
+                            KeyFieldName="ID"
+                            SelectionMode="GridSelectionMode.Multiple"
+                            AllowSelectRowByClick="true"
+                            SizeMode="SizeMode.Small"
+                            @bind-SelectedDataItems="SelectedDataItems"
+                            ShowAllRows="true"
+                            CssClass="my-class">
+
+                        <Columns>
+                            <DxGridDataColumn Caption="نام" FieldName="Name" TextAlignment="GridTextAlignment.Right" CaptionAlignment="GridTextAlignment.Right"/>
+                            <DxGridSelectionColumn Width="10%"/>
+                        </Columns>
+
+                    </DxGrid>
+
+                </div>
+
+                <div class="col-lg-6 col-md-6 col-sm-12 mt-2">
+
+                    <div class="d-flex align-items-center  mb-1">
+                        <label class="card-header bg-transparent text-body">Patient Treatment Plan :</label>
+                        <p class="tb-icon tb-icon-edit text-primary" role="button" title="اضافه کردن آیتم" @onclick="() => ShowAdrPopup = true"></p>
+                    </div>
+
+                    <div class="card-body p-0 pb-2 overflow-auto pt-2 text-primary ps-3">
+                        <p>@_selStringName​﻿﻿​​</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+
+                <div class="col-lg-12 col-md-12 col-sm-12 mt-2">
+                    <label class="control-label">Diagnosis</label>
+                    <DxComboBox Data="@AdrDiagnosisItem"
+                                TextFieldName="Name2"
+                                ValueFieldName="ID"
+                                AllowUserInput="true"
+                                ListRenderMode="ListRenderMode.Entire"
+                                @bind-Value="@_drVisit.DiagnosisID"
+                                SearchMode="ListSearchMode.AutoSearch"
+                                SearchFilterCondition="ListSearchFilterCondition.Contains"
+                                SearchTextParseMode="ListSearchTextParseMode.GroupWordsByAnd"
+                                EditFormat="{0} {1}"
+                                CssClass="cw-480"
+                                DropDownWidthMode="DropDownWidthMode.EditorWidth"
+                                InputId="cbMultiColumn">
+                        <Columns>
+                            <DxListEditorColumn FieldName="Name"
+                                                Caption="Code ICD10"
+                                                Width="70px"/>
+
+                            <DxListEditorColumn FieldName="Name2"
+                                                Caption="Description"/>
+                        </Columns>
+                    </DxComboBox>
+
+                </div>
+
+                <div class="col-lg-12 col-md-12 col-sm-12 mt-2">
+                    <label class="control-label">Diagnosis Explanation</label>
+                    <DxMemo @bind-Text="_drVisit.Diagnosis"
+                            BindValueMode="BindValueMode.OnInput"
+                            CssClass="cw-480"
+                            Rows="5"/>
+                </div>
+
+                <div class="col-lg-12 col-md-12 col-sm-12 mt-2">
+                    <label class="control-label">Conclusion</label>
+                    <DxMemo @bind-Text="_drVisit.Conclusion"
+                            BindValueMode="BindValueMode.OnInput"
+                            CssClass="cw-480"
+                            Rows="5"
+                            style="direction: rtl;"/>
+                </div>
+
+                <div class="col-md-2 col-sm-12 mt-2">
+                    <label class="control-label">Followup Period</label>
+                    <DxComboBox Data="@AdrFollowupPeriod"
+                                @bind-Value="@_drVisit.FollowupPeriod"
+                                ListRenderMode="ListRenderMode.Entire"
+                                FilteringMode="DataGridFilteringMode.Contains"
+                                TextFieldName="Name"
+                                ValueFieldName="ID"
+                                DropDownWidthMode="DropDownWidthMode.EditorWidth"/>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow mt-2">
+        <div class="card-body">
+
+            @*<UI.Components.Shared.UC.SF.SFHeartVisit _VisitItem="@_VisitItem" />@bind-Value:get="_drVisit.F1"  @bind-Value:set="this.SetF1" *@
+
+            <UI.Components.Shared.UC.SF.SFHeartVisit _VisitItem="@_VisitItem"/>
+
+            <div dir="rtl" class="border-top mt-3">
+                <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain" CssClass="mt-2">
+                    <Items>
+                        <DxToolbarItem BeginGroup="true" Name="Center" IconCssClass="tb-icon tb-icon-close" Tooltip="ذخیره" Click="@DoCancel"/>
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره" Click="@AsyncSave" Enabled="_EnableSave"/>
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-printer" Tooltip="پرینت"/>
+
+                        <DxToolbarItem BeginGroup="true" Alignment="ToolbarItemAlignment.Right">
+                            <div class="d-flex ltr">
+                                <h6 class="title">Physician Visit Form</h6>
+                                @if (_drVisit.DrVisitID > 0)
+                                {
+                                    <div class="d-flex justify-content-between">
+                                        <h6 class="ps-4 pe-2">ID:@_drVisit.DrVisitID</h6>
+                                        <p class="tb-icon tb-icon-check-circle" style="color: green" title="ذخیره گردید"></p>
+                                    </div>
+                                }
+                            </div>
+                        </DxToolbarItem>
+                    </Items>
+                </DxToolbar>
+            </div>
+
+        </div>
+    </div>
+
+
+</div>
+
+
+<DxPopup @bind-Visible="@ShowAdrPopup"
+         ShowFooter="true"
+         HeaderText="لیست تعاریف"
+         Closed="@PopupAdrClosed"
+         HorizontalAlignment="HorizontalAlignment.Center"
+         VerticalAlignment="VerticalAlignment.Center"
+         AllowDrag="true"
+         CssClass="rtl"
+         Width="auto"
+         Height="auto">
+
+    <BodyTemplate>
+        <UI.Components.Shared.UC.Def.ADR ADID="1011">
+        </UI.Components.Shared.UC.Def.ADR>
+    </BodyTemplate>
+</DxPopup>
+
+<Toast @ref="MyToast"/>

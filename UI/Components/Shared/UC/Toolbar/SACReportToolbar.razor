@@ -1,0 +1,20 @@
+﻿@if (!_AppDataState.IsMobileLayout)
+{
+    <DxToolbarItem Text="انتخاب دسترسی" IconCssClass="ms-2 tb-icon tb-icon-user-management" BeginGroup="true" CssClass="pe-3" Click="@DoSACHome"></DxToolbarItem>
+    <DxToolbarItem Name="Center" BeginGroup="true" IconCssClass="tb-icon tb-icon-user-access" Tooltip="دسترسی HIS" Click="@DoSACHIS"/>
+    <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-user-access1" Tooltip="دسترسی ERP" Click="@DoSACERP"/>
+    <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-user-access2" Tooltip="دسترسی گزارشات" Click="@DoSACReport"/>
+}
+
+else
+
+{
+    <DxToolbarItem BeginGroup="true" IconCssClass="tb-icon tb-icon-user-management" Alignment="ToolbarItemAlignment.Left">
+        <Items>
+            <DxToolbarItem Name="Center" BeginGroup="true" IconCssClass="tb-icon tb-icon-cash-page" Tooltip="انتخاب دسترسی" Click="@DoSACHome"/>
+            <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-user-access" Tooltip="دسترسی HIS" Click="@DoSACHIS"/>
+            <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-user-access1" Tooltip="دسترسی ERP" Click="@DoSACERP"/>
+            <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-user-access2" Tooltip="دسترسی گزارشات" Click="@DoSACReport"/>
+        </Items>
+    </DxToolbarItem>
+}

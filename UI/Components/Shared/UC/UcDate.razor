@@ -1,0 +1,48 @@
+﻿<BitDatePicker DateFormat="yyyy/MM/dd"
+               Culture="CultureInfoHelper.GetFaIrCultureWithFarsiNames()"
+               GoToTodayTitle="برو به امروز"
+               Style="max-width: 350px"
+               Value="@MyVal"
+               ValueChanged="@(args =>
+                             {
+                                 MyVal = args.Value;
+                                 SetSDateTime(args.Value);
+                             })"
+               AllowTextInput="true"
+               IsMonthPickerVisible="true"
+               ShowMonthPickerAsOverlay="true"
+               IsEnabled="@Enabled">
+</BitDatePicker>
+
+@code {
+    private DateTimeOffset? MyVal;
+
+    readonly SDate _sDate = new();
+
+    [Parameter] public bool Enabled { get; set; } = true;
+
+    [Parameter]
+    public string SDateTime
+    {
+        get => SDateTime;
+        set
+        {
+            if (string.IsNullOrEmpty(value))
+            {
+                MyVal = null;
+                return;
+            }
+
+            MyVal = _sDate.S2MOffsetDate(value);
+        }
+    }
+
+    [Parameter] public EventCallback<string> SDateTimeChanged { get; set; }
+
+    public async Task SetSDateTime(DateTimeOffset? MDateTimeOffset)
+    {
+        var sdatetime = _sDate.MOffsetDate2S(MDateTimeOffset); // + " " + "00:00";
+        await SDateTimeChanged.InvokeAsync(sdatetime);
+    }
+
+}

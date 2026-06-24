@@ -1,0 +1,438 @@
+﻿@page "/CashEnc"
+@using APP
+@layout MainLayout
+
+
+<PageTitle>سامان سلامت - @PageTitle</PageTitle>
+<div class="container-fluid">
+<div class="row">
+<div class="col-md-3 col-sm-12 stretch-card">
+    <div class="card shadow">
+        <div class="card-body">
+            <div class="col-md-12 text-center pb-0">
+                <div class="border-bottom" alt="صندوق">
+
+                    <div class="d-flex justify-content-center pb-3" alt="صندوق">
+
+                        @if (_AppDataState.EncCur.EncType == 0)
+                        {
+                            @if (_AppDataState.EncCur.Gender == 1)
+                            {
+                                <p class="tb-icon-4 tb-icon-profile-male"></p>
+                            }
+
+                            @if (_AppDataState.EncCur.Gender == 2)
+                            {
+                                <p class="tb-icon-4 tb-icon-profile-female"></p>
+                            }
+                        }
+
+                        @if (_AppDataState.EncCur.EncType > 0)
+                        {
+                            <p class="tb-icon tb-icon-encnew text-secondary"></p>
+                        }
+                    </div>
+
+                    <div class="mb-0 mt-0 justify-content-center">
+                        <h5>@_AppDataState.EncCur.FirstName @_AppDataState.EncCur.LastName</h5>
+
+                        <div class="d-flex justify-content-center ps-4">
+
+                            <div class="ps-2 pt-1">
+                                <p class="tb-icon tb-icon-double-right" role="button" @onclick="@(e => EncNavigate(100))" ald="EncLast"></p>
+                            </div>
+
+                            <div class="ps-2 pt-1">
+                                <p class="tb-icon tb-icon-right" role="button" @onclick="@(e => EncNavigate(101))" alt="EncNext"></p>
+                            </div>
+
+                            <div style="width: 100px;">
+                                <DxMaskedInput @bind-Value="@_AppDataState.EncCur.EncID"
+                                               @onkeyup="@EncID_keyup"
+                                               Enabled="@Enabled"
+                                               Mask="@MaskValid.MaskNum"
+                                               MaskMode="@MaskMode.RegEx"
+                                               InputCssClass="text-center"
+                                               BindValueMode="BindValueMode.OnInput">
+                                    <DxRegExMaskProperties PlaceholdersVisible="false"/>
+                                </DxMaskedInput>
+                            </div>
+
+                            <div class="pe-2 pt-1">
+                                <p class="tb-icon tb-icon-left" role="button" @onclick="@(e => EncNavigate(102))" alt="EncPre"></p>
+                            </div>
+
+                        </div>
+
+
+                        <p class="mx-auto pt-2" dir="ltr">
+                            <small>@_AppDataState.EncCur.StartDate</small>
+                        </p>
+                        <p class="mx-auto">
+                            <small>@_AppDataState.EncCur.Age ساله فرزند @_AppDataState.EncCur.FatherName</small>
+                        </p>
+                        <p class="badge rounded-pill bg-info">بخش @_AppDataState.EncCur.DepName</p>
+                        <p class="mx-auto">
+                            <small>دکتر @_AppDataState.EncCur.DrName</small>
+                        </p>
+
+                    </div>
+                </div>
+                <div class="border-bottom" style="background-color: #F4F5F7" alt="برگه">
+                    <div class="d-flex justify-content-center  pt-2">
+
+                        @if (_pageList.Count > 1)
+                        {
+                            <div class="ps-2 pt-1">
+                                <p class="tb-icon tb-icon-double-right" role="button" @onclick="@(e => PageNavigate(100))" alt="PageLast"></p>
+                            </div>
+
+                            <div class="ps-2 pt-1">
+                                <p class="tb-icon tb-icon-right" role="button" @onclick="@(e => PageNavigate(101))" alt="PageNext"></p>
+                            </div>
+                        }
+
+                        <div style="width: 100px;">
+                            <DxMaskedInput @bind-Value="@_AppDataState.PageCur.PageCode"
+                                           @onkeyup="@PageCode_keyup"
+                                           Enabled="@Enabled"
+                                           Mask="@MaskValid.MaskNum"
+                                           MaskMode="@MaskMode.RegEx"
+                                           InputCssClass="text-center">
+                                <DxRegExMaskProperties PlaceholdersVisible="false"/>
+                            </DxMaskedInput>
+                        </div>
+
+                        @if (_pageList.Count > 1)
+                        {
+                            <div class="ps-2 pt-1">
+                                <p class="tb-icon tb-icon-left" role="button" @onclick="@(e => PageNavigate(102))" alt="PagePre"></p>
+                            </div>
+
+                            <div class="ps-2 pt-1">
+                                <p class="tb-icon tb-icon-double-left" role="button" @onclick="@(e => PageNavigate(103))" alt="PageFirst"></p>
+                            </div>
+                        }
+
+                    </div>
+
+                    <p class="mx-auto pt-1" dir="ltr">
+                        <small>@_AppDataState.PageCur.Date</small>
+                    </p>
+
+                    @if (_AppDataState.PageCur.IsReadOnly)
+                    {
+                        <p class="mx-auto mb-1 tb-icon tb-icon-lock-alt" title="تسویه شده" style="color: red"></p>
+                    }
+
+                </div>
+
+
+                <div class="d-block align-items-center justify-content-center mt-0">
+                    @if (_AppDataState.EncCur.EncStatus == 5)
+                    {
+                        <p class=" mx-auto" style="color: red">@_AppDataState.EncCur.EncStatusName </p>
+                    }
+                    else
+                    {
+                        <p class=" mx-auto text-muted">
+                            <small>@_AppDataState.EncCur.EncStatusName</small>
+                        </p>
+                    }
+                    <p class="mx-auto text-muted">
+                        <small>بیمه @_AppDataState.EncCur.InsuranceName</small>
+                    </p>
+                    <p class="mx-auto text-muted">
+                        <small>کد شناسه @_AppDataState.EncCur.PatientID</small>
+                    </p>
+                    <p class="mx-auto text-muted">
+                        <small>کد ملی @_AppDataState.EncCur.NationalCode</small>
+                    </p>
+
+                </div>
+
+
+                <div class="d-flex justify-content-center">
+                    <label class="badge rounded-pill bg-dark m-1">@_AppDataState.EncCur.ChiefComplaintName</label>
+
+                    @if (_AppDataState.EncCur.UnderlyingDisease > 0)
+                    {
+                        <label class="badge rounded-pill bg-danger m-1 ">@_AppDataState.EncCur.UnderlyingDiseaseName</label>
+                    }
+
+                </div>
+
+                <div class="d-flex justify-content-center">
+                    <p class="clearfix m-1">
+                        <span class="float-right">
+                            <small> دفعات پذیرش</small>
+                        </span>
+                        <span class="float-right text-muted">
+                            <small> @_AppDataState.EncCur.OutEncCount</small>
+                        </span>
+                    </p>
+                </div>
+
+                <div class="d-flex justify-content-center">
+                    @if (_AppDataState.EncCur.InEncCount > 0)
+                    {
+                        <p class="clearfix m-1">
+                            <span class="float-right">
+                                <small> سابقه بستری</small>
+                            </span>
+                            <span class="float-right text-muted">
+                                <small>@_AppDataState.EncCur.InEncCount</small>
+                            </span>
+                        </p>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="col-md-9 col-sm-12 stretch-card">
+
+<div class="row">
+    <div class="card shadow">
+        <div class="card-body">
+
+            <div class="border-bottom mt-4">
+                <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain" Title="سامان سلامت">
+                    <TitleTemplate>
+                        <h6 class="title">صندوق سرپائی</h6>
+                    </TitleTemplate>
+
+                    <Items>
+                        <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-printer" Tooltip="پرینت" Click="@DoPrint"/>
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-download" Tooltip="ذخیره" Click="@DoSave" Visible="_enabled"/>
+                    </Items>
+                </DxToolbar>
+            </div>
+
+            <div class="row">
+
+                @*قابل دریافت*@
+                <div class="col-md-3 col-sm-12 mt-2">
+                    <label class="control-label">قابل دریافت</label>
+                    <DxMaskedInput @bind-Value="@_page.RemainAmount"
+                                   Mask="n0">
+                    </DxMaskedInput>
+                </div>
+
+                @*گروه*@
+                <div class="col-md-3 col-sm-12 mt-2">
+                    <label class="@CaptionPayGroupCss control-label">گروه</label>
+                    <DxComboBox Data="@AdrPayGroupList"
+                                ListRenderMode="ListRenderMode.Entire"
+                                FilteringMode="DataGridFilteringMode.Contains"
+                                TextFieldName="Name"
+                                ValueFieldName="ID"
+                                @bind-Value="@_Cash.PayGroup"/>
+                </div>
+
+                @*نحوه پرداخت*@
+                <div class="col-md-3 col-sm-12 mt-2">
+                    <label class="@CaptionPayTypeCss control-label">نحوه پرداخت</label>
+                    <DxComboBox Data="@AdrPayTypeList"
+                                ListRenderMode="ListRenderMode.Entire"
+                                FilteringMode="DataGridFilteringMode.Contains"
+                                TextFieldName="Name"
+                                ValueFieldName="ID"
+                                @bind-Value="@_Cash.PayType"/>
+                </div>
+
+                @*بانک*@
+                <div class="col-md-3 col-sm-12 mt-2">
+                    <label class="@CaptionBankCss control-label">بانک</label>
+                    <DxComboBox Data="@AdrBankList"
+                                ListRenderMode="ListRenderMode.Entire"
+                                FilteringMode="DataGridFilteringMode.Contains"
+                                TextFieldName="Name"
+                                ValueFieldName="ID"
+                                @bind-Value="@_Cash.Bank"/>
+                </div>
+
+
+            </div>
+
+            <div class="row">
+                <!-- توضیحات -->
+                <div class="col-md-6 col-sm-12 mt-2">
+                    <label class="control-label">توضیحات</label>
+                    <DxTextBox @bind-Text="@_Cash.Note"
+                               BindValueMode="BindValueMode.OnInput">
+                    </DxTextBox>
+                </div>
+            </div>
+
+            @* <div class="row"> *@
+
+            @*مبلغ کل*@
+            @* <div class="col-md-2 col-sm-12 mt-2">
+                        <label class="control-label">مبلغ کل</label>
+                        <DxMaskedInput @bind-Value="@_page.TotalAmount"
+                        Mask="n0">
+                        </DxMaskedInput>
+                        </div> *@
+
+            @*سهم سازمان*@
+            @* <div class="col-md-2 col-sm-12 mt-2">
+                        <label class="control-label">سهم سازمان</label>
+                        <DxMaskedInput @bind-Value="@_page.InsuranceAmount"
+                        Mask="n0">
+                        </DxMaskedInput>
+                        </div> *@
+
+            @*فرانشیز بیمار*@
+            @* <div class="col-md-2 col-sm-12 mt-2">
+                        <label class="control-label">فرانشیز بیمار</label>
+                        <DxMaskedInput @bind-Value="@_page.PatientAmount"
+                        Mask="n0">
+                        </DxMaskedInput>
+                        </div> *@
+
+            @*کل دریافتی*@
+            @* <div class="col-md-2 col-sm-12 mt-2">
+                        <label class="control-label">کل دریافتی</label>
+                        <DxMaskedInput @bind-Value="@_page.PayAmount"
+                        Mask="n0">
+                        </DxMaskedInput>
+                        </div> *@
+
+            @*تخفیفات*@
+            @* <div class="col-md-2 col-sm-12 mt-2">
+                        <label class="control-label">تخفیفات</label>
+                        <DxMaskedInput @bind-Value="@_page.DiscountAmount"
+                        Mask="n0">
+                        </DxMaskedInput>
+                        </div>
+                        </div> *@
+        </div>
+    </div>
+</div>
+
+<div class="row pt-3">
+    <div class="card shadow">
+        <div class="card-body">
+            <div class="col-md-12">
+                <div class=" border-bottom d-block d-md-flex justify-content-between mt-4 mt-md-0 pt-2">
+                    <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain" Title="سامان سلامت">
+                        <TitleTemplate>
+                            <h6 class="title">لیست قبض های بیمار</h6>
+                        </TitleTemplate>
+                    </DxToolbar>
+                </div>
+                <div class="row pt-2">
+                    <DxGrid @ref="@MyGrid"
+                            Data="@_CashList"
+                            PageSize="10"
+                            ShowFilterRow="true"
+                            ValidationEnabled="false"
+                            KeyFieldName="EncID"
+                            PagerNavigationMode="PagerNavigationMode.Auto"
+                            PageSizeSelectorVisible="true"
+                            PageSizeSelectorAllRowsItemVisible="true"
+                            PageSizeSelectorItems="@(new[] { 5, 10, 20 })"
+                            CssClass="p-0"
+                            SizeMode="SizeMode.Small">
+
+                        <Columns>
+                            <DxGridDataColumn Caption="ردیف" FieldName="RecNo" Width="5%"/>
+                            <DxGridDataColumn Caption="نوع قبض" FieldName="CashTypeName" Width="10%"/>
+                            <DxGridDataColumn Caption="شماره قبض" FieldName="CashID" Width="15%"/>
+                            <DxGridDataColumn Caption="تاریخ قبض" FieldName="CashDate" Width="10%"/>
+                            <DxGridDataColumn Caption="نحوه پرداخت" FieldName="PayTypeName" Width="15%"/>
+                            <DxGridDataColumn Caption="گروه" FieldName="PayGroupName" Width="15%"/>
+                            <DxGridDataColumn Caption="مبلغ" FieldName="PayAmount" Width="15%"/>
+                            <DxGridDataColumn Caption="توضیحات" FieldName="Note" Width="10%"/>
+                            <DxGridDataColumn Caption="کاربر" FieldName="PersName" Width="10%"/>
+                        </Columns>
+                        <TotalSummary>
+                            <DxGridSummaryItem SummaryType="GridSummaryItemType.Count"
+                                               FieldName="CashID"/>
+                            <DxGridSummaryItem SummaryType="GridSummaryItemType.Sum"
+                                               FieldName="PayAmount"/>
+                        </TotalSummary>
+                    </DxGrid>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row pt-3">
+    <div class="card bg-linkedin shadow">
+        <div class="card-body">
+            <div class="row">
+
+                <div class="col-md-3 col-sm-12 mt-2">
+                    <div class="d-flex flex-row align-items-start">
+                        <p class="tb-icon-3 tb-icon-money text-white"></p>
+                        <div class="pe-3">
+                            <h7 class="text-white">جمع کل</h7>
+                            <h6 class="text-white card-text">@_page.TotalAmount.ToString("n0")</h6>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-3 col-sm-12 mt-2">
+                    <h7 class="text-white">سهم بیمه</h7>
+                    <h6 class="text-white">@_page.InsuranceAmount.ToString("n0")</h6>
+                </div>
+
+                <div class="col-md-3 col-sm-12 mt-2">
+                    <h7 class="text-white">سهم بیمه تکمیلی</h7>
+                    <h6 class="text-white">@_page.InsuranceAmount2.ToString("n0")</h6>
+                </div>
+
+                <div class="col-md-3 col-sm-12 mt-2">
+                    <h7 class="text-white">سهم بیمار</h7>
+                    <h6 class="text-white">@_page.PatientAmount.ToString("n0")</h6>
+                </div>
+            </div>
+
+            <div class="row">
+
+                <div class="col-md-3 col-sm-12 mt-2">
+                    <div class="d-flex flex-row align-items-start">
+                        <p class="tb-icon-3 tb-icon-money text-white"></p>
+                        <div class="pe-3">
+                            <h7 class="text-white">تخفیف</h7>
+                            <h6 class="text-white card-text">@_page.DiscountAmount.ToString("n0")</h6>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-3 col-sm-12 mt-2">
+                    <h7 class="text-white">قابل پرداخت</h7>
+                    <h6 class="text-white">@_page.ResultAmount.ToString("n0")</h6>
+                </div>
+
+                <div class="col-md-3 col-sm-12 mt-2">
+                    <h7 class="text-white">پرداخت شده</h7>
+                    <h6 class="text-white">@_page.PayAmount.ToString("n0")</h6>
+                </div>
+
+                <div class="col-md-3 col-sm-12 mt-2">
+                    <h7 class="text-white">مانده</h7>
+                    <h6 class="text-white">@_page.RemainAmount.ToString("n0")</h6>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+</div>
+</div>
+
+<UI.Components.Shared.UC.MassagePopup.MassagePopup PopupVisible="@_PopupDialogVisible"
+                                                   PopupHeaderText="@_PopupHeaderText"
+                                                   PopupMessage="@_PopupBodyMassage"
+                                                   PopupClosed="@PopupClosed"
+                                                   @bind-PopupResult="@_PopupResult"
+                                                   ButtonText1="@_ButtonText1"
+                                                   ButtonText2="@_ButtonText2"
+                                                   IsWarningMessage="@_IsWarningMessage">
+
+</UI.Components.Shared.UC.MassagePopup.MassagePopup>

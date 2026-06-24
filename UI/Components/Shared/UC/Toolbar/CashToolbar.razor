@@ -1,0 +1,32 @@
+﻿@if (!_AppDataState.IsMobileLayout)
+{
+    <DxToolbarItem Text="انتخاب صندوق" IconCssClass="ms-2 tb-icon tb-icon-cash-home" BeginGroup="true" CssClass="pe-3" Click="@DoCashHome">
+    </DxToolbarItem>
+
+
+    <DxToolbarItem Name="Center" BeginGroup="true" IconCssClass="tb-icon tb-icon-cash-page" Tooltip="صندوق سرپائی" Click="@DoCashPage"/>
+    <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-cash-enc" Tooltip="صندوق بستری" Click="@DoCashEnc"/>
+    <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-cash-other" Tooltip="صندوق متفرقه" Click="@DoCashOther"/>
+    <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-cash-receipt-search" Tooltip="گزارش دریافت و پرداخت" Click="@DoCashReceiptSearch"/>
+    <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-cash-report" Tooltip="کارکرد صندوق" Click="@DoCashReport"/>
+    <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-cash-search" Tooltip="جستجوی قبض" Click="@DoCashSearch"/>
+    @* <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-Inv-output" Tooltip="دفتر صندوق" Click="@DoInvFromServiceReg" />
+    <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-Inv-output" Tooltip="CPS" Click="@DoInvFromServiceReg" /> *@
+}
+
+else
+
+{
+    <DxToolbarItem BeginGroup="true" IconCssClass="tb-icon tb-icon-home-1" Alignment="ToolbarItemAlignment.Left">
+        <Items>
+            <DxToolbarItem Name="Center" BeginGroup="true" IconCssClass="tb-icon tb-icon-cash-page" Tooltip="صندوق سرپائی" Click="@DoCashPage"/>
+            <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-cash-enc" Tooltip="صندوق بستری" Click="@DoCashEnc"/>
+            <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-cash-other" Tooltip="صندوق متفرقه" Click="@DoCashOther"/>
+            <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-cash-receipt-search" Tooltip="گزارش دریافت و پرداخت" Click="@DoCashReceiptSearch"/>
+            <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-cash-report" Tooltip="کارکرد صندوق" Click="@DoCashReport"/>
+            <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-cash-search" Tooltip="جستجوی قبض" Click="@DoCashSearch"/>
+            @* <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-Inv-output" Tooltip="دفتر صندوق" Click="@DoInvFromServiceReg" />
+    <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-Inv-output" Tooltip="CPS" Click="@DoInvFromServiceReg" /> *@
+        </Items>
+    </DxToolbarItem>
+}

@@ -1,0 +1,113 @@
+﻿<div class="col-lg-12 col-md-12">
+
+    <div class="border-bottom mt-4">
+
+        <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain">
+            <Items>
+                <DxToolbarItem Alignment="ToolbarItemAlignment.Left" BeginGroup="true" IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره" Click="@DoSave"/>
+                <DxToolbarItem IconCssClass="tb-icon tb-icon-printer" Tooltip="پرینت"/>
+            </Items>
+        </DxToolbar>
+
+    </div>
+
+
+    <div class="row">
+        <!-- تاریخ نسخه -->
+        <h6 class="title mt-2">سوابق آزمایشات</h6>
+        <div class="col-lg-2  col-md-2 col-sm-12 m-2">
+            <label class="@CaptionDrPrescriptionDate2Css control-label">تاریخ</label>
+            <UI.Components.Shared.UC.UcDate @bind-SDateTime="@presItem.Date2"/>
+        </div>
+    </div>
+
+
+    <div class="table-responsive" style="font-family: IRANSansXEnNum !important;">
+        <table class="ltr table table-bordered">
+            <thead class="bg-facebook text-white">
+            <tr>
+                <th class="text-right" style="width: 10%">
+                    Test
+                </th>
+                <th class="text-left" style="width: 20%">
+                    Result
+                </th>
+
+                <th class="text-right" style="width: 10%">
+                    Test
+                </th>
+                <th class="text-left" style="width: 20%">
+                    Result
+                </th>
+
+                <th class="text-right" style="width: 10%">
+                    Test
+                </th>
+                <th class="text-left" style="width: 20%">
+                    Result
+                </th>
+            </tr>
+            </thead>
+            <tbody>
+            @for (var i = 0; i < _labItemList.Count; i++)
+            {
+                var index = i;
+                var index1 = i;
+                var index2 = i;
+
+                @if (i < _labItemList.Count - 1)
+                {
+                    index1 = i + 1;
+                    index2 = i + 2;
+                }
+
+                <tr>
+                    <td class="text-right">
+                        @_labItemList[i].Name
+                    </td>
+                    <td class="text-left">
+                        <input type="text" style="width: 50%" value="@_labItemList[index].ValStr1" @oninput="e => resum(e, index)">
+                    </td>
+
+                    @if (i < _labItemList.Count - 1)
+                    {
+                        <td class="text-right">
+
+                            @_labItemList[i + 1].Name
+
+                        </td>
+                        <td class="text-left">
+                            <input type="text" style="width: 50%" value="@_labItemList[index1].ValStr1" @oninput="e => resum(e, index1)">
+                        </td>
+                    }
+
+                    @if (i < _labItemList.Count - 1)
+                    {
+                        <td class="text-right">
+
+                            @_labItemList[i + 2].Name
+
+                        </td>
+                        <td class="text-left">
+                            <input type="text" style="width: 50%" value="@_labItemList[index2].ValStr1" @oninput="e => resum(e, index2)">
+                        </td>
+                    }
+                </tr>
+
+
+                @if (i != _labItemList.Count - 1)
+                    i = i + 2;
+            }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="border-top mt-2">
+        <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain">
+            <Items>
+                <DxToolbarItem Alignment="ToolbarItemAlignment.Left" BeginGroup="true" IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره" Click="@DoSave"/>
+                <DxToolbarItem IconCssClass="tb-icon tb-icon-printer" Tooltip="پرینت"/>
+            </Items>
+        </DxToolbar>
+    </div>
+</div>

@@ -1,0 +1,47 @@
+﻿@* @page "/" *@
+
+@page "/WebPanel"
+
+@layout MainLayout
+
+<PageTitle>سامان سلامت - @PageTitle</PageTitle>
+
+<div class="container-fluid h-99">
+    <div class="row h-99">
+
+        <div class="col-md-2 col-sm-12">
+            <div class="card shadow h-99">
+                <div class="card-body">
+                    <div class="col-md-12 text-center pb-0">
+
+                        <h5 class="card-title">Web Panel</h5>
+
+                        <DxTreeView AllowSelectNodes="true" CssClass="app-sidebar"
+                                    AnimationType="LayoutAnimationType.Slide"
+                                    CollapseButtonIconCssClass="oi oi-chevron-bottom"
+                                    ExpandButtonIconCssClass="oi oi-chevron-left">
+                            <Nodes>
+                                <DxTreeViewNode IconCssClass="menu-icon-home menu-icon menu-icon-large" Text="داشبورد"></DxTreeViewNode>
+                                <DxTreeViewNode IconCssClass="menu-icon-clinic menu-icon menu-icon-large" Text="اعلانات"></DxTreeViewNode>
+                                <DxTreeViewNode IconCssClass="menu-icon-paraclinic menu-icon menu-icon-large" Text="مشاوره های آنلاین" @onclick="@(e => OnlineConsultationShow(true))"></DxTreeViewNode>
+                                <DxTreeViewNode IconCssClass="menu-icon-financial menu-icon menu-icon-large" Text="نوبت دهی"></DxTreeViewNode>
+                                <DxTreeViewNode IconCssClass="menu-icon-Medical-Documents menu-icon menu-icon-large" Text="کلینیک و مراکز"></DxTreeViewNode>
+                            </Nodes>
+                        </DxTreeView>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-10 col-sm-12 stretch-card overflow-auto mb-2">
+
+            @if (_ShowPage)
+            {
+                <UI.Components.Shared.UC.Web.WebEnc/>
+                _ShowPage = false;
+            }
+
+        </div>
+    </div>
+</div>

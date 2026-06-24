@@ -1,0 +1,210 @@
+﻿@page "/Discount"
+@layout MainLayout
+
+@inject IJSRuntime JsRuntime
+@*<UI.Components.Shared.UC.SAC.SAC />*@
+<PageTitle>سامان سلامت - @PageTitle</PageTitle>
+
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-3 col-sm-12 stretch-card">
+            @*REF برای دسترسی به متدهای کامپوننت*@
+            <UI.Components.Shared.UC.Enc.EncSidebar @ref="_encSidebar" IsPage="true" @bind-Page="_page" PageDataChanged="OnEncChanged"></UI.Components.Shared.UC.Enc.EncSidebar>
+        </div>
+
+        <div class="col-md-9 col-sm-12 stretch-card">
+
+            <div class="row">
+                <div class="card shadow">
+                    <div class="card-body">
+
+                        <div class="border-bottom mt-4">
+                            <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain" Title="سامان سلامت">
+                                <TitleTemplate>
+                                    <h6 class="title">فرم تخفیف</h6>
+                                </TitleTemplate>
+
+                                <Items>
+                                    <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-printer" Tooltip="پرینت"/>
+                                    <DxToolbarItem IconCssClass="tb-icon tb-icon-download" Tooltip="ذخیره" Click="@DoSave"/>
+                                    <DxToolbarItem IconCssClass="tb-icon tb-icon-close" Tooltip="بستن" Click="@DoCancel"/>
+                                </Items>
+                            </DxToolbar>
+                        </div>
+
+                        <div class="row">
+
+                            @*قابل دریافت*@
+                            <div class="col-md-2 col-sm-12 mt-2">
+                                <label class="control-label">قابل دریافت</label>
+                                <DxMaskedInput @bind-Value="@_page.RemainAmount"
+                                               Mask="n0"
+                                               Enabled="false">
+                                </DxMaskedInput>
+                            </div>
+
+                            @*دلیل مراجعه*@
+                            <div class="col-md-2 col-sm-12 mt-2">
+                                <label class="@CaptionDiscountReferTypeCss control-label">دلیل مراجعه</label>
+                                <DxComboBox Data="@AdrDiscountReferTypeList"
+                                            ListRenderMode="ListRenderMode.Entire"
+                                            FilteringMode="DataGridFilteringMode.Contains"
+                                            TextFieldName="Name"
+                                            ValueFieldName="ID"
+                                            @bind-Value="@_discount.DiscountReferType"/>
+                            </div>
+
+                            @*اقدام انجام شده*@
+                            <div class="col-md-2 col-sm-12 mt-2">
+                                <label class="@CaptionDiscountActionTakenCss control-label">اقدام انجام شده</label>
+                                <DxComboBox Data="@AdrDiscountActionTakenList"
+                                            ListRenderMode="ListRenderMode.Entire"
+                                            FilteringMode="DataGridFilteringMode.Contains"
+                                            TextFieldName="Name"
+                                            ValueFieldName="ID"
+                                            @bind-Value="@_discount.DiscountActionTaken"/>
+                            </div>
+
+                            @*گروه تخفیف*@
+                            <div class="col-md-2 col-sm-12 mt-2">
+                                <label class="@CaptionDiscountTypeCss control-label">گروه تخفیف</label>
+                                <DxComboBox Data="@AdrDiscountTypeList"
+                                            ListRenderMode="ListRenderMode.Entire"
+                                            FilteringMode="DataGridFilteringMode.Contains"
+                                            TextFieldName="Name"
+                                            ValueFieldName="ID"
+                                            @bind-Value="@_discount.DiscountType"/>
+                            </div>
+
+                            @*درصد تخفیف*@
+                            <div class="col-md-2 col-sm-12 mt-2">
+                                <label class="@CaptionDiscountAmountCss control-label">درصد تخفیف</label>
+                                <DxMaskedInput @bind-Value="_PercentDis"
+                                               Mask="n0"
+                                               TextChanged="@(newValue => OnTextChanged(newValue))">
+                                </DxMaskedInput>
+                            </div>
+
+                            @*مبلغ تخفیف*@
+                            <div class="col-md-2 col-sm-12 mt-2">
+                                <label class="@CaptionDiscountAmountCss control-label">مبلغ تخفیف</label>
+                                <DxMaskedInput @bind-Value="@_discount.DiscountAmount"
+                                               Mask="n0">
+                                </DxMaskedInput>
+                            </div>
+
+                            <!-- توضیحات -->
+                            <div class="col-md-4 col-sm-12 mt-2">
+                                <label class="control-label">توضیحات</label>
+                                <DxTextBox @bind-Text="@_discount.Note"
+                                           BindValueMode="BindValueMode.OnInput">
+                                </DxTextBox>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row pt-3">
+                <div class="card shadow">
+                    <div class="card-body">
+                        <div class="col-md-12">
+                            <div class="row">
+
+                                <DxGrid @ref="@MyGrid"
+                                        Data="@_DiscountList"
+                                        PageSize="10"
+                                        ShowFilterRow="true"
+                                        ValidationEnabled="false"
+                                        KeyFieldName="DiscountID"
+                                        PagerNavigationMode="PagerNavigationMode.Auto"
+                                        PageSizeSelectorVisible="true"
+                                        PageSizeSelectorAllRowsItemVisible="true"
+                                        PageSizeSelectorItems="@(new[] { 5, 10, 20 })"
+                                        CssClass="p-0"
+                                        SizeMode="SizeMode.Small">
+
+                                    <Columns>
+                                        <DxGridDataColumn Caption="کدتخفیف" FieldName="DiscountID" Width="5%"/>
+                                        <DxGridDataColumn Caption="غیر فعال" FieldName="IsDisable" Width="10%"/>
+                                        <DxGridDataColumn Caption="تاریخ" FieldName="Date" Width="15%"/>
+                                        <DxGridDataColumn Caption="کد پذیرش" FieldName="EncID" Width="10%"/>
+                                        <DxGridDataColumn Caption="نام" FieldName="FullName" Width="15%"/>
+                                        <DxGridDataColumn Caption="بخش" FieldName="DepName" Width="15%"/>
+                                        <DxGridDataColumn Caption="دلیل مراجعه" FieldName="DiscountReferTypeName" Width="10%"/>
+                                        <DxGridDataColumn Caption="نوع اقدام" FieldName="DiscountActionTakenName" Width="10%"/>
+                                        <DxGridDataColumn Caption="گروه تخفیف" FieldName="DiscountTypeName" Width="10%"/>
+                                        <DxGridDataColumn Caption="مبلغ" FieldName="DiscountAmount" Width="15%"/>
+                                        <DxGridDataColumn Caption="توضیحات" FieldName="Note" Width="10%"/>
+                                        <DxGridDataColumn Caption="کاربر" FieldName="PersName" Width="10%"/>
+                                    </Columns>
+                                    <TotalSummary>
+                                        <DxGridSummaryItem SummaryType="GridSummaryItemType.Sum"
+                                                           FieldName="DiscountAmount"/>
+                                    </TotalSummary>
+                                </DxGrid>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row pt-3">
+                <div class="card bg-linkedin shadow">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center justify-content-between mt-2">
+                            <div class="d-flex flex-row align-items-start">
+                                <p class="tb-icon-3 tb-icon-money text-white"></p>
+                                <div class="pe-3">
+                                    <h7 class="text-white">جمع کل</h7>
+                                    <h6 class="text-white card-text">@_page.TotalAmount.ToString("n0")</h6>
+                                </div>
+                            </div>
+                            <div>
+                                <h7 class="text-white">سهم بیمه</h7>
+                                <h6 class="text-white">@_page.InsuranceAmount.ToString("n0")</h6>
+                            </div>
+                            <div>
+                                <h7 class="text-white">سهم بیمه تکمیلی</h7>
+                                <h6 class="text-white">@_page.InsuranceAmount2.ToString("n0")</h6>
+                            </div>
+                            <div>
+                                <h7 class="text-white">سهم بیمار</h7>
+                                <h6 class="text-white">@_page.PatientAmount.ToString("n0")</h6>
+                            </div>
+                            <div class="d-none d-md-block" style="color: red">
+                                <h7 class="text-white">تخفیف</h7>
+                                <h6 class="text-white">@_page.DiscountAmount.ToString("n0")</h6>
+                            </div>
+                            <div class="d-none d-md-block">
+                                <h7 class="text-white">قابل پرداخت</h7>
+                                <h6 class="text-white">@_page.ResultAmount.ToString("n0")</h6>
+                            </div>
+                            <div class="d-none d-md-block">
+                                <h7 class="text-white">پرداخت شده</h7>
+                                <h6 class="text-white">@_page.PayAmount.ToString("n0")</h6>
+                            </div>
+                            <div class="d-none d-md-block">
+                                <h7 class="text-white">مانده</h7>
+                                <h6 class="text-white">@_page.RemainAmount.ToString("n0")</h6>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+
+<UI.Components.Shared.UC.MassagePopup.MassagePopup PopupVisible="@_PopupDialogVisible"
+                                                   PopupHeaderText="@_PopupHeaderText"
+                                                   PopupMessage="@_PopupBodyMassage"
+                                                   PopupClosed="@PopupClosed"
+                                                   ButtonText1="@_ButtonText1"
+                                                   ButtonText2="@_ButtonText2"
+                                                   IsWarningMessage="@_IsWarningMessage">
+
+</UI.Components.Shared.UC.MassagePopup.MassagePopup>

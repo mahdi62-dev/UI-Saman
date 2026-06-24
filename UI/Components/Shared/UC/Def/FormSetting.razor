@@ -1,0 +1,266 @@
+﻿@page "/FormSetting"
+@using APP
+@using BLL.Models
+
+@layout MainLayout
+
+<div class="row overflow-auto h-99">
+    <div class="col-12 stretch-card">
+        <div style="max-height: 40rem;">
+
+            <div class="card">
+                <div class="card-body">
+                    <div class="border-bottom mt-2">
+
+                        <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain">
+                            <Items>
+                                <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-delete" Tooltip="حذف" Click="@DoDel" />
+                                <DxToolbarItem IconCssClass="tb-icon tb-icon-new" Tooltip="جدید" Click="@DoNew" />
+                                <DxToolbarItem IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره" Click="@DoSave" Enabled="_IsEnableSave" />
+                            </Items>
+                        </DxToolbar>
+
+                    </div>
+
+                    <div class="row rtl flex-grow">
+                        <div class="col-md-6 col-sm-12 mt-2">
+                            <label class="control-label">فرم</label>
+
+                            <DxComboBox Data="@_formList"
+                                        ValueFieldName="@nameof(_form.ID)"
+                                        TextFieldName="@nameof(_form.DName)"
+                                        AllowUserInput="true"
+                                        ListRenderMode="ListRenderMode.Entire"
+                                        FilteringMode="DataGridFilteringMode.Contains"
+                                        @bind-Value="@_form.ID"
+                                        SelectedItemChanged="@((Form f) => SelectFormChanged(f))"
+                                        SearchMode="ListSearchMode.AutoSearch"
+                                        SearchFilterCondition="ListSearchFilterCondition.Contains"
+                                        SearchTextParseMode="ListSearchTextParseMode.GroupWordsByAnd"
+                                        CssClass="cw-480"
+                                        DropDownWidthMode="DropDownWidthMode.EditorWidth">
+
+                                <DxListEditorColumn FieldName="@nameof(_form.ID)"
+                                                    Caption="کد"
+                                                    Width="70px" />
+
+                                <DxListEditorColumn FieldName="@nameof(_form.DName)"
+                                                    Caption="شرح" />
+
+                                <DxListEditorColumn FieldName="@nameof(_form.Name)"
+                                                    Caption="عنوان" />
+
+                            </DxComboBox>
+                        </div>
+
+                        <div class="col-md-2 col-sm-12 mt-2">
+                            <label class="control-label"></label>
+                            <DxCheckBox @bind-Checked="@_formSetting.IsDisable"
+                                        CssClass="mb-1 col"
+                                        Enabled="_IsEnableChkDisable">
+                                غیرفعال
+                            </DxCheckBox>
+                        </div>
+
+                        <div class="col-md-2 col-sm-12 mt-2">
+                            <label class="control-label">کد</label>
+                            <DxMaskedInput @bind-Value="@_formSetting.ID"
+                                           Mask="@MaskValid.MaskNum"
+                                           MaskMode="@MaskMode.RegEx"
+                                           Enabled="false">
+                                <DxRegExMaskProperties PlaceholdersVisible="false" />
+                            </DxMaskedInput>
+                        </div>
+
+                        <div class="col-md-2 col-sm-12 mt-2">
+                            <label class="control-label">FormUiID</label>
+                            <DxMaskedInput @bind-Value="@_formSetting.FormUiID"
+                                           Mask="@MaskValid.MaskNum"
+                                           MaskMode="@MaskMode.RegEx"
+                                           Enabled="_IsEnableFields">
+                                <DxRegExMaskProperties PlaceholdersVisible="false" />
+                            </DxMaskedInput>
+                        </div>
+
+                        <div class="col-md-4 col-sm-12 mt-2">
+                            <label class="control-label">عنوان UI</label>
+                            <DxMaskedInput @bind-Value="@_formSetting.UiCaption"
+                                           Enabled="_IsEnableFields">
+                            </DxMaskedInput>
+                        </div>
+
+                        <div class="col-md-2 col-sm-12 mt-2">
+                            <label class="control-label">ترتیب نمایش</label>
+                            <DxMaskedInput @bind-Value="@_formSetting.RecNo"
+                                           Mask="@MaskValid.MaskNum"
+                                           MaskMode="@MaskMode.RegEx"
+                                           Enabled="_IsEnableFields">
+                                <DxRegExMaskProperties PlaceholdersVisible="false" />
+                            </DxMaskedInput>
+                        </div>
+
+                        <div class="col-md-2 col-sm-12 mt-2">
+                            <label class="control-label">FormSubID</label>
+                            <DxMaskedInput @bind-Value="@_formSetting.FormSubID"
+                                           Mask="@MaskValid.MaskNum"
+                                           MaskMode="@MaskMode.RegEx"
+                                           Enabled="_IsEnableFields">
+                                <DxRegExMaskProperties PlaceholdersVisible="false" />
+                            </DxMaskedInput>
+                        </div>
+
+                        <div class="col-md-2 col-sm-12 mt-2">
+                            <label class="control-label">Val1</label>
+                            <DxMaskedInput @bind-Value="@_formSetting.Val1"
+                                           Mask="@MaskValid.MaskNum"
+                                           MaskMode="@MaskMode.RegEx"
+                                           Enabled="_IsEnableFields">
+                                <DxRegExMaskProperties PlaceholdersVisible="false" />
+                            </DxMaskedInput>
+                        </div>
+
+                        <div class="col-md-4 col-sm-12 mt-2">
+                            <label class="control-label">ValStr1</label>
+                            <DxMaskedInput @bind-Value="@_formSetting.ValStr1"
+                                           Enabled="_IsEnableFields">
+                            </DxMaskedInput>
+                        </div>
+
+                        <div class="col-md-4 col-sm-12 mt-2">
+                            <label class="control-label">مقدار پیش‌فرض</label>
+                            <DxMaskedInput @bind-Value="@_formSetting.DefaultValue"
+                                           Enabled="_IsEnableFields">
+                            </DxMaskedInput>
+                        </div>
+
+                        <div class="col-md-6 col-sm-12 mt-2">
+                            <label class="control-label">توضیحات</label>
+                            <DxMaskedInput @bind-Value="@_formSetting.Explain"
+                                           Enabled="_IsEnableFields">
+                            </DxMaskedInput>
+                        </div>
+
+                        <div class="col-md-12 col-sm-12 mt-2 pt-2">
+                            <div class="row">
+                                <div class="col-md-2 col-sm-12">
+                                    <DxCheckBox @bind-Checked="@_formSetting.Visible"
+                                                Enabled="_IsEnableFields">
+                                        قابل مشاهده
+                                    </DxCheckBox>
+                                </div>
+                                <div class="col-md-2 col-sm-12">
+                                    <DxCheckBox @bind-Checked="@_formSetting.Enabled"
+                                                Enabled="_IsEnableFields">
+                                        فعال
+                                    </DxCheckBox>
+                                </div>
+                                <div class="col-md-2 col-sm-12">
+                                    <DxCheckBox @bind-Checked="@_formSetting.ReadOnly"
+                                                Enabled="_IsEnableFields">
+                                        فقط خواندنی
+                                    </DxCheckBox>
+                                </div>
+                                <div class="col-md-2 col-sm-12">
+                                    <DxCheckBox @bind-Checked="@_formSetting.IsRequired"
+                                                Enabled="_IsEnableFields">
+                                        اجباری
+                                    </DxCheckBox>
+                                </div>
+                                <div class="col-md-2 col-sm-12">
+                                    <DxCheckBox @bind-Checked="@_formSetting.TabStop"
+                                                Enabled="_IsEnableFields">
+                                        TabStop
+                                    </DxCheckBox>
+                                </div>
+                                <div class="col-md-2 col-sm-12">
+                                    <DxCheckBox @bind-Checked="@_formSetting.IsUI"
+                                                Enabled="_IsEnableFields">
+                                        IsUI
+                                    </DxCheckBox>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-12 col-sm-12 mt-2 pt-2">
+                            <DxGrid @ref="@MyGrid"
+                                    Data="@_formSettingList"
+                                    PagerPosition="GridPagerPosition.Bottom"
+                                    ShowFilterRow="true"
+                                    AllowSelectRowByClick="true"
+                                    SelectionMode="GridSelectionMode.Single"
+                                    KeyFieldName="ID"
+                                    @bind-SelectedDataItems="@SelectedGridRows"
+                                    SelectedDataItemChanged="@OnSelectedDataItemChanged"
+                                    CssClass="p-0 DxGridMaxHeight"
+                                    ColumnCaptionAlignment="GridTextAlignment.Right"
+                                    TextWrapEnabled="true"
+                                    VirtualScrollingEnabled="true"
+                                    AllowSort="true">
+
+                                <Columns>
+                                    <DxGridSelectionColumn Caption="انتخاب" Width="5%" TextAlignment="GridTextAlignment.Right" />
+                                    <DxGridDataColumn Caption="کد" FieldName="ID" Width="5%" TextAlignment="GridTextAlignment.Right" />
+                                    <DxGridDataColumn Caption="FormUiID" FieldName="FormUiID" Width="8%" TextAlignment="GridTextAlignment.Right" />
+                                    <DxGridDataColumn Caption="عنوان UI" FieldName="UiCaption" Width="15%" TextAlignment="GridTextAlignment.Right" />
+                                    <DxGridDataColumn Caption="ترتیب" FieldName="RecNo" Width="6%" TextAlignment="GridTextAlignment.Right" />
+
+                                    <DxGridDataColumn Caption="مشاهده" FieldName="Visible" Width="6%" TextAlignment="GridTextAlignment.Center">
+                                        <CellDisplayTemplate>
+                                            <DxCheckBox Checked="@((bool)context.Value)" Enabled="false" />
+                                        </CellDisplayTemplate>
+                                    </DxGridDataColumn>
+
+                                    <DxGridDataColumn Caption="فعال" FieldName="Enabled" Width="6%" TextAlignment="GridTextAlignment.Center">
+                                        <CellDisplayTemplate>
+                                            <DxCheckBox Checked="@((bool)context.Value)" Enabled="false" />
+                                        </CellDisplayTemplate>
+                                    </DxGridDataColumn>
+
+                                    <DxGridDataColumn Caption="فقط‌خواندنی" FieldName="ReadOnly" Width="8%" TextAlignment="GridTextAlignment.Center">
+                                        <CellDisplayTemplate>
+                                            <DxCheckBox Checked="@((bool)context.Value)" Enabled="false" />
+                                        </CellDisplayTemplate>
+                                    </DxGridDataColumn>
+
+                                    <DxGridDataColumn Caption="اجباری" FieldName="IsRequired" Width="6%" TextAlignment="GridTextAlignment.Center">
+                                        <CellDisplayTemplate>
+                                            <DxCheckBox Checked="@((bool)context.Value)" Enabled="false" />
+                                        </CellDisplayTemplate>
+                                    </DxGridDataColumn>
+
+                                    <DxGridDataColumn Caption="TabStop" FieldName="TabStop" Width="6%" TextAlignment="GridTextAlignment.Center">
+                                        <CellDisplayTemplate>
+                                            <DxCheckBox Checked="@((bool)context.Value)" Enabled="false" />
+                                        </CellDisplayTemplate>
+                                    </DxGridDataColumn>
+
+                                    <DxGridDataColumn Caption="غیرفعال" FieldName="IsDisable" Width="6%" TextAlignment="GridTextAlignment.Center">
+                                        <CellDisplayTemplate>
+                                            <DxCheckBox Checked="@((bool)context.Value)" Enabled="false" />
+                                        </CellDisplayTemplate>
+                                    </DxGridDataColumn>
+
+                                    <DxGridDataColumn Caption="FormSubID" FieldName="FormSubID" Width="8%" TextAlignment="GridTextAlignment.Right" />
+                                    <DxGridDataColumn Caption="Val1" FieldName="Val1" Width="6%" TextAlignment="GridTextAlignment.Right" />
+                                    <DxGridDataColumn Caption="ValStr1" FieldName="ValStr1" Width="10%" TextAlignment="GridTextAlignment.Right" />
+                                    <DxGridDataColumn Caption="مقدار پیش‌فرض" FieldName="DefaultValue" Width="10%" TextAlignment="GridTextAlignment.Right" />
+                                    <DxGridDataColumn Caption="توضیحات" FieldName="Explain" Width="15%" TextAlignment="GridTextAlignment.Right" />
+                                </Columns>
+
+                            </DxGrid>
+
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<UI.Components.Shared.UC.MassagePopup.MassagePopup PopupVisible="@_PopMsgVisible"
+                                                   PopupHeaderText="@_PopMsgHeaderText"
+                                                   PopupMessage="@_PopMsgBodyMessage"
+                                                   PopupClosed="@PopMsgClosed"
+                                                   ButtonText1="@_ButtonText1"
+                                                   IsWarningMessage="@_IsWarningMessage">
+</UI.Components.Shared.UC.MassagePopup.MassagePopup>

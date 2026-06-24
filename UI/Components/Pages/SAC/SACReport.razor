@@ -1,0 +1,94 @@
+﻿@page "/SACReport"
+
+@layout MainLayout
+
+@inject NavigationManager UriHelper
+<PageTitle>سامان سلامت - @PageTitle</PageTitle>
+
+
+<div class="container-fluid">
+    <div class="row">
+
+        <div class="col-md-3 col-sm-12 stretch-card">
+            <div class="card">
+                <div class="card-body shadow">
+                    <div class="col-md-12 text-center">
+                        <h6 class="title">لیست کاربران</h6>
+
+                        <DxTreeView @ref="@treePersList"
+                                    Data="@_PersList"
+                                    AnimationType="LayoutAnimationType.Slide"
+                                    FilterMinLength="2"
+                                    ShowFilterPanel="true"
+                                    Target="_blank"
+                                    FilterMode="NavigationFilterMode.EntireBranch"
+                                    AllowSelectNodes="true"
+                                    SelectionChanged="@DefTreeSelectChanged"
+                                    CssClass="rtl"
+                                    NodeExpandCollapseAction="TreeViewNodeExpandCollapseAction.NodeClick"
+                                    CollapseButtonIconCssClass="oi oi-minus"
+                                    ExpandButtonIconCssClass="oi oi-plus">
+                            <DataMappings>
+                                <DxTreeViewDataMapping Text="Name"
+                                                       Key="PersID"
+                                                       Target="SelectedGroup"/>
+                            </DataMappings>
+                        </DxTreeView>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-9 col-sm-12 stretch-card">
+            <div class="card">
+                <div class="card-body shadow">
+
+                    <div class="col-lg-12">
+                        <div class="border-bottom mt-2">
+                            <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain" Title="سامان سلامت">
+                                <TitleTemplate>
+                                    <h6 class="title">لیست دسترسی گزارشات @_PersName</h6>
+                                </TitleTemplate>
+                                <Items>
+                                    <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-user-access-copy" Tooltip="کپی دسترسی"/>
+                                    <DxToolbarItem IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره" Click="@AsyncSave" Enabled="_EnableSave"/>
+                                </Items>
+                            </DxToolbar>
+                        </div>
+
+                        <DxTreeView @ref="@treeReportList"
+                                    Data="@_ReportList"
+                                    AnimationType="LayoutAnimationType.Slide"
+                                    FilterMinLength="2"
+                                    ShowFilterPanel="true"
+                                    Target="_blank"
+                                    FilterMode="NavigationFilterMode.EntireBranch"
+                                    AllowSelectNodes="true"
+                                    NodeExpandCollapseAction="TreeViewNodeExpandCollapseAction.NodeClick"
+                                    CollapseButtonIconCssClass="oi oi-minus"
+                                    ExpandButtonIconCssClass="oi oi-plus"
+                                    CheckMode="TreeViewCheckMode.Multiple"
+                                    CheckNodeByClick="true"
+                                    CheckedChanged="CheckingChanged"
+                                    CssClass="rtl mt-2">
+                            <DataMappings>
+                                <DxTreeViewDataMapping Text="Name"
+                                                       Key="RepID"
+                                                       ParentKey="ParentID"
+                                                       Target="SelectedGroup"/>
+                            </DataMappings>
+                        </DxTreeView>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<DxLoadingPanel @bind-Visible="PanelVisible"
+                IsContentBlocked="true"
+                ApplyBackgroundShading="true"
+                IndicatorAreaVisible="true"
+                Text="@LoadingPanelText"
+                PositionTarget="body"
+                TextAlignment="LoadingPanelTextAlignment.Left"/>

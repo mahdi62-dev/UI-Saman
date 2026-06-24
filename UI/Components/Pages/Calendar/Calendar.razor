@@ -1,0 +1,163 @@
+﻿@page "/Calendar"
+@using Diary = BLL.Models.Diary
+
+@layout MainLayout
+
+@inject IJSRuntime JS
+
+<PageTitle>سامان سلامت - @PageTitle</PageTitle>
+
+<div class="container-fluid h-99">
+    <div class="row h-99">
+
+        <div class="col-md-3 col-sm-12">
+            <UI.Components.Shared.UC.Enc.EncSidebar @ref="_encSidebar" IsPage="false" IsDrDesk1="false" EncChanged="OnEncChanged"></UI.Components.Shared.UC.Enc.EncSidebar>
+        </div>
+
+        <div class="col-md-9 col-sm-12 stretch-card overflow-auto mb-2">
+            <div style="max-height: 40rem;">
+                <div class="row col-lg-12 col-md-12 col-sm-12 p-0 m-0">
+                    <div class="ltr col-lg-12 col-md-12 col-sm-12">
+                        <div class="card shadow">
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="d-flex justify-content-center">
+                                        <div class="col-md-4 col-sm-12">
+                                            <div class="d-flex justify-content-start">
+
+                                                <div class="pe-2 pt-1">
+                                                    <p class="tb-icon tb-icon-left mt-1" role="button" @onclick="@(e => DateNavigate(-1))" title="روز قبل"></p>
+                                                </div>
+
+                                                <div class="pt-1" style="width: 140px;">
+                                                    <BitDatePicker Placeholder="Select date yyyy/MM/dd"
+                                                                   DateFormat="yyyy/MM/dd"
+                                                                   Culture="CultureInfoHelper.GetFaIrCultureWithFarsiNames()"
+                                                                   GoToTodayTitle="برو به امروز"
+                                                                   Dir="BitDir.Rtl"
+                                                                   Value="@MyVal"
+                                                                   ValueChanged="@(args =>
+                                                                                 {
+                                                                                     MyVal = args.Value;
+                                                                                     SetSDateTime(args.Value);
+                                                                                 })">
+                                                    </BitDatePicker>
+                                                </div>
+
+                                                <div class="ps-2 pt-1">
+                                                    <p class="tb-icon tb-icon-right mt-1" role="button" @onclick="@(e => DateNavigate(1))" title="روز بعد"></p>
+                                                </div>
+
+                                                <div class="ps-2 pt-1">
+                                                    <p class="tb-icon tb-icon-double-right mt-1" role="button" @onclick="@(e => DateNavigate(0))" title="امروز"></p>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="col-md-4 col-sm-12"></div>
+
+                                        <div class="col-md-4 col-sm-12 text-end">
+                                            <div>@sdatetimeStr</div>
+                                        </div>
+                                    </div>
+
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="ltr col-lg-12 col-md-12 col-sm-12 pt-2">
+                        <div class="card shadow">
+                            <div class="card-body">
+                                <h6 class="card-title" title="سررسید">Calendar Task</h6>
+                                <div class="row">
+                                    <div class="rtl col-md-12 col-sm-12">
+
+                                        <DxGrid @ref="Grid"
+                                                Data="@_DiaryList"
+                                                FilterMenuButtonDisplayMode="GridFilterMenuButtonDisplayMode.Always"
+                                                ShowFilterRow="true"
+                                                KeyFieldName="Val1"
+                                                AllowSort="true"
+                                                SizeMode="SizeMode.Small"
+                                                ColumnCaptionAlignment="GridTextAlignment.Right"
+                                                CustomizeElement="Grid_CustomizeElement">
+
+                                            <Columns>
+
+                                                <DxGridDataColumn FieldName="Val1" Caption="کد" Width="10%" TextAlignment="GridTextAlignment.Right" FilterMenuButtonDisplayMode="GridFilterMenuButtonDisplayMode.Never">
+                                                    <CellDisplayTemplate>
+                                                        @{
+                                                            var issue = context.DataItem as Diary;
+                                                        }
+
+                                                        <label class="text-right text-primary" role="button" @onclick="() => ChooseEnc(issue.Val1, issue.Explain, issue.ID)">@issue.Val1</label>
+
+                                                    </CellDisplayTemplate>
+                                                </DxGridDataColumn>
+
+                                                <DxGridDataColumn FieldName="Explain" Caption="شرح" Width="85%" TextAlignment="GridTextAlignment.Right" FilterMenuButtonDisplayMode="GridFilterMenuButtonDisplayMode.Never">
+                                                    <CellDisplayTemplate>
+                                                        @{
+                                                            var issue = context.DataItem as Diary;
+                                                        }
+
+                                                        <label class="text-right text-primary" role="button" @onclick="() => ChooseEnc(issue.Val1, issue.Explain, issue.ID)">@issue.Explain</label>
+
+                                                    </CellDisplayTemplate>
+                                                </DxGridDataColumn>
+
+                                                <DxGridDataColumn FieldName="َActionType" Caption="فعالیت" Width="5%" CaptionAlignment="GridTextAlignment.Center" TextAlignment="GridTextAlignment.Center" FilterMenuButtonDisplayMode="GridFilterMenuButtonDisplayMode.Never">
+                                                    <CellDisplayTemplate>
+                                                        @{
+                                                            var issue = context.DataItem as Diary;
+                                                        }
+
+                                                        @if (issue.ActionType == 0)
+                                                        {
+                                                            <div role="button" title="انجام نشده" @onclick="() => Select(issue.ID, 2)">
+                                                                <p class="tb-icon tb-icon-spinning" style="color: blue"></p>
+                                                            </div>
+                                                        }
+                                                        @*   @if (issue.ActionType == 102)
+                                                        {
+                                                            <div role="button" title="در حال انجام" @onclick="() => SelectEnc(issue.EncID, 103)">
+                                                                <p class="tb-icon tb-icon-dr" style="color: blue"></p>
+                                                            </div>
+                                                        } *@
+                                                        @if (issue.ActionType == 2)
+                                                        {
+                                                            <div role="button" title="انجام شد" @onclick="() => Select(issue.ID, 0)">
+                                                                <p class="tb-icon tb-icon-check-circle" style="color: green"></p>
+                                                            </div>
+                                                        }
+                                                    </CellDisplayTemplate>
+                                                </DxGridDataColumn>
+
+                                            </Columns>
+                                        </DxGrid>
+                                    </div>
+                                </div>
+
+
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+@if (_IsShowPopupEnc && _diary.DFuncType == 100)
+{
+    <UI.Components.Shared.UC.SF.HFFollowup _PopupDialogVisible="@_IsShowPopupEnc"
+                                           EncID="@_EncID"
+                                           Title1="@_Title"
+                                           Date="@_diary.Date"
+                                           PopupClosed="@PopupClosed">
+
+    </UI.Components.Shared.UC.SF.HFFollowup>
+    _IsShowPopupEnc = false;
+}

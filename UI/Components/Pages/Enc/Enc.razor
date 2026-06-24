@@ -1,0 +1,751 @@
+@page "/enc/{param?}"
+@using APP
+@*جدید کردن پذیرش با دکمه تولبار بالا*@
+@layout MainLayout
+
+
+<PageTitle>سامان نوین/فرم پذیرش</PageTitle>
+
+<div class="container-fluid">
+<div class="row">
+    <div class="col-lg-12 col-md-12 col-sm-12 mb-3">
+        <div class="card shadow">
+            <div class="card-body p-2">
+                <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain" Title="سامان سلامت">
+
+                    <TitleTemplate>
+                        <h6 class="title">فرم پذیرش</h6>
+                    </TitleTemplate>
+
+                    <Items>
+                        <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-printer" Tooltip="پرینت"/>
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره" Click="@DoSave"/>
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-close" Tooltip="بستن" Click="@DoEncCur"/>
+                    </Items>
+                </DxToolbar>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+<div class="col-lg-9 col-md-12 col-sm-12 mb-3  stretch-card">
+    <div class="card shadow">
+        <div class="card-body">
+            @*<DxFormLayout CssClass="w-100">
+                        <DxFormLayoutGroup Caption="@uiProfileTitle" CssClass="title">*@
+            <div class="row">
+                <h6 class="title">مشخصات فردی</h6>
+                @if (uiNationalCodeVisible)
+                {
+                    <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+                        <label class="@RequiredErrorNationalCode control-label">@uiNationalCodeCaption</label>
+                        <DxMaskedInput @bind-Value="@enc.NationalCode"
+                                       @onkeydown="@NaionalCode_OnKeyDown"
+                                       @onfocusout="@NaionalCode_OnFocusOut"
+                                       Mask="@MaskValid.MaskNationalCode"
+                                       MaskMode="@MaskMode.RegEx"
+                                       Enabled="@PatientEdit"
+                                       BindValueMode="BindValueMode.OnInput">
+                            <DxRegExMaskProperties PlaceholdersVisible="false"/>
+                        </DxMaskedInput>
+                    </div>
+                }
+
+                @if (uiFirstNameVisible)
+                {
+                    <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+                        <label class="@RequiredErrorFirstName control-label">@uiFirstNameCaption</label>
+                        <DxMaskedInput @bind-Value="@enc.FirstName"
+                                       Mask="@MaskValid.MaskPersian"
+                                       MaskMode="@MaskMode.RegEx"
+                                       Enabled="@PatientEdit">
+                            <DxRegExMaskProperties PlaceholdersVisible="false"/>
+                        </DxMaskedInput>
+                    </div>
+                }
+
+                @if (uiLastNameVisible)
+                {
+                    <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+                        <label class="@RequiredErrorLastName control-label">@uiLastNameCaption</label>
+                        <DxMaskedInput @bind-Value="@enc.LastName"
+                                       Mask="@MaskValid.MaskPersian"
+                                       MaskMode="@MaskMode.RegEx"
+                                       Enabled="@PatientEdit">
+                            <DxRegExMaskProperties PlaceholdersVisible="false"/>
+                        </DxMaskedInput>
+                    </div>
+                }
+
+                @if (uiFatherNameVisible)
+                {
+                    <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+                        <label class="@RequiredErrorFatherName control-label">@uiFatherNameCaption</label>
+                        <DxMaskedInput @bind-Value="@enc.FatherName"
+                                       @onkeydown="@FatherName_OnKeyDown"
+                                       @onfocusout="@PatientSearchByName"
+                                       Mask="@MaskValid.MaskPersian"
+                                       MaskMode="@MaskMode.RegEx"
+                                       Enabled="@PatientEdit">
+                            <DxRegExMaskProperties PlaceholdersVisible="false"/>
+                        </DxMaskedInput>
+                    </div>
+                }
+
+                @if (uiGenderVisible)
+                {
+                    <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+                        <label class="@RequiredErrorGender control-label">@uiGenderCaption</label>
+                        <DxComboBox Data="@AdrGenderList"
+                                    @bind-Value="@enc.Gender"
+                                    ListRenderMode="ListRenderMode.Entire"
+                                    FilteringMode="DataGridFilteringMode.Contains"
+                                    TextFieldName="Name"
+                                    ValueFieldName="ID"
+                                    DropDownWidthMode="DropDownWidthMode.EditorWidth"
+                                    Enabled="@PatientEdit"/>
+                    </div>
+                }
+
+                @if (uiMaritalStatusVisible)
+                {
+                    <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+                        <label class="@RequiredErrorMarital control-label">@uiMaritalStatusCaption</label>
+                        <DxComboBox Data="@AdrMaritalList"
+                                    @bind-Value="@enc.MaritalStatus"
+                                    ListRenderMode="ListRenderMode.Entire"
+                                    FilteringMode="DataGridFilteringMode.Contains"
+                                    TextFieldName="Name"
+                                    ValueFieldName="ID"
+                                    DropDownWidthMode="DropDownWidthMode.EditorWidth"
+                                    Enabled="@PatientEdit"/>
+                    </div>
+                }
+
+                @if (uiCountryVisible)
+                {
+                    <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+                        <label class="@RequiredErrorCountry control-label">@uiCountryCaption</label>
+                        <DxComboBox Data="@AdrCountryList"
+                                    @bind-Value="@enc.Country"
+                                    ListRenderMode="ListRenderMode.Entire"
+                                    FilteringMode="DataGridFilteringMode.Contains"
+                                    TextFieldName="Name"
+                                    ValueFieldName="ID"
+                                    DropDownWidthMode="DropDownWidthMode.EditorWidth"
+                                    Enabled="@PatientEdit"/>
+                    </div>
+                }
+
+                @if (uiBirthDateVisible)
+                {
+                    <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+                        <label class="@RequiredErrorBirthDate control-label">@uiBirthDateCaption</label>
+                        <UI.Components.Shared.UC.UcDate @bind-SDateTime="@enc.BirthDate" Enabled="@PatientEdit"/>
+                    </div>
+                }
+
+                @if (uiBirthAreaVisible)
+                {
+                    <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+                        <label class="@RequiredErrorBirthArea control-label">@uiBirthAreaCaption</label>
+                        <DxComboBox Data="@AdrBirthAreaList"
+                                    @bind-Value="@enc.BirthArea"
+                                    ListRenderMode="ListRenderMode.Entire"
+                                    FilteringMode="DataGridFilteringMode.Contains"
+                                    TextFieldName="Name"
+                                    ValueFieldName="ID"
+                                    DropDownWidthMode="DropDownWidthMode.EditorWidth"
+                                    Enabled="@PatientEdit"/>
+                    </div>
+                }
+
+
+                @if (uiIDCardNumberVisible)
+                {
+                    <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+                        <label class="@RequiredErrorIDCardNumber control-label">@uiIDCardNumberCaption</label>
+                        <DxMaskedInput @bind-Value="@enc.IDCardNumber"
+                                       Mask="@MaskValid.MaskNum"
+                                       MaskMode="@MaskMode.RegEx"
+                                       Enabled="@PatientEdit">
+                            <DxRegExMaskProperties PlaceholdersVisible="false"/>
+                        </DxMaskedInput>
+                    </div>
+                }
+
+                @if (uiEducationLevelVisible)
+                {
+                    <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+                        <label class="@RequiredErrorEducationLevel control-label">@uiEducationLevelCaption</label>
+                        <DxComboBox Data="@AdrEducationLevelList"
+                                    @bind-Value="@enc.EducationLevel"
+                                    ListRenderMode="ListRenderMode.Entire"
+                                    FilteringMode="DataGridFilteringMode.Contains"
+                                    TextFieldName="Name"
+                                    ValueFieldName="ID"
+                                    DropDownWidthMode="DropDownWidthMode.EditorWidth"
+                                    Enabled="@PatientEdit"/>
+                    </div>
+                }
+
+                @if (uiPassportIDVisible)
+                {
+                    <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+                        <label class="@RequiredErrorPassportID control-label">@uiPassportIDCaption</label>
+                        <DxMaskedInput @bind-Value="@enc.PassportID"
+                                       Mask="@MaskValid.MaskEnglishWithNum"
+                                       MaskMode="@MaskMode.RegEx"
+                                       Enabled="@PatientEdit">
+                            <DxRegExMaskProperties PlaceholdersVisible="false"/>
+                        </DxMaskedInput>
+                    </div>
+                }
+
+                @if (uiReligionVisible)
+                {
+                    <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+                        <label class="@RequiredErrorReligion control-label">@uiReligionCaption</label>
+                        <DxComboBox Data="@AdrReligionList"
+                                    @bind-Value="@enc.Religion"
+                                    ListRenderMode="ListRenderMode.Entire"
+                                    FilteringMode="DataGridFilteringMode.Contains"
+                                    TextFieldName="Name"
+                                    ValueFieldName="ID"
+                                    DropDownWidthMode="DropDownWidthMode.EditorWidth"
+                                    Enabled="@PatientEdit"/>
+                    </div>
+                }
+
+                @if (uiJobVisible)
+                {
+                    <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+                        <label class="@RequiredErrorJob control-label">@uiJobCaption</label>
+                        <DxComboBox Data="@AdrJobList"
+                                    @bind-Value="@enc.Job"
+                                    ListRenderMode="ListRenderMode.Virtual"
+                                    FilteringMode="DataGridFilteringMode.Contains"
+                                    TextFieldName="Name"
+                                    ValueFieldName="ID"
+                                    DropDownWidthMode="DropDownWidthMode.EditorWidth"
+                                    Enabled="@PatientEdit"/>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<div class="col-lg-3 col-md-12 col-sm-12 mb-3">
+    <div class="card shadow">
+        <div class="card-body">
+            <div class="row">
+                <h6 class="title">@uiContactTitleCaption</h6>
+
+                @if (uiMobileVisible)
+                {
+                    <div class="col-lg-6 col-md-4 col-sm-12 mt-2">
+                        <label class="@RequiredErrorMobile control-label">@uiMobileCaption</label>
+                        <DxMaskedInput @bind-Value="@enc.Mobile"
+                                       Mask="@MaskValid.MaskMobile"
+                                       MaskMode="@MaskMode.RegEx"
+                                       Enabled="@EncEdit">
+                            <DxRegExMaskProperties PlaceholdersVisible="false"/>
+                        </DxMaskedInput>
+                    </div>
+                }
+
+                @if (uiCityVisible)
+                {
+                    <div class="col-lg-6 col-md-4 col-sm-12 mt-2">
+                        <label class="@RequiredErrorCity control-label">@uiCityCaption</label>
+                        <DxComboBox Data="@AdrCityList"
+                                    @bind-Value="@enc.City"
+                                    ListRenderMode="ListRenderMode.Virtual"
+                                    FilteringMode="DataGridFilteringMode.Contains"
+                                    TextFieldName="Name"
+                                    ValueFieldName="ID"
+                                    DropDownWidthMode="DropDownWidthMode.EditorWidth"
+                                    Enabled="@EncEdit"/>
+                    </div>
+                }
+
+                @if (uiStreetVisible)
+                {
+                    <div class="col-lg-12 col-md-12 col-sm-12 mt-2">
+                        <label class="@RequiredErrorStreet control-label">@uiStreetCaption</label>
+                        <DxTextBox @bind-Text="@enc.Street"
+                                   BindValueMode="BindValueMode.OnInput"
+                                   Enabled="@EncEdit">
+                        </DxTextBox>
+                    </div>
+                }
+
+                @if (uiTelVisible)
+                {
+                    <div class="col-lg-6 col-md-4 col-sm-12 mt-2">
+                        <label class="@RequiredErrorTel control-label">@uiTelCaption</label>
+                        <DxMaskedInput @bind-Value="@enc.Tel"
+                                       Mask="@MaskValid.MaskNum"
+                                       MaskMode="@MaskMode.RegEx"
+                                       Enabled="@EncEdit">
+                            <DxRegExMaskProperties PlaceholdersVisible="false"/>
+                        </DxMaskedInput>
+                    </div>
+                }
+
+                @if (uiCompanionAddressVisible)
+                {
+                    <div class="col-lg-6 col-md-4 col-sm-12 mt-2">
+                        <label class="@RequiredErrorCompanionAddress control-label">@uiCompanionAddressCaption</label>
+                        <DxTextBox @bind-Text="@enc.CompanionAddress"
+                                   Enabled="@EncEdit">
+                        </DxTextBox>
+                    </div>
+                }
+
+                @if (uiEmailVisible)
+                {
+                    <div class="col-lg-6 col-md-4 col-sm-12 mt-2">
+                        <label class="@RequiredErrorEmail control-label">@uiEmailCaption</label>
+                        <DxMaskedInput @bind-Value="@enc.Email"
+                                       Mask="@MaskValid.MaskEmail"
+                                       MaskMode="@MaskMode.RegEx"
+                                       Enabled="@EncEdit">
+                            <DxRegExMaskProperties PlaceholdersVisible="false"/>
+                        </DxMaskedInput>
+                    </div>
+                }
+
+                @if (uiCompanionFullNameVisible)
+                {
+                    <div class="col-lg-6 col-md-4 col-sm-12 mt-2">
+                        <label class="@RequiredErrorCompanionFullName control-label">@uiCompanionFullNameCaption</label>
+                        <DxTextBox @bind-Text="@enc.CompanionFullName"
+                                   Enabled="@EncEdit">
+                        </DxTextBox>
+                    </div>
+                }
+
+                @if (uiCompanionTelVisible)
+                {
+                    <div class="col-lg-6 col-md-4 col-sm-12 mt-2">
+                        <label class="@RequiredErrorCompanionTel control-label">@uiCompanionTelCaption</label>
+                        <DxMaskedInput @bind-Value="@enc.CompanionTel"
+                                       Mask="@MaskValid.MaskNum"
+                                       MaskMode="@MaskMode.RegEx"
+                                       Enabled="@EncEdit">
+                            <DxRegExMaskProperties PlaceholdersVisible="false"/>
+                        </DxMaskedInput>
+                    </div>
+                }
+
+                @if (uiRecommenderVisible)
+                {
+                    <div class="col-lg-6 col-md-4 col-sm-12 mt-2">
+                        <label class="@RequiredErrorRecommender control-label">@uiRecommenderCaption</label>
+                        <DxComboBox Data="@AdrRecommenderList"
+                                    @bind-Value="@enc.Recommender"
+                                    ListRenderMode="ListRenderMode.Virtual"
+                                    FilteringMode="DataGridFilteringMode.Contains"
+                                    TextFieldName="Name"
+                                    ValueFieldName="ID"
+                                    DropDownWidthMode="DropDownWidthMode.EditorWidth"
+                                    Enabled="@EncEdit"/>
+                    </div>
+                }
+
+                @if (uiRefPRVisible)
+                {
+                    <div class="col-lg-6 col-md-4 col-sm-12 mt-2">
+                        <label class="@RequiredErrorRefPR control-label">@uiRefPRCaption</label>
+                        <DxComboBox Data="@AdrRefPRList"
+                                    @bind-Value="@enc.RefPrID"
+                                    ListRenderMode="ListRenderMode.Virtual"
+                                    FilteringMode="DataGridFilteringMode.Contains"
+                                    TextFieldName="Name"
+                                    ValueFieldName="ID"
+                                    DropDownWidthMode="DropDownWidthMode.EditorWidth"
+                                    Enabled="@EncEdit"/>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+
+<div class="row">
+    <div class="seven-cols col-lg-12 col-md-12 col-sm-12 mb-3">
+        <div class="card shadow">
+            <div class="card-body">
+                <div class="row">
+                    <h6 class="title">@uiEncReferralTitleCaption</h6>
+
+                    @if (uiEncDepVisible)
+                    {
+                        <div class="seven-cols col-lg-1 col-md-4 col-sm-12 mt-2">
+                            <label class="@RequiredErrorEncDep control-label">@uiEncDepCaption</label>
+                            <DxComboBox Data="@EncDepList"
+                                        @bind-Value="@enc.DepID"
+                                        ListRenderMode="ListRenderMode.Entire"
+                                        FilteringMode="DataGridFilteringMode.Contains"
+                                        TextFieldName="Name"
+                                        ValueFieldName="DepID"
+                                        DropDownWidthMode="DropDownWidthMode.EditorWidth"
+                                        Enabled="@EncEdit"/>
+                        </div>
+                    }
+
+                    @if (uiEncServiceVisible)
+                    {
+                        <div class="seven-cols col-lg-1 col-md-4 col-sm-12 mt-2">
+                            <div class="d-flex align-items-center  mb-1">
+                                <label class="@RequiredErrorEncService control-label">@uiEncServiceCaption</label>
+                                <p class="tb-icon tb-icon-edit text-primary" role="button" title="اضافه کردن آیتم" @onclick="() => ShowAdrPopup = true"></p>
+                            </div>
+                            <DxComboBox Data="@AdrEncServiceList"
+                                        @bind-Value="@enc.EncService"
+                                        ListRenderMode="ListRenderMode.Entire"
+                                        FilteringMode="DataGridFilteringMode.Contains"
+                                        TextFieldName="Name"
+                                        ValueFieldName="ID"
+                                        DropDownWidthMode="DropDownWidthMode.EditorWidth"
+                                        Enabled="@EncEdit"/>
+                        </div>
+                    }
+
+                    @if (uiEncDrVisible)
+                    {
+                        <div class="seven-cols col-lg-1 col-md-4 col-sm-12 mt-2">
+                            <label class="@RequiredErrorEncDr control-label">@uiEncDrCaption</label>
+                            <DxComboBox Data="@EncDrList"
+                                        @bind-Value="@enc.DrID"
+                                        ListRenderMode="ListRenderMode.Entire"
+                                        FilteringMode="DataGridFilteringMode.Contains"
+                                        TextFieldName="Name"
+                                        ValueFieldName="DrID"
+                                        DropDownWidthMode="DropDownWidthMode.EditorWidth"
+                                        Enabled="@EncEdit"/>
+                        </div>
+                    }
+
+                    @if (uiEncChiefComplaintVisible)
+                    {
+                        <div class="seven-cols col-lg-1 col-md-4 col-sm-12 mt-2">
+                            <label class="@RequiredErrorEncChiefComplaint control-label">@uiEncChiefComplaintCaption</label>
+                            <DxComboBox Data="@AdrEncChiefComplaintList"
+                                        @bind-Value="@enc.ChiefComplaint"
+                                        ListRenderMode="ListRenderMode.Entire"
+                                        FilteringMode="DataGridFilteringMode.Contains"
+                                        TextFieldName="Name"
+                                        ValueFieldName="ID"
+                                        DropDownWidthMode="DropDownWidthMode.EditorWidth"
+                                        Enabled="@EncEdit"/>
+                        </div>
+                    }
+
+                    @if (uiEncUnderlyingDiseaseVisible)
+                    {
+                        <div class="seven-cols col-lg-1 col-md-4 col-sm-12 mt-2">
+                            <label class="@RequiredErrorEncUnderlyingDisease control-label">@uiEncUnderlyingDiseaseCaption</label>
+                            <DxComboBox Data="@AdrEncUnderlyingDiseaseList"
+                                        @bind-Value="@enc.UnderlyingDisease"
+                                        ListRenderMode="ListRenderMode.Entire"
+                                        FilteringMode="DataGridFilteringMode.Contains"
+                                        TextFieldName="Name"
+                                        ValueFieldName="ID"
+                                        DropDownWidthMode="DropDownWidthMode.EditorWidth"
+                                        Enabled="@EncEdit"/>
+                        </div>
+                    }
+
+                    @if (uiEncIsEmergVisible)
+                    {
+                        <div class="seven-cols col-lg-1 col-md-4 col-sm-12 mt-2">
+                            <label class="control-label d-block pb-1">@uiEncIsEmergCaption</label>
+                            <div style="border: 1px solid #ced4da; border-radius: 0.1875rem;">
+                                <DxCheckBox @bind-Checked="@enc.IsEmerg">
+                                    <small class="pe-2">اورژانسی</small>
+                                </DxCheckBox>
+                            </div>
+                        </div>
+                    }
+
+                    @if (uiEncRefDrIDVisible)
+                    {
+                        <div class="seven-cols col-lg-1 col-md-4 col-sm-12 mt-2">
+                            <label class="control-label">@uiEncRefDrIDCaption</label>
+                            <DxMaskedInput @bind-Value="@enc.RefDrID"
+                                           Mask="@MaskValid.MaskNum"
+                                           MaskMode="@MaskMode.RegEx"
+                                           Enabled="@EncEdit">
+                                <DxRegExMaskProperties PlaceholdersVisible="false"/>
+                            </DxMaskedInput>
+                        </div>
+                    }
+
+                    @if (uiEncReferDrTextVisible)
+                    {
+                        <div class="seven-cols col-lg-1 col-md-4 col-sm-12 mt-2">
+                            <label class="control-label">@uiEncReferDrTextCaption</label>
+                            <DxMaskedInput @bind-Value="@enc.ReferDrText"
+                                           Mask="@MaskValid.MaskPersian"
+                                           MaskMode="@MaskMode.RegEx"
+                                           Enabled="@EncEdit">
+                                <DxRegExMaskProperties PlaceholdersVisible="false"/>
+                            </DxMaskedInput>
+                        </div>
+                    }
+
+                    @if (uiDescriptionVisible)
+                    {
+                        <div class="seven-cols col-lg-1 col-md-4 col-sm-12 mt-2">
+                            <label class="@RequiredErrorDescription control-label">@uiDescriptionCaption</label>
+                            <DxTextBox @bind-Text="@enc.Description"
+                                       Enabled="@EncEdit">
+                            </DxTextBox>
+                        </div>
+                    }
+                    <h6 class="title card-description mt-3">@uiInsuranceTitleCaption</h6>
+
+                    @if (uiInsuranceVisible)
+                    {
+                        <div class="seven-cols col-lg-1 col-md-4 col-sm-12 mt-2">
+                            <label class="@RequiredErrorInsurance control-label">@uiInsuranceCaption</label>
+                            <DxComboBox Data="@InsuranceList"
+                                        @bind-Value="@enc.Insurance"
+                                        ListRenderMode="ListRenderMode.Entire"
+                                        FilteringMode="DataGridFilteringMode.Contains"
+                                        TextFieldName="Name"
+                                        ValueFieldName="InsuranceID"
+                                        DropDownWidthMode="DropDownWidthMode.EditorWidth"
+                                        Enabled="@EncEdit"/>
+                        </div>
+                    }
+
+                    @if (uiInsuranceNumberVisible)
+                    {
+                        <div class="seven-cols col-lg-1 col-md-4 col-sm-12 mt-2">
+                            <label class="@RequiredErrorInsuranceNumber control-label">@uiInsuranceNumberCaption</label>
+                            <DxTextBox @bind-Text="@enc.InsuranceNumber"
+                                       Enabled="@EncEdit">
+                            </DxTextBox>
+                        </div>
+                    }
+
+                    @if (uiInsurancePageNumberVisible)
+                    {
+                        <div class="seven-cols col-lg-1 col-md-4 col-sm-12 mt-2">
+                            <label class="@RequiredErrorInsurancePageNumber control-label">@uiInsurancePageNumberCaption</label>
+                            <DxMaskedInput @bind-Value="@enc.InsurancePageNumber"
+                                           Mask="@MaskValid.MaskNum"
+                                           MaskMode="@MaskMode.RegEx"
+                                           Enabled="@EncEdit">
+                                <DxRegExMaskProperties PlaceholdersVisible="false"/>
+                            </DxMaskedInput>
+                        </div>
+                    }
+
+                    @if (uiInsuranceExpireDateVisible)
+                    {
+                        <div class="seven-cols col-lg-1 col-md-4 col-sm-12 mt-2">
+                            <label class="@RequiredErrorInsuranceExpireDate control-label">@uiInsuranceExpireDateCaption</label>
+                            <UI.Components.Shared.UC.UcDate @bind-SDateTime="@enc.InsuranceExpireDate" Enabled="@EncEdit"/>
+                        </div>
+                    }
+
+                    @if (uiPresDateVisible)
+                    {
+                        <div class="seven-cols col-lg-1 col-md-4 col-sm-12 mt-2">
+                            <label class="@RequiredErrorPresDate control-label">@uiPresDateCaption</label>
+                            <UI.Components.Shared.UC.UcDate @bind-SDateTime="@enc.PresDate" Enabled="@EncEdit"/>
+
+                        </div>
+                    }
+
+                    @if (uiInsurance2Visible)
+                    {
+                        <div class="seven-cols col-lg-1 col-md-4 col-sm-12 mt-2">
+                            <label class="@RequiredErrorInsurance2 control-label">@uiInsurance2Caption</label>
+                            <DxComboBox Data="@Insurance2List"
+                                        @bind-Value="@enc.Insurance2"
+                                        ListRenderMode="ListRenderMode.Entire"
+                                        FilteringMode="DataGridFilteringMode.Contains"
+                                        TextFieldName="Name"
+                                        ValueFieldName="InsuranceID"
+                                        DropDownWidthMode="DropDownWidthMode.EditorWidth"
+                                        Enabled="@EncEdit"/>
+                        </div>
+                    }
+
+                    @if (uiInsuranceNumber2Visible)
+                    {
+                        <div class="seven-cols col-lg-1 col-md-4 col-sm-12 mt-2">
+                            <label class="@RequiredErrorInsuranceNumber2 control-label">@uiInsuranceNumber2Caption</label>
+                            <DxTextBox @bind-Text="@enc.InsuranceNumber2"
+                                       Enabled="@EncEdit">
+                            </DxTextBox>
+                        </div>
+                    }
+
+                    @* ─── فیلدهای اضافه‌شده از نسخه WinForm ─── *@
+
+                        @* ردیف اصلی برای قرارگیری همه آیتم‌ها در یک خط *@
+                        <div class="row">
+                            <h6 class="title card-description mt-3">دیتای پزشکی</h6>
+                            @* قد *@
+                            <div class="seven-cols col-lg-1 col-md-4 col-sm-12 mt-2">
+                                <label class="control-label">قد (سانتی‌متر)</label>
+                                <DxMaskedInput @bind-Value="@HeightStr"
+                                               Mask="@MaskValid.MaskNum"
+                                               MaskMode="@MaskMode.RegEx"
+                                               Enabled="@EncEdit">
+                                    <DxRegExMaskProperties PlaceholdersVisible="false" />
+                                </DxMaskedInput>
+                            </div>
+
+                            @* وزن *@
+                            <div class="seven-cols col-lg-1 col-md-4 col-sm-12 mt-2">
+                                <label class="control-label">وزن (کیلوگرم)</label>
+                                <DxMaskedInput @bind-Value="@WeightStr"
+                                               Mask="@MaskValid.MaskNum"
+                                               MaskMode="@MaskMode.RegEx"
+                                               Enabled="@EncEdit">
+                                    <DxRegExMaskProperties PlaceholdersVisible="false" />
+                                </DxMaskedInput>
+                            </div>
+
+                            @* BMI *@
+                            @if (enc.Height > 0 && enc.Weight > 0)
+                            {
+                                <div class="seven-cols col-lg-1 col-md-4 col-sm-12 mt-2">
+                                    <label class="control-label">BMI</label>
+                                    <div class="form-control @BmiCssClass" style="background:#f8f9fa; font-weight:600; cursor:default">
+                                        @BmiValue.ToString("F1")
+                                        <small class="me-2 text-muted">@BmiText</small>
+                                    </div>
+                                </div>
+                            }
+
+                            @* ─── جراح ساده (ادامه در همان ردیف بالا) ─── *@
+                            @if (uiSDrFixAmountVisible)
+                            {
+                             
+                                @* ستون مبلغ جراح *@
+                                <div class="seven-cols col-lg-1 col-md-4 col-sm-12 mt-2">
+                                    <label class="control-label">@uiSDrFixAmountCaption</label>
+                                    <DxTextBox @bind-Text="@SDrFixAmountStr"
+                                               NullText="مثلاً ۱،۰۰۰،۰۰۰"
+                                               Enabled="@EncEdit"/>
+
+                                    @* <DxMaskedInput @bind-Value="@SDrFixAmountStr"
+                                                   Mask="@MaskValid.MaskNum"
+                                                   MaskMode="@MaskMode.RegEx"
+                                                   Enabled="@EncEdit">
+                                        <DxRegExMaskProperties PlaceholdersVisible="false" />
+                                    </DxMaskedInput> *@
+                                </div>
+
+                                @* ستون چک‌باکس تایید *@
+
+                                <div class="seven-cols col-lg-1 col-md-4 col-sm-12 mt-2">
+                                    <label class="control-label d-block pb-1">تمام هزینه بر عهده جراح</label>
+                                    <div style="border: 1px solid #ced4da; border-radius: 0.1875rem;">
+                                        <DxCheckBox @bind-Checked="@enc.IsSDrAcceptAmount">
+                                            <small class="pe-2">تأیید</small>
+                                        </DxCheckBox>
+                                    </div>
+                                </div>
+
+                                }
+                        </div>
+
+
+                </div>
+
+                @*<div class="row mt-4 pt-1">
+                        <div class="d-flex justify-content-center">
+                        <button class="btn btn-primary m-1" @onclick="@DoSave">ذخیره</button>
+                        <button class="btn btn-light m-1" @onclick="@DoEncCur">انصراف</button>
+                        </div>
+                        </div>*@
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+<div class="row pt-2">
+    <div class="col-lg-12 col-md-12 col-sm-12 mb-3">
+        <div class="card shadow">
+            <div class="card-body p-2">
+
+                <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain" Title="سامان سلامت">
+
+                    <TitleTemplate>
+                        <h6 class="title">فرم پذیرش</h6>
+                    </TitleTemplate>
+
+                    <Items>
+                        <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-printer" Tooltip="پرینت"/>
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره" Click="@DoSave"/>
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-close" Tooltip="بستن" Click="@DoEncCur"/>
+                    </Items>
+                </DxToolbar>
+            </div>
+        </div>
+    </div>
+</div>
+
+</div>
+
+
+<DxPopup @bind-Visible="@PopupPatientSearchVisible"
+         ShowFooter="true"
+         HeaderText="پرونده ها"
+         Closed="@PopupPatientSearchClosed"
+         HorizontalAlignment="HorizontalAlignment.Center"
+         VerticalAlignment="VerticalAlignment.Top"
+         AllowDrag="true"
+         CssClass="rtl">
+
+    <BodyTemplate>
+        <UI.Components.Shared.UC.Enc.PatientSearch _EncList="EncList" OnPatientSearchPopupClose="PatientSearchPopupClose"
+                                                   @bind-SelectedPatientID="_SelectedEncID">
+        </UI.Components.Shared.UC.Enc.PatientSearch>
+    </BodyTemplate>
+
+</DxPopup>
+
+<UI.Components.Shared.UC.MassagePopup.MassagePopup PopupVisible="@_PopupDialogVisible"
+                                                   PopupHeaderText="@_PopupHeaderText"
+                                                   PopupMessage="@_PopupBodyMassage"
+                                                   @bind-PopupResult="@_PopupResult"
+                                                   PopupClosed="@PopupClosed"
+                                                   ButtonText1="@_PopupButtonText1"
+                                                   ButtonText2="@_PopupButtonText2"
+                                                   IsWarningMessage="@_PopupIsWarningMessage">
+
+</UI.Components.Shared.UC.MassagePopup.MassagePopup>
+
+<DxPopup @bind-Visible="@ShowAdrPopup"
+         ShowFooter="true"
+         HeaderText="لیست تعاریف"
+         Closed="@PopupAdrClosed"
+         HorizontalAlignment="HorizontalAlignment.Center"
+         VerticalAlignment="VerticalAlignment.Center"
+         AllowDrag="true"
+         CssClass="rtl"
+         Width="auto"
+         Height="auto">
+
+    <BodyTemplate>
+        <UI.Components.Shared.UC.Def.ADR ADID="14">
+        </UI.Components.Shared.UC.Def.ADR>
+    </BodyTemplate>
+
+</DxPopup>

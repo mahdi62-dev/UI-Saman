@@ -1,0 +1,85 @@
+﻿@page "/DrReport"
+
+<PageTitle>سامان سلامت - @PageTitle</PageTitle>
+
+<div class="container-fluid">
+    <div class="row">
+
+        <div class="col-3">
+
+            <UI.Components.Shared.UC.Enc.EncSidebar @ref="_encSidebar" @bind-Page="_page" IsPage="true" Enabled="false"></UI.Components.Shared.UC.Enc.EncSidebar>
+
+        </div>
+
+        <div class="col-9">
+
+            @if (_AppDataState.DrState.DrReportID == 1)
+            {
+                <UI.Components.Shared.UC.SF.SFHeartEcho></UI.Components.Shared.UC.SF.SFHeartEcho>
+            }
+            @*    @if (_AppDataState.DrState.DrReportID == 2)
+            {
+            <UI.Components.Shared.UC.SF.SFHeartAngiography></UI.Components.Shared.UC.SF.SFHeartAngiography>
+            }
+            @if (_AppDataState.DrState.DrReportID == 3)
+            {
+            <UI.Components.Shared.UC.SF.SFHeartAngioplasty></UI.Components.Shared.UC.SF.SFHeartAngioplasty>
+            }
+            @if (_AppDataState.DrState.DrReportID == 4)
+            {
+            <UI.Components.Shared.UC.SF.SFHeartCABG></UI.Components.Shared.UC.SF.SFHeartCABG>
+            }
+            @if (_AppDataState.DrState.DrReportID == 5)
+            {
+            <UI.Components.Shared.UC.SF.SFHeartABI></UI.Components.Shared.UC.SF.SFHeartABI>
+            }
+            @if (_AppDataState.DrState.DrReportID == 6)
+            {
+            <UI.Components.Shared.UC.SF.SFHeartTBI></UI.Components.Shared.UC.SF.SFHeartTBI>
+            }
+            @if (_AppDataState.DrState.DrReportID == 7)
+            {
+            <UI.Components.Shared.UC.SF.SFHeartADBP></UI.Components.Shared.UC.SF.SFHeartADBP>
+            } *@
+            @if (_AppDataState.DrState.DrReportID == 8)
+            {
+                <UI.Components.Shared.UC.SF.SFHeartEST></UI.Components.Shared.UC.SF.SFHeartEST>
+            }
+
+            @if (_AppDataState.DrState.DrReportID == 14)
+            {
+                <UI.Components.Shared.UC.SF.SFVaricoseVeins></UI.Components.Shared.UC.SF.SFVaricoseVeins>
+            }
+
+            @if (_AppDataState.DrState.DrReportID == 23)
+            {
+                <UI.Components.Shared.UC.SF.SFDDimer></UI.Components.Shared.UC.SF.SFDDimer>
+            }
+
+            @if (_AppDataState.DrState.DrReportID == 24)
+            {
+                <UI.Components.Shared.UC.SF.SFProBNP></UI.Components.Shared.UC.SF.SFProBNP>
+            }
+
+            @if (_AppDataState.DrState.DrReportID == 25)
+            {
+                <UI.Components.Shared.UC.SF.SFTroponin></UI.Components.Shared.UC.SF.SFTroponin>
+            }
+
+            @if (_AppDataState.DrState.DrReportID == 33)
+            {
+                <UI.Components.Shared.UC.SF.SFOkProc></UI.Components.Shared.UC.SF.SFOkProc>
+            }
+
+            @if (_AppDataState.DrState.DrReportID == 34)
+            {
+                <UI.Components.Shared.UC.SF.SFCardiacInjection></UI.Components.Shared.UC.SF.SFCardiacInjection>
+            }
+            
+            @if (_AppDataState.DrState.DrReportID == 40)
+            {
+                <UI.Components.Shared.UC.SF.SFProstate></UI.Components.Shared.UC.SF.SFProstate>
+            }
+        </div>
+    </div>
+</div>

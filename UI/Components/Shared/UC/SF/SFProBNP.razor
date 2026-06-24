@@ -1,0 +1,101 @@
+﻿@page "/SFProBNP"
+@layout LayoutLogin
+
+<PageTitle>Page Title</PageTitle>
+
+<div class="ltr" style="font-family: IRANSansXEnNum !important;">
+
+    <div class="card  shadow">
+        <div class="card-body">
+
+            <div dir="rtl" class="border-bottom mt-2">
+                <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain">
+                    <Items>
+                        <DxToolbarItem BeginGroup="true" Name="Center" IconCssClass="tb-icon tb-icon-close" Tooltip="ذخیره" Click="@DoCancel"/>
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره" Click="@AsyncSave" Enabled="_EnableSave"/>
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-printer" Tooltip="پرینت" Click="@AsyncPrint"/>
+
+                        <DxToolbarItem BeginGroup="true" IconCssClass="tb-icon tb-icon-userprofile" Alignment="ToolbarItemAlignment.Right" Text="@_AppDataState.Oper.OperPersName">
+                            <div class="d-flex ltr">
+                                <h6 class="title">SFProBNP Report</h6>
+                                @if (_form.ID > 0)
+                                {
+                                    <h6 class="ps-4 pe-2">ID:@_form.ID</h6>
+                                    <p class="tb-icon tb-icon-check-circle" style="color: green" title="ذخیره گردید"></p>
+                                }
+                            </div>
+                        </DxToolbarItem>
+                    </Items>
+                </DxToolbar>
+            </div>
+
+            <div class="row  text-left ltr">
+                <div class="col-md-2 col-sm-12 mt-2 text-left">
+                    <label class="control-label">Result:</label>
+                    <DxTextBox @bind-Text="@_form.F1"
+                               BindValueMode="BindValueMode.OnInput">
+                    </DxTextBox>
+                </div>
+
+                <div class="col-md-1 col-sm-12 mt-2 text-left  ps-0">
+                    <label class="control-label"></label>
+                    <div>
+                        <h7>ng/L</h7>
+                    </div>
+                </div>
+
+                <div class="col-md-9 col-sm-12 mt-2 text-left">
+                    <label class="control-label">Note</label>
+                    <DxTextBox @bind-Text="@_form.Note"
+                               BindValueMode="BindValueMode.OnInput">
+                    </DxTextBox>
+                </div>
+            </div>
+
+            <div dir="rtl" class="border-top mt-2">
+                <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain" CssClass="mt-2">
+                    <Items>
+                        <DxToolbarItem BeginGroup="true" Name="Center" IconCssClass="tb-icon tb-icon-close" Tooltip="ذخیره" Click="@DoCancel"/>
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره" Click="@AsyncSave" Enabled="_EnableSave"/>
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-printer" Tooltip="پرینت" Click="@AsyncPrint"/>
+
+                        <DxToolbarItem BeginGroup="true" IconCssClass="tb-icon tb-icon-userprofile" Alignment="ToolbarItemAlignment.Right" Text="@_AppDataState.Oper.OperPersName">
+                            <div class="d-flex ltr">
+                                <h6 class="title">SFProBNP Report</h6>
+                                @if (_form.ID > 0)
+                                {
+                                    <h6 class="ps-4 pe-2">ID:@_form.ID</h6>
+                                    <p class="tb-icon tb-icon-check-circle" style="color: green" title="ذخیره گردید"></p>
+                                }
+                            </div>
+                        </DxToolbarItem>
+                    </Items>
+                </DxToolbar>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+@if (_PopupReportDialogVisible)
+{
+    <UI.Components.Shared.UC.MassagePopup.MassagePopupReport PopupVisible="@_PopupReportDialogVisible"
+                                                             PopupHeaderText="@_PopupReportHeaderText"
+                                                             PopupClosed="@PopupReportClosed"
+                                                             RepID="@_RepID"
+                                                             Var1="@_var1"
+                                                             Connstr="@_Connstr"
+                                                             Dir="ltr">
+    </UI.Components.Shared.UC.MassagePopup.MassagePopupReport>
+    _PopupReportDialogVisible = false;
+}
+
+<DxLoadingPanel @bind-Visible="PanelVisible"
+                IsContentBlocked="true"
+                ApplyBackgroundShading="true"
+                IndicatorAreaVisible="true"
+                Text="@LoadingPanelText"
+                PositionTarget="body"
+                TextAlignment="LoadingPanelTextAlignment.Left"/>
+
+<Toast @ref="MyToast"/>

@@ -1,0 +1,196 @@
+﻿@page "/CashPagePopup"
+@layout MainLayout
+
+
+<PageTitle>سامان سلامت - @PageTitle</PageTitle>
+<div class="container-fluid">
+    <div class="row">
+
+        <div class="col-md-12 col-sm-12 stretch-card">
+
+            <div class="row">
+                <div class="card shadow">
+                    <div class="card-body">
+
+                        <div class="border-bottom mt-4">
+                            <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain" Title="سامان سلامت">
+
+                                <TitleTemplate>
+                                    <h6 class="title">صندوق سرپائی</h6>
+                                </TitleTemplate>
+
+                                <Items>
+                                    <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-printer" Tooltip="پرینت" Click="@DoPrint"/>
+                                    <DxToolbarItem IconCssClass="tb-icon tb-icon-download" Tooltip="ذخیره" Click="@DoSave" Enabled="_enabledSave"/>
+                                </Items>
+                            </DxToolbar>
+                        </div>
+
+                        <div class="row">
+
+                            @*قابل دریافت*@
+                            <div class="col-lg-5ths col-md-2 col-sm-12 mt-2">
+                                <label class="control-label">قابل دریافت</label>
+                                <DxMaskedInput @bind-Value="@_Cash.PayAmount"
+                                               Mask="n0">
+                                </DxMaskedInput>
+                            </div>
+
+                            @*گروه*@
+                            <div class="col-lg-5ths col-md-2 col-sm-12 mt-2">
+                                <label class="@CaptionPayGroupCss control-label">گروه</label>
+                                <DxComboBox Data="@AdrPayGroupList"
+                                            ListRenderMode="ListRenderMode.Entire"
+                                            FilteringMode="DataGridFilteringMode.Contains"
+                                            TextFieldName="Name"
+                                            ValueFieldName="ID"
+                                            @bind-Value="@_Cash.PayGroup"/>
+                            </div>
+
+                            @*نحوه پرداخت*@
+                            <div class="col-lg-5ths col-md-2 col-sm-12 mt-2">
+                                <label class="@CaptionPayTypeCss control-label">نحوه پرداخت</label>
+                                <DxComboBox Data="@AdrPayTypeList"
+                                            ListRenderMode="ListRenderMode.Entire"
+                                            FilteringMode="DataGridFilteringMode.Contains"
+                                            TextFieldName="Name"
+                                            ValueFieldName="ID"
+                                            @bind-Value="@_Cash.PayType"/>
+                            </div>
+
+                            @*بانک*@
+                            <div class="col-lg-5ths col-md-2 col-sm-12 mt-2">
+                                <label class="@CaptionBankCss control-label">بانک</label>
+                                <DxComboBox Data="@AdrBankList"
+                                            ListRenderMode="ListRenderMode.Entire"
+                                            FilteringMode="DataGridFilteringMode.Contains"
+                                            TextFieldName="Name"
+                                            ValueFieldName="ID"
+                                            @bind-Value="@_Cash.Bank"/>
+                            </div>
+
+                            <!-- تاریخ -->
+                            <div class="col-lg-5ths col-md-2 col-sm-12 mt-2">
+                                <label class="control-label">تاریخ</label>
+                                <UI.Components.Shared.UC.UcDate @bind-SDateTime="@_Cash.CashDate"/>
+                            </div>
+
+                        </div>
+
+                        <div class="row">
+                            <!-- توضیحات -->
+                            <div class="col-md-12 col-sm-12 mt-2">
+                                <label class="control-label">توضیحات</label>
+                                <DxTextBox @bind-Text="@_Cash.Note"
+                                           BindValueMode="BindValueMode.OnInput">
+                                </DxTextBox>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <div class="row pt-3">
+                <div class="card shadow">
+                    <div class="card-body">
+                        <div class="col-md-12">
+                            <div class=" border-bottom d-block d-md-flex justify-content-between mt-4 mt-md-0 pt-2">
+                                <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain" Title="سامان سلامت">
+                                    <TitleTemplate>
+                                        <h6 class="title">لیست قبض های بیمار</h6>
+                                    </TitleTemplate>
+                                </DxToolbar>
+                            </div>
+                            <div class="row pt-2">
+                                <DxGrid @ref="@MyGrid"
+                                        Data="@_CashList"
+                                        PageSize="10"
+                                        ShowFilterRow="true"
+                                        ValidationEnabled="false"
+                                        KeyFieldName="EncID"
+                                        PagerNavigationMode="PagerNavigationMode.Auto"
+                                        PageSizeSelectorVisible="true"
+                                        PageSizeSelectorAllRowsItemVisible="true"
+                                        PageSizeSelectorItems="@(new[] { 5, 10, 20 })"
+                                        CssClass="p-0"
+                                        SizeMode="SizeMode.Small">
+
+                                    <Columns>
+                                        <DxGridDataColumn Caption="نوع" FieldName="CashTypeName" CaptionAlignment="GridTextAlignment.Right" TextAlignment="GridTextAlignment.Right" Width="10%"/>
+                                        <DxGridDataColumn Caption="شماره" FieldName="CashID" CaptionAlignment="GridTextAlignment.Right" TextAlignment="GridTextAlignment.Right" Width="15%"/>
+                                        <DxGridDataColumn Caption="تاریخ" FieldName="CashDate" CaptionAlignment="GridTextAlignment.Right" TextAlignment="GridTextAlignment.Right" Width="10%"/>
+                                        <DxGridDataColumn Caption="نحوه" FieldName="PayTypeName" CaptionAlignment="GridTextAlignment.Right" TextAlignment="GridTextAlignment.Right" Width="15%"/>
+                                        <DxGridDataColumn Caption="گروه" FieldName="PayGroupName" CaptionAlignment="GridTextAlignment.Right" TextAlignment="GridTextAlignment.Right" Width="15%"/>
+                                        <DxGridDataColumn Caption="بانک" FieldName="BankName" CaptionAlignment="GridTextAlignment.Right" TextAlignment="GridTextAlignment.Right" Width="15%"/>
+                                        <DxGridDataColumn Caption="مبلغ" FieldName="PayAmount" CaptionAlignment="GridTextAlignment.Right" TextAlignment="GridTextAlignment.Right" Width="15%"/>
+                                        <DxGridDataColumn Caption="توضیحات" FieldName="Note" CaptionAlignment="GridTextAlignment.Right" TextAlignment="GridTextAlignment.Right" Width="10%"/>
+                                        <DxGridDataColumn Caption="کاربر" FieldName="PersName" CaptionAlignment="GridTextAlignment.Right" TextAlignment="GridTextAlignment.Right" Width="10%"/>
+                                    </Columns>
+                                    <TotalSummary>
+                                        <DxGridSummaryItem SummaryType="GridSummaryItemType.Count"
+                                                           FieldName="CashID"/>
+                                        <DxGridSummaryItem SummaryType="GridSummaryItemType.Sum"
+                                                           FieldName="PayAmount"/>
+                                    </TotalSummary>
+                                </DxGrid>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row pt-3">
+                <div class="card bg-linkedin shadow">
+                    <div class="card-body">
+                        <div class="row">
+
+                            <div class="col d-flex flex-row align-items-start">
+                                <p class="tb-icon-3 tb-icon-money text-white"></p>
+                                <div class="pe-3">
+                                    <h7 class="text-white">جمع کل</h7>
+                                    <h6 class="text-white card-text">@_page.TotalAmount.ToString("n0")</h6>
+                                </div>
+                            </div>
+
+                            <div class="col">
+                                <h7 class="text-white">سهم بیمه</h7>
+                                <h6 class="text-white">@_page.InsuranceAmount.ToString("n0")</h6>
+                            </div>
+
+                            <div class="col">
+                                <h7 class="text-white">سهم بیمه تکمیلی</h7>
+                                <h6 class="text-white">@_page.InsuranceAmount2.ToString("n0")</h6>
+                            </div>
+
+                            <div class="col">
+                                <h7 class="text-white">سهم بیمار</h7>
+                                <h6 class="text-white">@_page.PatientAmount.ToString("n0")</h6>
+                            </div>
+
+                            <div class="col" style="color: red">
+                                <h7 class="text-white">تخفیف</h7>
+                                <h6 class="text-white">@_page.DiscountAmount.ToString("n0")</h6>
+                            </div>
+
+                            <div class="col">
+                                <h7 class="text-white">قابل پرداخت</h7>
+                                <h6 class="text-white">@_page.ResultAmount.ToString("n0")</h6>
+                            </div>
+
+                            <div class="col">
+                                <h7 class="text-white">پرداخت شده</h7>
+                                <h6 class="text-white">@_page.PayAmount.ToString("n0")</h6>
+                            </div>
+
+                            <div class="col">
+                                <h7 class="text-white">مانده</h7>
+                                <h6 class="text-white">@_page.RemainAmount.ToString("n0")</h6>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

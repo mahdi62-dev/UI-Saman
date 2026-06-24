@@ -1,0 +1,160 @@
+﻿<div class="row">
+    <h6 class="text-left m-1 border-bottom">Etiology of Heart Failure</h6>
+    <div class="row">
+
+        <div class="col-md-2 col-sm-6  text-left">
+            <DxCheckBox @bind-Checked="@_VisitItem.IschemicHeartDisease">Ischemic Heart Disease</DxCheckBox>
+        </div>
+
+        <div class="col-md-2 col-sm-6  text-left">
+            <DxCheckBox @bind-Checked="@_VisitItem.HypertensiveHD">Hypertensive HD</DxCheckBox>
+        </div>
+
+        <div class="col-md-2 col-sm-6  text-left">
+            <DxCheckBox @bind-Checked="@_VisitItem.PostChemotherapyDCM">Post Chemotherapy DCM</DxCheckBox>
+        </div>
+
+        <div class="col-md-2 col-sm-6  text-left">
+            <DxCheckBox @bind-Checked="@_VisitItem.MuscularDystrophy">Muscular Dystrophy</DxCheckBox>
+        </div>
+
+        <div class="col-md-2 col-sm-6  text-left">
+            <DxCheckBox @bind-Checked="@_VisitItem.IdiopathicCardiomyopathy">Idiopathic Cardiomyopathy</DxCheckBox>
+        </div>
+
+        <div class="col-md-2 col-sm-6  text-left">
+            <DxCheckBox @bind-Checked="@_VisitItem.ValvularHD">Valvular HD</DxCheckBox>
+        </div>
+
+        <div class="col-md-2 col-sm-6  text-left">
+            <DxCheckBox @bind-Checked="@_VisitItem.PPCM">PPCM</DxCheckBox>
+        </div>
+
+        <div class="col-md-2 col-sm-6  text-left">
+            <DxCheckBox @bind-Checked="@_VisitItem.Myocarditis">Myocarditis</DxCheckBox>
+        </div>
+
+        <div class="col-md-2 col-sm-6  text-left">
+            <DxCheckBox @bind-Checked="@_VisitItem.Others">Others</DxCheckBox>
+        </div>
+
+        <div class="col-md-2 col-sm-6  text-left">
+            <DxCheckBox @bind-Checked="@_VisitItem.Unknown">Unknown</DxCheckBox>
+        </div>
+
+    </div>
+</div>
+
+<div class="row pt-4">
+    <h6 class="text-left m-1 border-bottom">S/P</h6>
+    <div class="row">
+
+        <div class="col-md-2 col-sm-6  text-left">
+            <DxCheckBox @bind-Checked="@_VisitItem.CABG">CABG</DxCheckBox>
+        </div>
+
+        <div class="col-md-2 col-sm-6  text-left">
+            <DxCheckBox @bind-Checked="@_VisitItem.PCI">PCI</DxCheckBox>
+        </div>
+
+        <div class="col-md-2 col-sm-6  text-left">
+            <DxCheckBox @bind-Checked="@_VisitItem.ValveSurgery">Valve Surgery</DxCheckBox>
+        </div>
+
+        <div class="col-md-2 col-sm-6  text-left">
+            <DxCheckBox @bind-Checked="@_VisitItem.ICDCRT">ICD/CRT</DxCheckBox>
+        </div>
+    </div>
+</div>
+
+
+<div class="row pt-4">
+    <h6 class="text-left m-1 border-bottom">Physical Examination</h6>
+    <div class="row">
+
+        <div class="col-md-3 col-sm-12  text-left border m-1">
+            <label class="control-label">JVP</label>
+            <div class="row">
+                <div class="col-md-4 col-sm-12  text-left">
+                    <DxCheckBox @bind-Checked="@_VisitItem.JVPVisible">Visible</DxCheckBox>
+                </div>
+                <div class="col-md-4 col-sm-12  text-left">
+                    <DxCheckBox @bind-Checked="@_VisitItem.JVPNormal">Normal</DxCheckBox>
+                </div>
+            </div>
+        </div>
+
+
+        <div class="col-md-3 col-sm-12  text-left border m-1">
+            <label class="control-label">Ascites</label>
+            <div class="row">
+                <div class="col-md-4 col-sm-12  text-left">
+                    <DxCheckBox @bind-Checked="@_VisitItem.AscitesYes">Yes</DxCheckBox>
+                </div>
+                <div class="col-md-4 col-sm-12  text-left">
+                    <DxCheckBox @bind-Checked="@_VisitItem.AscitesNO">NO</DxCheckBox>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3 col-sm-12  text-left border m-1">
+            <label class="control-label">Fine Crackles</label>
+            <div class="row">
+                <div class="col-md-4 col-sm-12  text-left">
+                    <DxCheckBox @bind-Checked="@_VisitItem.FineCracklesYes">Yes</DxCheckBox>
+                </div>
+                <div class="col-md-4 col-sm-12  text-left">
+                    <DxCheckBox @bind-Checked="@_VisitItem.FineCracklesNO">NO</DxCheckBox>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row pt-4">
+    <h6 class="text-left m-1 border-bottom">Physical Examination</h6>
+    <div class="row">
+        <div class="col-md-3 col-sm-12  text-left border m-1">
+            <label class="control-label">Edema</label>
+            <div class="row">
+                <div class="col-md-4 col-sm-12  text-left">
+                    <DxCheckBox @bind-Checked="@_VisitItem.EdemaYes">Yes</DxCheckBox>
+                </div>
+                <div class="col-md-4 col-sm-12  text-left">
+                    <DxCheckBox @bind-Checked="@_VisitItem.EdemaNO">NO</DxCheckBox>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3 col-sm-12  text-left border m-1">
+            <label class="control-label">If Yes</label>
+            <div class="row">
+                <div class="col-md-4 col-sm-12  text-left">
+                    <DxCheckBox @bind-Checked="@_VisitItem.IfYesPitting">Pitting</DxCheckBox>
+                </div>
+                <div class="col-md-4 col-sm-12  text-left">
+                    <DxCheckBox @bind-Checked="@_VisitItem.IfYesNonPitting">Non Pitting</DxCheckBox>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3 col-sm-12  text-left border m-1">
+            <label class="control-label">Grade of Pitting Edema</label>
+            <div class="row">
+                <div class="col-md-3 col-sm-12  text-left">
+                    <DxCheckBox @bind-Checked="@_VisitItem.I">I</DxCheckBox>
+                </div>
+                <div class="col-md-3 col-sm-12  text-left">
+                    <DxCheckBox @bind-Checked="@_VisitItem.II">II</DxCheckBox>
+                </div>
+                <div class="col-md-3 col-sm-12  text-left">
+                    <DxCheckBox @bind-Checked="@_VisitItem.III">III</DxCheckBox>
+                </div>
+                <div class="col-md-3 col-sm-12  text-left">
+                    <DxCheckBox @bind-Checked="@_VisitItem.IV">IV</DxCheckBox>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>

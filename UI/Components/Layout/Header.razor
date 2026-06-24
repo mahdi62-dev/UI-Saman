@@ -1,0 +1,123 @@
+@using BLL.Models
+<nav class="navbar header-navbar p-0">
+
+    <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain" Title="سامان سلامت">
+        <TitleTemplate>
+            <span class="navbar-toggler d-block">
+                <img role="button" src="images/logo-mini.png" @onclick="OnToggleClick" title="منو اصلی"/>
+            </span>
+            <img src="images/logo_text.svg" height="20" role="button" @onclick="@DoMP" title="Home"/>
+        </TitleTemplate>
+        <Items>
+            @* Toolbar بر اساس ModID — یک بلوک، بدون تکرار برای mobile/desktop *@
+            @switch (_ModID)
+            {
+                case 2:
+                    <UI.Components.Shared.UC.Toolbar.CashToolbar/>
+                    break;
+                case 4:
+                    <UI.Components.Shared.UC.Toolbar.StorageToolbar/>
+                    break;
+                case 9:
+                    <UI.Components.Shared.UC.Toolbar.EncToolbar/>
+                    break;
+                case 26:
+                    <UI.Components.Shared.UC.Toolbar.SACReportToolbar/>
+                    break;
+                case 98:
+                    <UI.Components.Shared.UC.Toolbar.ReportToolbar/>
+                    break;
+                case 99:
+                    <UI.Components.Shared.UC.Toolbar.DashToolbar/>
+                    break;
+            }
+
+            <DxToolbarItem BeginGroup="true"
+                           IconCssClass="tb-icon tb-icon-userprofile"
+                           Alignment="ToolbarItemAlignment.Right"
+                           Text="@_AppDataState.Oper.OperPersName">
+                <Items>
+                    <DxToolbarItem IconCssClass="tb-icon tb-icon-userprofile2 ms-2" Text="پروفایل"/>
+                    <DxToolbarItem IconCssClass="tb-icon tb-icon-message ms-2" Text="صندوق پیام"/>
+                    <DxToolbarItem IconCssClass="tb-icon tb-icon-setting ms-2" Text="تنظیمات"/>
+                    <DxToolbarItem IconCssClass="tb-icon tb-icon-help ms-2" Text="راهنمای سامانه"/>
+                    <DxToolbarItem IconCssClass="tb-icon tb-icon-calendar ms-2" Text="سررسید" Click="@DoCalendar"/>
+                    <DxToolbarItem IconCssClass="tb-icon tb-icon-logout ms-2" Text="خروج" Click="@DoLogout"/>
+                </Items>
+            </DxToolbarItem>
+        </Items>
+    </DxToolbar>
+
+</nav>
+
+@code {
+    #region inject
+    [Inject] protected NavigationManager NavigationManager { get; set; } = default!;
+    [Inject] protected AppDataState _AppDataState         { get; set; } = default!;
+    #endregion
+
+    [Parameter] public bool ToggleOn { get; set; }
+    [Parameter] public EventCallback<bool> ToggleOnChanged { get; set; }
+    [Parameter] public string title { get; set; } = string.Empty;
+
+    private int _ModID;
+    private int _prevModID = -1;
+    private string _prevTitle = string.Empty;
+
+    // ✅ فقط firstRender — دیگر در هر render اجرا نمی‌شود
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _ModID = _AppDataState.DS.ModID;
+            title  = $"{_AppDataState.EncCur.FirstName} {_AppDataState.EncCur.LastName}";
+            StateHasChanged();
+        }
+    }
+
+    // ✅ فقط اگر ModID یا title واقعاً عوض شده، re-render کن
+    protected override bool ShouldRender()
+    {
+        var newModID = _AppDataState.DS.ModID;
+        var newTitle = $"{_AppDataState.EncCur.FirstName} {_AppDataState.EncCur.LastName}";
+
+        if (newModID == _prevModID && newTitle == _prevTitle) return false;
+
+        _prevModID = newModID;
+        _prevTitle = newTitle;
+        _ModID = newModID;
+        title  = newTitle;
+        return true;
+    }
+
+    private async Task OnToggleClick() => await Toggle();
+
+    private async Task Toggle(bool? value = null)
+    {
+        var newValue = value ?? !ToggleOn;
+        if (ToggleOn != newValue)
+        {
+            ToggleOn = newValue;
+            await ToggleOnChanged.InvokeAsync(ToggleOn);
+        }
+    }
+
+    private void DoMP()
+    {
+        _AppDataState.DS.ModID = 0;
+        _AppDataState.DS.DepID = 0;
+        NavigationManager.NavigateTo("./MP");
+    }
+
+    private void DoLogout()
+    {
+        _AppDataState.IsLoggedIn = false;
+        NavigationManager.NavigateTo("./login");
+    }
+
+    private void DoCalendar()
+    {
+        _AppDataState.DS.ModID = 107;
+        NavigationManager.NavigateTo("./Calendar");
+    }
+}

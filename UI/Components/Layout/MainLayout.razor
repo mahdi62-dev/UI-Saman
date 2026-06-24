@@ -1,0 +1,156 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+@inject NavigationManager NavigationManager
+@inject AppDataState AppDataState
+
+<style>
+    html, body, #app {
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+    }
+    .page {
+        height: 100vh;
+        height: 100dvh;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+    }
+    .page-layout { height: 100%; overflow: hidden; }
+    .layout-item { min-height: 0; min-width: 0; }
+    .content {
+        height: 100%;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+    }
+    .content-body {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+    }
+</style>
+
+@if (_IsLogin)
+{
+    <DxLayoutBreakpoint MaxWidth="1200" @bind-IsActive="@IsMobileLayout"/>
+    <div class="page">
+        <DxGridLayout CssClass="page-layout">
+            <Rows>
+                @if (IsMobileLayout)
+                {
+                    <DxGridLayoutRow Areas="header" Height="auto"/>
+                    <DxGridLayoutRow Areas="sidebar" Height="auto"/>
+                    <DxGridLayoutRow Areas="content" Height="1fr"/>
+                }
+                else
+                {
+                    <DxGridLayoutRow Areas="header header" Height="auto"/>
+                    <DxGridLayoutRow Areas="sidebar content" Height="1fr"/>
+                }
+            </Rows>
+            <Columns>
+                @if (IsMobileLayout)
+                {
+                    <DxGridLayoutColumn Width="1fr"/>
+                }
+                else
+                {
+                    <DxGridLayoutColumn Width="auto"/>
+                    <DxGridLayoutColumn Width="1fr"/>
+                }
+            </Columns>
+            <Items>
+                <DxGridLayoutItem Area="header" CssClass="layout-item">
+                    <Template>
+                        <Header @bind-ToggleOn="@IsSidebarExpanded"/>
+                    </Template>
+                </DxGridLayoutItem>
+                <DxGridLayoutItem Area="sidebar" CssClass="layout-item">
+                    <Template>
+                        <NavMenu StateCssClass="@NavMenuCssClass"/>
+                    </Template>
+                </DxGridLayoutItem>
+                <DxGridLayoutItem Area="content" CssClass="content px-4 layout-item">
+                    <Template>
+                        <div class="content-body">
+                            @Body
+                        </div>
+                    </Template>
+                </DxGridLayoutItem>
+            </Items>
+        </DxGridLayout>
+    </div>
+}
+
+@code {
+    // ───── Login check ─────
+    protected bool _IsLogin = false;
+
+    // ───── Sidebar ─────
+    private bool isMobileLayout;
+    bool IsMobileLayout
+    {
+        get => isMobileLayout;
+        set
+        {
+            isMobileLayout = value;
+            IsSidebarExpanded = !isMobileLayout;
+            AppDataState.IsMobileLayout = value;
+        }
+    }
+
+    private bool isSidebarExpanded = true;
+    bool IsSidebarExpanded
+    {
+        get => isSidebarExpanded;
+        set
+        {
+            if (isSidebarExpanded == value) return;
+            NavMenuCssClass = value ? "expand" : "collapse";
+            isSidebarExpanded = value;
+        }
+    }
+
+    string NavMenuCssClass { get; set; } = "collapse";
+
+    // ───── Lifecycle ─────
+
+    protected override Task OnInitializedAsync()
+    {
+        AppDataState.IsDevMode = string.Equals(
+            Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT"),
+            "development", StringComparison.InvariantCultureIgnoreCase);
+        return Task.CompletedTask;
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        // redirect به لاگین اگر کاربر وارد نشده
+        if (AppDataState.Oper.OperPersID == 0 && !AppDataState.IsDevMode)
+        {
+            NavigationManager.NavigateTo("login", true);
+            return;
+        }
+
+        _IsLogin = true;
+        IsSidebarExpanded = false;
+        NavigationManager.LocationChanged += OnLocationChanged;
+        StateHasChanged();
+    }
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs args)
+    {
+        if (IsMobileLayout) IsSidebarExpanded = false;
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        NavigationManager.LocationChanged -= OnLocationChanged;
+    }
+}

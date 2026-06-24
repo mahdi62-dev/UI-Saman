@@ -1,0 +1,130 @@
+﻿@using Stimulsoft.Report
+@using Stimulsoft.Report.Blazor
+@using Stimulsoft.Report.Dictionary
+<div class="">
+    <DxPopup @bind-Visible="@PopupVisible"
+             ShowFooter="true"
+             HeaderText="@PopupHeaderText"
+             FooterCssClass="d-flex justify-content-center"
+             ShowCloseButton="true"
+             CloseOnEscape="true"
+             Closed="@PopupMassageClosed"
+             MinWidth="95%"
+             CssClass="@Dir">
+        <BodyTemplate>
+            <StiBlazorViewer Report="@Report"/>
+        </BodyTemplate>
+    </DxPopup>
+</div>
+
+
+@* MinHeight="95%"
+MinWidth="95%" *@
+
+@code {
+
+    [Inject] protected AppDataState _AppDataState { get; set; }
+
+    [Inject] protected IWebHostEnvironment env { get; set; }
+
+
+    [Parameter] public bool PopupVisible { get; set; }
+
+    [Parameter] public string RepID { get; set; }
+
+    [Parameter] public string Var1 { get; set; }
+
+    [Parameter] public string Var2 { get; set; }
+
+    [Parameter] public bool IsVarRaplace { get; set; }
+
+    [Parameter] public string Connstr { get; set; }
+
+    [Parameter] public string PopupHeaderText { get; set; }
+
+    [Parameter] public string Dir { get; set; }
+
+    protected StiReport Report;
+    protected Report _bllReportRun = new();
+
+
+    protected override void OnInitialized()
+    {
+        // Report = new StiReport();
+        // Report = _bllReportRun.RepRptStmFileLoad(RepID);
+        // var connstr = Connstr;
+        // Report.Dictionary.Databases.Clear();
+        // Report.Dictionary.Databases.Add(new StiSqlDatabase("SamanServer", connstr));
+        // Report.Compile();
+        // // مسیر فایل فونت
+        // string fontPath = "Fonts/IRANSansXFaNum-Medium.ttf";
+        // // اضافه کردن فونت به منابع
+        // byte[] fontBytes = System.IO.File.ReadAllBytes(fontPath);
+        // StiResource fontResource = new StiResource("IRANSansXFaNum Medium", "IRANSansXFaNum Medium", false, StiResourceType.FontTtf, fontBytes, false);
+        // Report.Dictionary.Resources.Add(fontResource);
+        // // اضافه کردن فونت به مجموعه فونت‌ها
+        // StiFontCollection.AddResourceFont(fontResource.Name, fontResource.Content, "ttf", fontResource.Alias);
+        // Report.Render();
+
+        if (!string.IsNullOrEmpty(RepID))
+        {
+            Report = new StiReport();
+
+            Report = _bllReportRun.RepRptStmFileLoad(RepID);
+
+            var connstr = Connstr;
+
+            Report.Dictionary.Databases.Clear();
+            Report.Dictionary.Databases.Add(new StiSqlDatabase("SamanServer", connstr));
+            Report.Compile();
+
+
+            if (!string.IsNullOrEmpty(Var1) && !IsVarRaplace)
+            {
+                Report["Var1"] = Var1;
+                Report["ReportUserName"] = _AppDataState.Oper.OperPersName;
+            }
+
+            if (!string.IsNullOrEmpty(Var2) && !IsVarRaplace)
+            {
+                Report["Var2"] = Var2;
+                Report["ReportUserName"] = _AppDataState.Oper.OperPersName;
+            }
+
+            if (IsVarRaplace)
+            {
+                foreach (var ds in Report.Dictionary.DataSources.Items)
+                {
+                    var tsql = ((StiSqlSource)ds).SqlCommand;
+                    tsql = tsql.Replace("@Var1", Var1);
+
+                    tsql = tsql.Replace("@Var2", Var2);
+
+                    ((StiSqlSource)ds).SqlCommand = tsql;
+                }
+
+                Report["ReportUserName"] = _AppDataState.Oper.OperPersName;
+
+                Report.Compile();
+            }
+
+            Report.Render();
+        }
+    }
+
+
+    [Parameter] public EventCallback PopupClosed { get; set; }
+
+    private async Task OnPopupClosed()
+    {
+        await PopupClosed.InvokeAsync();
+    }
+
+
+    protected async void PopupMassageClosed()
+    {
+        await OnPopupClosed();
+        PopupVisible = false;
+    }
+
+}

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="32px" height="32px" style="shape-rendering:geometricPrecision; text-rendering:geometricPrecision; image-rendering:optimizeQuality; fill-rule:evenodd; clip-rule:evenodd" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g><path style="opacity:0.779" fill="#1466b3" d="M 31.5,22.5 C 31.5,23.5 31.5,24.5 31.5,25.5C 20.8333,25.5 10.1667,25.5 -0.5,25.5C -0.5,24.5 -0.5,23.5 -0.5,22.5C 2.82382,17.8626 6.15716,13.1959 9.5,8.5C 10.1924,9.02527 10.6924,9.69194 11,10.5C 12.6346,7.20945 14.6346,4.20945 17,1.5C 21.8457,8.53618 26.679,15.5362 31.5,22.5 Z"/></g>
+<g><path style="opacity:0.008" fill="#1466b3" d="M 1.5,28.5 C 2.60093,27.4017 3.93426,27.235 5.5,28C 4.20677,28.49 2.87344,28.6567 1.5,28.5 Z"/></g>
+<g><path style="opacity:0.004" fill="#1466b3" d="M 6.5,27.5 C 7.83333,28.1667 7.83333,28.1667 6.5,27.5 Z"/></g>
+<g><path style="opacity:0.004" fill="#1466b3" d="M 8.5,27.5 C 9.83333,28.1667 9.83333,28.1667 8.5,27.5 Z"/></g>
+<g><path style="opacity:0.004" fill="#1466b3" d="M 15.5,27.5 C 16.8333,28.1667 16.8333,28.1667 15.5,27.5 Z"/></g>
+<g><path style="opacity:0.006" fill="#1466b3" d="M 27.5,28.5 C 27.8966,27.475 28.5632,27.3083 29.5,28C 28.9056,28.4643 28.2389,28.631 27.5,28.5 Z"/></g>
+</svg>

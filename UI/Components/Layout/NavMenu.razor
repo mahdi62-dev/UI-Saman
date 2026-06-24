@@ -1,0 +1,199 @@
+﻿<div class="sidebar border @StateCssClass p-2">
+
+    <DxTreeView AllowSelectNodes="true" CssClass="app-sidebar"
+                AnimationType="LayoutAnimationType.Slide"
+                CollapseButtonIconCssClass="oi oi-chevron-bottom"
+                ExpandButtonIconCssClass="oi oi-chevron-left">
+        <Nodes>
+            <DxTreeViewNode IconCssClass="menu-icon-clinic menu-icon menu-icon-large" Text="مدیریت کلینیک" title="مدیریت کلینیک" CssClass="@rootNodeCssClass">
+                <Nodes>
+                    <DxTreeViewNode Text="پذیرش" Click="@DoEncCur"/>
+                    <DxTreeViewNode Text="وقت دهی" Click="@DoSch"/>
+                    <DxTreeViewNode Text="دسکتاپ پزشک" Click="@DoDrDesk"/>
+                    <DxTreeViewNode Text="داشبورد پزشک" Click="@DoDrDash"/>
+                    <DxTreeViewNode Text="بایگانی الکترونیک"/>
+                </Nodes>
+            </DxTreeViewNode>
+
+            <DxTreeViewNode IconCssClass="menu-icon-Medical-Documents menu-icon menu-icon-large" Text="پذیرش مدارک پزشکی" title="پذیرش مدارک پزشکی" CssClass="@rootNodeCssClass">
+                <Nodes>
+                    <DxTreeViewNode Text="پذیرش" Click="@DoMP"/>
+                    <DxTreeViewNode Text="بایگانی الکترونیک" Click="@DoMP"/>
+                </Nodes>
+            </DxTreeViewNode>
+
+            <DxTreeViewNode IconCssClass="menu-icon-paraclinic menu-icon menu-icon-large" Text="پاراکلینیک" title="پاراکلینیک" CssClass="@rootNodeCssClass">
+                <Nodes>
+                    <DxTreeViewNode Text="پذیرش" Click="@DoMP"/>
+                    <DxTreeViewNode Text="اتاق عمل" Click="@DoMP"/>
+                    <DxTreeViewNode Text="آزمایشگاه" Click="@DoMP"/>
+                    <DxTreeViewNode Text="پاتولوژی" Click="@DoMP"/>
+                    <DxTreeViewNode Text="PET Scan" Click="@DoMP"/>
+                    <DxTreeViewNode Text="MRI" Click="@DoMP"/>
+                    <DxTreeViewNode Text="CT Scan" Click="@DoMP"/>
+                    <DxTreeViewNode Text="تالیوم اسکن" Click="@DoMP"/>
+                    <DxTreeViewNode Text="سونوگرافی" Click="@DoMP"/>
+                    <DxTreeViewNode Text="رادیولوژی" Click="@DoMP"/>
+                    <DxTreeViewNode Text="گاما اسکن" Click="@DoMP"/>
+                    <DxTreeViewNode Text="تراکم استخوان" Click="@DoMP"/>
+                    <DxTreeViewNode Text="فیزیوتراپی" Click="@DoMP"/>
+                    <DxTreeViewNode Text="دندانپزشکی" Click="@DoMP"/>
+                    <DxTreeViewNode Text="دیالیز" Click="@DoMP"/>
+                    <DxTreeViewNode Text="مدیریت داروئی" Click="@DoMP"/>
+                </Nodes>
+            </DxTreeViewNode>
+
+            <DxTreeViewNode IconCssClass="menu-icon-financial menu-icon menu-icon-large" Text="امورمالی" title="امورمالی" CssClass="@rootNodeCssClass">
+                <Nodes>
+                    <DxTreeViewNode Text="صندوق" Click="@DoCashHome"/>
+                    <DxTreeViewNode Text="ترخیص" Click="@DoMP"/>
+                    <DxTreeViewNode Text="تخفیفات و مددکاری" Click="@DoMP"/>
+                    <DxTreeViewNode Text="درآمد و بیمه گری" Click="@DoMP"/>
+                    <DxTreeViewNode Text="انبار" Click="@DoStorage"/>
+                    <DxTreeViewNode Text="دیسکت بیمه" Click="@DoMP"/>
+                </Nodes>
+            </DxTreeViewNode>
+
+            <DxTreeViewNode IconCssClass="menu-icon-inpatient menu-icon menu-icon-large" Text="بستری" title="بستری" CssClass="@rootNodeCssClass">
+                <Nodes>
+                    <DxTreeViewNode Text="اورژانس" Click="@DoMP"/>
+                    <DxTreeViewNode Text="بخش مراقبت روزانه" Click="@DoMP"/>
+                    <DxTreeViewNode Text="بخش بستری" Click="@DoMP"/>
+                    <DxTreeViewNode Text="تغذیه" Click="@DoMP"/>
+                    <DxTreeViewNode Text="مدارک پزشکی" Click="@DoMP"/>
+                    <DxTreeViewNode Text="دفتر پرستاری" Click="@DoMP"/>
+                    <DxTreeViewNode Text="سوپروایزری تخت" Click="@DoMP"/>
+                </Nodes>
+            </DxTreeViewNode>
+
+            <DxTreeViewNode IconCssClass="menu-icon-herp menu-icon menu-icon-large" Text="HERP" title="HERP" CssClass="@rootNodeCssClass">
+                <Nodes>
+                    <DxTreeViewNode Text="سیستم پرسنلی" Click="@DoMP"/>
+                    <DxTreeViewNode Text="سیستم تایمکس" Click="@DoMP"/>
+                    <DxTreeViewNode Text="سیستم حقوق و دستمزد" Click="@DoMP"/>
+                    <DxTreeViewNode Text="سیستم کارانه" Click="@DoMP"/>
+                    <DxTreeViewNode Text="صندوق وام" Click="@DoMP"/>
+                </Nodes>
+            </DxTreeViewNode>
+
+            <DxTreeViewNode IconCssClass="menu-icon-mherp menu-icon menu-icon-large" Text="مدیریت HERP" title="مدیریت HERP" CssClass="@rootNodeCssClass">
+                <Nodes>
+                    <DxTreeViewNode Text="مدیریت HIS" Click="@DoMP"/>
+                    <DxTreeViewNode Text="مدیریت ERP" Click="@DoMP"/>
+                    <DxTreeViewNode Text="مدیریت تعاریف" Click="@DoDefMain"/>
+                    <DxTreeViewNode Text="مدیریت دسترسی" Click="@DoSACMain"/>
+                </Nodes>
+            </DxTreeViewNode>
+
+            <DxTreeViewNode IconCssClass="menu-icon-finance menu-icon menu-icon-large" Text="سامانه جامع مالی و حسابداری" title="سامانه جامع مالی و حسابداری" CssClass="@rootNodeCssClass">
+                <Nodes>
+                    <DxTreeViewNode Text="مدیریت ضمانت نامه" Click="@DoMP"/>
+                </Nodes>
+            </DxTreeViewNode>
+
+            <DxTreeViewNode IconCssClass="menu-icon-dash-rep menu-icon menu-icon-large" Text="داشبورد هوشمند و ابزارها" title="داشبورد هوشمند و ابزارها" CssClass="@rootNodeCssClass">
+                <Nodes>
+                    <DxTreeViewNode Text="داشبورد پزشک" Click="@DoDrDash"/>
+                    <DxTreeViewNode Text="داشبورد مدیریت مراکز" Click="@DoDash"/>
+                    <DxTreeViewNode Text="گزارشات تحلیلی" Click="@DoReport"/>
+                    <DxTreeViewNode Text="سررسید" Click="@DoCalendar"/>
+
+                </Nodes>
+            </DxTreeViewNode>
+
+        </Nodes>
+    </DxTreeView>
+</div>
+
+
+@code {
+    const string rootNodeCssClass = "root-item beginGroup";
+
+    [Parameter] public string? StateCssClass { get; set; }
+
+
+    protected string PageTitle = "صفحه اصلی";
+    protected string CssClinicEnc = "";
+
+    #region inject
+
+    [Inject] protected NavigationManager NavigationManager { get; set; }
+
+    [Inject] protected AppDataState _AppDataState { get; set; }
+
+    #endregion
+
+    public void GotoMod(string modName, int ModID, int DepID)
+    {
+        _AppDataState.DS.ModID = ModID;
+        _AppDataState.DS.DepID = DepID;
+
+        NavigationManager.NavigateTo(modName);
+    }
+
+    protected void DoMP()
+    {
+        GotoMod("MP", 0, 0);
+    }
+
+    protected void DoEncCur()
+    {
+        GotoMod("EncCur", 9, 1);
+    }
+
+    protected void DoClinicEnc()
+    {
+        GotoMod("Enc", 9, 1);
+    }
+
+    protected void DoSch()
+    {
+        GotoMod("Sch", 9, 1);
+    }
+
+    protected void DoDrDesk()
+    {
+        GotoMod("DrDesk1", 9, 1);
+    }
+
+    protected void DoStorage()
+    {
+        GotoMod("InvHome", 4, 4);
+    }
+
+    protected void DoCashHome()
+    {
+        GotoMod("CashHome", 2, 3);
+    }
+
+    protected void DoReport()
+    {
+        GotoMod("ReportRun", 98, 1);
+    }
+
+    protected void DoCalendar()
+    {
+        GotoMod("Calendar", 107, 1);
+    }
+
+    protected void DoDefMain()
+    {
+        GotoMod("DefMain", 25, 1);
+    }
+
+    protected void DoSACMain()
+    {
+        GotoMod("SACMain", 26, 1);
+    }
+
+    protected void DoDash()
+    {
+        GotoMod("DashHome", 99, 1);
+    }
+
+    protected void DoDrDash()
+    {
+        GotoMod("DrDash", 1001, 1);
+    }
+
+}

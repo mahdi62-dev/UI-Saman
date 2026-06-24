@@ -1,0 +1,89 @@
+﻿<div>
+
+    <DxPopup @bind-Visible="@PopupVisible"
+             ShowFooter="true"
+             HeaderText="@PopupHeaderText"
+             FooterCssClass="d-flex justify-content-center"
+             ShowCloseButton="true"
+             CloseOnEscape="true"
+             Closed="@PopupMassageClosed"
+             CssClass="rtl">
+        <BodyTemplate>
+            <div class="row">
+                <div class="col-12 stretch-card">
+                    <div class="card shadow">
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-12">
+                                    @PopupMessage
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </BodyTemplate>
+
+        <FooterContentTemplate Context="Context">
+            <DxButton CssClass="popup-demo-events-button m-2" RenderStyle="ButtonRenderStyle.Primary" Text="@ButtonText1" Click="@(e => DoButton(true))"/>
+            @if (!IsWarningMessage)
+            {
+                <DxButton CssClass="popup-demo-events-button m-2" RenderStyle="ButtonRenderStyle.Secondary" Text="@ButtonText2" Click="@(e => DoButton(false))"/>
+            }
+        </FooterContentTemplate>
+
+    </DxPopup>
+</div>
+
+
+@code {
+
+
+    [Parameter] public bool PopupVisible { get; set; }
+
+    [Parameter] public bool IsWarningMessage { get; set; }
+
+    [Parameter] public string PopupHeaderText { get; set; }
+
+    [Parameter] public string PopupMessage { get; set; }
+
+    [Parameter] public string ButtonText1 { get; set; }
+
+    [Parameter] public string ButtonText2 { get; set; }
+
+
+    [Parameter] public bool PopupResult { get; set; }
+
+    [Parameter] public EventCallback<bool> PopupResultChanged { get; set; }
+
+    private Task OnPopupResultChanged()
+    {
+        return PopupResultChanged.InvokeAsync(PopupResult);
+    }
+
+    private async Task DoButton(bool value)
+    {
+        PopupResult = value;
+
+        await OnPopupResultChanged();
+        await OnPopupClosed();
+    }
+
+    [Parameter] public EventCallback PopupClosed { get; set; }
+
+    private async Task OnPopupClosed()
+    {
+        await PopupClosed.InvokeAsync();
+    }
+
+    protected void PopupMassageClosed()
+    {
+        if (PopupResult)
+            return;
+
+        PopupResult = false;
+        PopupVisible = false;
+    }
+
+}

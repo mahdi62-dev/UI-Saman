@@ -1,0 +1,986 @@
+﻿@page "/SFVaricoseVeins"
+@layout LayoutLogin
+
+<PageTitle>Page Title</PageTitle>
+
+<div class="ltr" style="font-family: IRANSansXEnNum !important;">
+
+<div class="card  shadow text-left">
+<div class="card-body  text-left">
+<div dir="rtl" class="border-bottom mt-2">
+    <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain">
+        <Items>
+            <DxToolbarItem BeginGroup="true" Name="Center" IconCssClass="tb-icon tb-icon-close" Tooltip="ذخیره" Click="@DoCancel"/>
+            <DxToolbarItem IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره" Click="@AsyncSave" Enabled="_EnableSave"/>
+            <DxToolbarItem IconCssClass="tb-icon tb-icon-printer" Tooltip="پرینت" Click="@AsyncPrint"/>
+
+            <DxToolbarItem BeginGroup="true" IconCssClass="tb-icon tb-icon-userprofile" Alignment="ToolbarItemAlignment.Right" Text="@_AppDataState.Oper.OperPersName">
+                <div class="d-flex ltr">
+                    <h6 class="title">Doppler Ultrasound Vein Mapping of Lower Limbs</h6>
+                    @if (_SFVaricoseVeins.SFVaricoseVeinsID > 0)
+                    {
+                        <h6 class="ps-4 pe-2">ID:@_SFVaricoseVeins.SFVaricoseVeinsID - @_SFVaricoseVeinsDate</h6>
+                        <p class="tb-icon tb-icon-check-circle" style="color: green" title="ذخیره گردید"></p>
+                    }
+                </div>
+            </DxToolbarItem>
+        </Items>
+    </DxToolbar>
+</div>
+
+
+<div class="ltr row col-lg-12 col-md-12 col-sm-12">
+<div class="table-responsive col-lg-6 col-md-12 col-sm-12">
+<table class="table table-striped">
+<thead>
+<tr class="text-start">
+    <th>Left</th>
+</tr>
+</thead>
+<tbody class="text-left">
+
+<th>SFJ</th>
+<tr>
+    <td>
+        <div class="col-md-12 col-sm-6 mt-2 text-left">
+            <label class="control-label d-block"> </label>
+            <DxCheckBox @bind-Checked="@_SFVaricoseVeins.LSFJIntact" CssClass="control-label mb-1 col">
+                Intact
+            </DxCheckBox>
+        </div>
+    </td>
+
+    <td>
+        <div class="col-md-12 col-sm-6 mt-2 text-left">
+            <label class="control-label d-block"> </label>
+            <DxCheckBox @bind-Checked="@_SFVaricoseVeins.LSFJInsufficient" CssClass="control-label mb-1 col">
+                Insufficient
+            </DxCheckBox>
+        </div>
+    </td>
+
+    <td>
+    </td>
+</tr>
+
+<th>GSV Upper Thigh</th>
+<tr>
+    <td>
+        <div class="col-md-12  col-sm-12 text-left d-flex flex-row">
+            <label class="control-label mt-2 me-2">Size(mm)</label>
+            <input class="p-1 form-control form-control-sm"
+                   @bind-value="@_SFVaricoseVeins.LGSVUpperKneeSize"/>
+        </div>
+    </td>
+
+    <td>
+        <div class="col-md-12 col-sm-6 mt-2 text-left">
+            <label class="control-label d-block"> </label>
+            <DxCheckBox @bind-Checked="@_SFVaricoseVeins.LGSVUpperKneeIntact" CssClass="control-label mb-1 col">
+                Intact
+            </DxCheckBox>
+        </div>
+    </td>
+
+    <td>
+        <div class="col-md-12 col-sm-6 mt-2 text-left">
+            <label class="control-label d-block"> </label>
+            <DxCheckBox @bind-Checked="@_SFVaricoseVeins.LGSVUpperKneeInsufficient" CssClass="control-label mb-1 col">
+                Insufficient
+            </DxCheckBox>
+        </div>
+
+    </td>
+</tr>
+
+<th>GSV Mid Thigh</th>
+<tr>
+    <td>
+        <div class="col-md-12  col-sm-12 text-left d-flex flex-row">
+            <label class="control-label mt-2 me-2">Size(mm)</label>
+            <input class="p-1 form-control form-control-sm"
+                   @bind-value="@_SFVaricoseVeins.LGSVMidKneeSize"/>
+        </div>
+    </td>
+
+    <td>
+        <div class="col-md-12 col-sm-6 mt-2 text-left">
+            <label class="control-label d-block"> </label>
+            <DxCheckBox @bind-Checked="@_SFVaricoseVeins.LGSVMidKneeIntact" CssClass="control-label mb-1 col">
+                Intact
+            </DxCheckBox>
+        </div>
+    </td>
+
+    <td>
+        <div class="col-md-12 col-sm-6 mt-2 text-left">
+            <label class="control-label d-block"> </label>
+            <DxCheckBox @bind-Checked="@_SFVaricoseVeins.LGSVMidKneeInsufficient" CssClass="control-label mb-1 col">
+                Insufficient
+            </DxCheckBox>
+        </div>
+
+    </td>
+</tr>
+
+<th>GSV Lower Thigh</th>
+<tr>
+    <td>
+        <div class="col-md-12  col-sm-12 text-left d-flex flex-row">
+            <label class="control-label mt-2 me-2">Size(mm)</label>
+            <input class="p-1 form-control form-control-sm"
+                   @bind-value="@_SFVaricoseVeins.LGSVLowerKneeSize"/>
+        </div>
+    </td>
+
+    <td>
+        <div class="col-md-12 col-sm-6 mt-2 text-left">
+            <label class="control-label d-block"> </label>
+            <DxCheckBox @bind-Checked="@_SFVaricoseVeins.LGSVLowerKneeIntact" CssClass="control-label mb-1 col">
+                Intact
+            </DxCheckBox>
+        </div>
+    </td>
+
+    <td>
+        <div class="col-md-12 col-sm-6 mt-2 text-left">
+            <label class="control-label d-block"> </label>
+            <DxCheckBox @bind-Checked="@_SFVaricoseVeins.LGSVLowerKneeInsufficient" CssClass="control-label mb-1 col">
+                Insufficient
+            </DxCheckBox>
+        </div>
+    </td>
+</tr>
+
+<th>GSV Below Knee</th>
+<tr>
+    <td>
+        <div class="col-md-12  col-sm-12 text-left d-flex flex-row">
+            <label class="control-label mt-2 me-2">Size(mm)</label>
+            <input class="p-1 form-control form-control-sm"
+                   @bind-value="@_SFVaricoseVeins.LGSVBelowKneeSize"/>
+        </div>
+    </td>
+
+    <td>
+        <div class="col-md-12 col-sm-6 mt-2 text-left">
+            <label class="control-label d-block"> </label>
+            <DxCheckBox @bind-Checked="@_SFVaricoseVeins.LGSVBelowKneeIntact" CssClass="control-label mb-1 col">
+                Intact
+            </DxCheckBox>
+        </div>
+    </td>
+
+    <td>
+        <div class="col-md-12 col-sm-6 mt-2 text-left">
+            <label class="control-label d-block"> </label>
+            <DxCheckBox @bind-Checked="@_SFVaricoseVeins.LGSVBelowKneeInsufficient" CssClass="control-label mb-1 col">
+                Insufficient
+            </DxCheckBox>
+        </div>
+
+    </td>
+</tr>
+
+<th>GSV Above Ankle</th>
+<tr>
+    <td>
+        <div class="col-md-12  col-sm-12 text-left d-flex flex-row">
+            <label class="control-label mt-2 me-2">Size(mm)</label>
+            <input class="p-1 form-control form-control-sm"
+                   @bind-value="@_SFVaricoseVeins.LGSVAboveKneeSize"/>
+        </div>
+    </td>
+
+    <td>
+        <div class="col-md-12 col-sm-6 mt-2 text-left">
+            <label class="control-label d-block"> </label>
+            <DxCheckBox @bind-Checked="@_SFVaricoseVeins.LGSVAboveKneeIntact" CssClass="control-label mb-1 col">
+                Intact
+            </DxCheckBox>
+        </div>
+    </td>
+
+    <td>
+        <div class="col-md-12 col-sm-6 mt-2 text-left">
+            <label class="control-label d-block"> </label>
+            <DxCheckBox @bind-Checked="@_SFVaricoseVeins.LGSVAboveKneeInsufficient" CssClass="control-label mb-1 col">
+                Insufficient
+            </DxCheckBox>
+        </div>
+
+    </td>
+</tr>
+
+<th>A-Accessory GSV</th>
+<tr>
+    <td>
+        <div class="col-md-12  col-sm-12 text-left d-flex flex-row">
+            <label class="control-label mt-2 me-2">Size(mm)</label>
+            <input class="p-1 form-control form-control-sm"
+                   @bind-value="@_SFVaricoseVeins.LAAGSVSize"/>
+        </div>
+    </td>
+
+    <td>
+        <div class="col-md-12 col-sm-6 mt-2 text-left">
+            <label class="control-label d-block"> </label>
+            <DxCheckBox @bind-Checked="@_SFVaricoseVeins.LAAGSVIntact" CssClass="control-label mb-1 col">
+                Intact
+            </DxCheckBox>
+        </div>
+    </td>
+
+    <td>
+        <div class="col-md-12 col-sm-6 mt-2 text-left">
+            <label class="control-label d-block"> </label>
+            <DxCheckBox @bind-Checked="@_SFVaricoseVeins.LAAGSVInsufficient" CssClass="control-label mb-1 col">
+                Insufficient
+            </DxCheckBox>
+        </div>
+
+    </td>
+</tr>
+
+<th>P-Accessory GSV</th>
+<tr>
+    <td>
+        <div class="col-md-12  col-sm-12 text-left d-flex flex-row">
+            <label class="control-label mt-2 me-2">Size(mm)</label>
+            <input class="p-1 form-control form-control-sm"
+                   @bind-value="@_SFVaricoseVeins.LPAGSVSize"/>
+        </div>
+    </td>
+
+    <td>
+        <div class="col-md-12 col-sm-6 mt-2 text-left">
+            <label class="control-label d-block"> </label>
+            <DxCheckBox @bind-Checked="@_SFVaricoseVeins.LPAGSVIntact" CssClass="control-label mb-1 col">
+                Intact
+            </DxCheckBox>
+        </div>
+    </td>
+
+    <td>
+        <div class="col-md-12 col-sm-6 mt-2 text-left">
+            <label class="control-label d-block"> </label>
+            <DxCheckBox @bind-Checked="@_SFVaricoseVeins.LPAGSVInsufficient" CssClass="control-label mb-1 col">
+                Insufficient
+            </DxCheckBox>
+        </div>
+
+    </td>
+</tr>
+
+<th>SPJ</th>
+<tr>
+    <td>
+        <div class="col-md-12  col-sm-12 text-left d-flex flex-row">
+            <label class="control-label mt-2 me-2">Size(mm)</label>
+            <input class="p-1 form-control form-control-sm"
+                   @bind-value="@_SFVaricoseVeins.LSPJSize"/>
+        </div>
+    </td>
+
+    <td>
+        <div class="col-md-12 col-sm-6 mt-2 text-left">
+            <label class="control-label d-block"> </label>
+            <DxCheckBox @bind-Checked="@_SFVaricoseVeins.LSPJIntact" CssClass="control-label mb-1 col">
+                Intact
+            </DxCheckBox>
+        </div>
+    </td>
+
+    <td>
+        <div class="col-md-12 col-sm-6 mt-2 text-left">
+            <label class="control-label d-block"> </label>
+            <DxCheckBox @bind-Checked="@_SFVaricoseVeins.LSPJInsufficient" CssClass="control-label mb-1 col">
+                Insufficient
+            </DxCheckBox>
+        </div>
+
+    </td>
+</tr>
+
+<th>SGV Upper Calf</th>
+<tr>
+    <td>
+        <div class="col-md-12  col-sm-12 text-left d-flex flex-row">
+            <label class="control-label mt-2 me-2">Size(mm)</label>
+            <input class="p-1 form-control form-control-sm"
+                   @bind-value="@_SFVaricoseVeins.LSSVUpperAnkleSize"/>
+        </div>
+    </td>
+
+    <td>
+        <div class="col-md-12 col-sm-6 mt-2 text-left">
+            <label class="control-label d-block"> </label>
+            <DxCheckBox @bind-Checked="@_SFVaricoseVeins.LSSVUpperAnkleIntact" CssClass="control-label mb-1 col">
+                Intact
+            </DxCheckBox>
+        </div>
+    </td>
+
+    <td>
+        <div class="col-md-12 col-sm-6 mt-2 text-left">
+            <label class="control-label d-block"> </label>
+            <DxCheckBox @bind-Checked="@_SFVaricoseVeins.LSSVUpperAnkleInsufficient" CssClass="control-label mb-1 col">
+                Insufficient
+            </DxCheckBox>
+        </div>
+    </td>
+</tr>
+
+<th>SSV Lower Calf</th>
+<tr>
+    <td>
+        <div class="col-md-12  col-sm-12 text-left d-flex flex-row">
+            <label class="control-label mt-2 me-2">Size(mm)</label>
+            <input class="p-1 form-control form-control-sm"
+                   @bind-value="@_SFVaricoseVeins.LSSVLowerKneeSize"/>
+        </div>
+    </td>
+
+    <td>
+        <div class="col-md-12 col-sm-6 mt-2 text-left">
+            <label class="control-label d-block"> </label>
+            <DxCheckBox @bind-Checked="@_SFVaricoseVeins.LSSVLowerKneeIntact" CssClass="control-label mb-1 col">
+                Intact
+            </DxCheckBox>
+        </div>
+    </td>
+
+    <td>
+        <div class="col-md-12 col-sm-6 mt-2 text-left">
+            <label class="control-label d-block"> </label>
+            <DxCheckBox @bind-Checked="@_SFVaricoseVeins.LSSVLowerKneeInsufficient" CssClass="control-label mb-1 col">
+                Insufficient
+            </DxCheckBox>
+        </div>
+    </td>
+</tr>
+
+
+<th>Perforators</th>
+<tr>
+    <td>
+        <div class="col-md-12  col-sm-12 text-left d-flex flex-row">
+            <label class="control-label mt-2 me-2">Size(mm)</label>
+            <input class="p-1 form-control form-control-sm"
+                   @bind-value="@_SFVaricoseVeins.LPerforatorsSize"/>
+        </div>
+    </td>
+
+    <td>
+        <div class="col-md-12 col-sm-6 mt-2 text-left">
+            <label class="control-label d-block"> </label>
+            <DxCheckBox @bind-Checked="@_SFVaricoseVeins.LPerforatorsIntact" CssClass="control-label mb-1 col">
+                Intact
+            </DxCheckBox>
+        </div>
+    </td>
+
+    <td>
+        <div class="col-md-12 col-sm-6 mt-2 text-left">
+            <label class="control-label d-block"> </label>
+            <DxCheckBox @bind-Checked="@_SFVaricoseVeins.LPerforatorsInsufficient" CssClass="control-label mb-1 col">
+                Insufficient
+            </DxCheckBox>
+        </div>
+    </td>
+</tr>
+
+<tr>
+    <td>
+        <div class="col-md-12  col-sm-12 text-left d-flex flex-row">
+            <label class="control-label mt-2 me-2">Number</label>
+            <input class="p-1 form-control form-control-sm"
+                   @bind-value="@_SFVaricoseVeins.LNumber"/>
+        </div>
+    </td>
+    <td>
+
+    </td>
+    <td>
+        <div class="col-md-12  col-sm-12 text-left d-flex flex-row">
+            <label class="control-label mt-2 me-2">Location</label>
+            <input class="p-1 form-control form-control-sm"
+                   @bind-value="@_SFVaricoseVeins.LLocation"/>
+        </div>
+    </td>
+</tr>
+
+
+<th>Tributary Veins</th>
+<tr>
+    <td>
+        <div class="col-md-12  col-sm-12 text-left d-flex flex-row">
+            <label class="control-label mt-2 me-2">Size(mm)</label>
+            <input class="p-1 form-control form-control-sm"
+                   @bind-value="@_SFVaricoseVeins.LTributaryVeinsSize"/>
+        </div>
+    </td>
+
+    <td>
+        <div class="col-md-12 col-sm-6 mt-2 text-left">
+            <label class="control-label d-block"> </label>
+            <DxCheckBox @bind-Checked="@_SFVaricoseVeins.LTributaryVeinsIntact" CssClass="control-label mb-1 col">
+                Intact
+            </DxCheckBox>
+        </div>
+    </td>
+
+    <td>
+        <div class="col-md-12 col-sm-6 mt-2 text-left">
+            <label class="control-label d-block"> </label>
+            <DxCheckBox @bind-Checked="@_SFVaricoseVeins.LTributaryVeinsInsufficient" CssClass="control-label mb-1 col">
+                Insufficient
+            </DxCheckBox>
+        </div>
+    </td>
+
+
+</tr>
+
+<tr>
+    <td>
+        <div class="col-md-12  col-sm-12 text-left d-flex flex-row">
+            <label class="control-label mt-2 me-2">Location</label>
+            <input class="p-1 form-control form-control-sm"
+                   @bind-value="@_SFVaricoseVeins.LTributaryVeinsLocation"/>
+        </div>
+    </td>
+</tr>
+
+</tbody>
+</table>
+
+</div>
+
+<div class="table-responsive col-lg-6 col-md-12 col-sm-12">
+<table class="table table-striped">
+<thead>
+<tr class="text-start">
+    <th>Right</th>
+</tr>
+</thead>
+<tbody class="text-left">
+
+<th>SFJ</th>
+<tr>
+    <td>
+        <div class="col-md-12 col-sm-6 mt-2 text-left">
+            <label class="control-label d-block"> </label>
+            <DxCheckBox @bind-Checked="@_SFVaricoseVeins.RSFJIntact" CssClass="control-label mb-1 col">
+                Intact
+            </DxCheckBox>
+        </div>
+    </td>
+
+    <td>
+        <div class="col-md-12 col-sm-6 mt-2 text-left">
+            <label class="control-label d-block"> </label>
+            <DxCheckBox @bind-Checked="@_SFVaricoseVeins.RSFJInsufficient" CssClass="control-label mb-1 col">
+                Insufficient
+            </DxCheckBox>
+        </div>
+    </td>
+
+    <td>
+    </td>
+</tr>
+
+<th>GSV Upper Thigh</th>
+<tr>
+    <td>
+        <div class="col-md-12  col-sm-12 text-left d-flex flex-row">
+            <label class="control-label mt-2 me-2">Size(mm)</label>
+            <input class="p-1 form-control form-control-sm"
+                   @bind-value="@_SFVaricoseVeins.RGSVUpperKneeSize"/>
+        </div>
+    </td>
+
+    <td>
+        <div class="col-md-12 col-sm-6 mt-2 text-left">
+            <label class="control-label d-block"> </label>
+            <DxCheckBox @bind-Checked="@_SFVaricoseVeins.RGSVUpperKneeIntact" CssClass="control-label mb-1 col">
+                Intact
+            </DxCheckBox>
+        </div>
+    </td>
+
+    <td>
+        <div class="col-md-12 col-sm-6 mt-2 text-left">
+            <label class="control-label d-block"> </label>
+            <DxCheckBox @bind-Checked="@_SFVaricoseVeins.RGSVUpperKneeInsufficient" CssClass="control-label mb-1 col">
+                Insufficient
+            </DxCheckBox>
+        </div>
+
+    </td>
+</tr>
+
+<th>GSV Mid Thigh</th>
+<tr>
+    <td>
+        <div class="col-md-12  col-sm-12 text-left d-flex flex-row">
+            <label class="control-label mt-2 me-2">Size(mm)</label>
+            <input class="p-1 form-control form-control-sm"
+                   @bind-value="@_SFVaricoseVeins.RGSVMidKneeSize"/>
+        </div>
+    </td>
+
+    <td>
+        <div class="col-md-12 col-sm-6 mt-2 text-left">
+            <label class="control-label d-block"> </label>
+            <DxCheckBox @bind-Checked="@_SFVaricoseVeins.RGSVMidKneeIntact" CssClass="control-label mb-1 col">
+                Intact
+            </DxCheckBox>
+        </div>
+    </td>
+
+    <td>
+        <div class="col-md-12 col-sm-6 mt-2 text-left">
+            <label class="control-label d-block"> </label>
+            <DxCheckBox @bind-Checked="@_SFVaricoseVeins.RGSVMidKneeInsufficient" CssClass="control-label mb-1 col">
+                Insufficient
+            </DxCheckBox>
+        </div>
+
+    </td>
+</tr>
+
+<th>GSV Lower Thigh</th>
+<tr>
+    <td>
+        <div class="col-md-12  col-sm-12 text-left d-flex flex-row">
+            <label class="control-label mt-2 me-2">Size(mm)</label>
+            <input class="p-1 form-control form-control-sm"
+                   @bind-value="@_SFVaricoseVeins.RGSVLowerKneeSize"/>
+        </div>
+    </td>
+
+    <td>
+        <div class="col-md-12 col-sm-6 mt-2 text-left">
+            <label class="control-label d-block"> </label>
+            <DxCheckBox @bind-Checked="@_SFVaricoseVeins.RGSVLowerKneeIntact" CssClass="control-label mb-1 col">
+                Intact
+            </DxCheckBox>
+        </div>
+    </td>
+
+    <td>
+        <div class="col-md-12 col-sm-6 mt-2 text-left">
+            <label class="control-label d-block"> </label>
+            <DxCheckBox @bind-Checked="@_SFVaricoseVeins.RGSVLowerKneeInsufficient" CssClass="control-label mb-1 col">
+                Insufficient
+            </DxCheckBox>
+        </div>
+    </td>
+</tr>
+
+<th>GSV Below Knee</th>
+<tr>
+    <td>
+        <div class="col-md-12  col-sm-12 text-left d-flex flex-row">
+            <label class="control-label mt-2 me-2">Size(mm)</label>
+            <input class="p-1 form-control form-control-sm"
+                   @bind-value="@_SFVaricoseVeins.RGSVBelowKneeSize"/>
+        </div>
+    </td>
+
+    <td>
+        <div class="col-md-12 col-sm-6 mt-2 text-left">
+            <label class="control-label d-block"> </label>
+            <DxCheckBox @bind-Checked="@_SFVaricoseVeins.RGSVBelowKneeIntact" CssClass="control-label mb-1 col">
+                Intact
+            </DxCheckBox>
+        </div>
+    </td>
+
+    <td>
+        <div class="col-md-12 col-sm-6 mt-2 text-left">
+            <label class="control-label d-block"> </label>
+            <DxCheckBox @bind-Checked="@_SFVaricoseVeins.RGSVBelowKneeInsufficient" CssClass="control-label mb-1 col">
+                Insufficient
+            </DxCheckBox>
+        </div>
+
+    </td>
+</tr>
+
+
+<th>GSV Above Ankle</th>
+<tr>
+    <td>
+        <div class="col-md-12  col-sm-12 text-left d-flex flex-row">
+            <label class="control-label mt-2 me-2">Size(mm)</label>
+            <input class="p-1 form-control form-control-sm"
+                   @bind-value="@_SFVaricoseVeins.RGSVAboveKneeSize"/>
+        </div>
+    </td>
+
+    <td>
+        <div class="col-md-12 col-sm-6 mt-2 text-left">
+            <label class="control-label d-block"> </label>
+            <DxCheckBox @bind-Checked="@_SFVaricoseVeins.RGSVAboveKneeIntact" CssClass="control-label mb-1 col">
+                Intact
+            </DxCheckBox>
+        </div>
+    </td>
+
+    <td>
+        <div class="col-md-12 col-sm-6 mt-2 text-left">
+            <label class="control-label d-block"> </label>
+            <DxCheckBox @bind-Checked="@_SFVaricoseVeins.RGSVAboveKneeInsufficient" CssClass="control-label mb-1 col">
+                Insufficient
+            </DxCheckBox>
+        </div>
+
+    </td>
+</tr>
+
+<th>A-Accessory GSV</th>
+<tr>
+    <td>
+        <div class="col-md-12  col-sm-12 text-left d-flex flex-row">
+            <label class="control-label mt-2 me-2">Size(mm)</label>
+            <input class="p-1 form-control form-control-sm"
+                   @bind-value="@_SFVaricoseVeins.RAAGSVSize"/>
+        </div>
+    </td>
+
+    <td>
+        <div class="col-md-12 col-sm-6 mt-2 text-left">
+            <label class="control-label d-block"> </label>
+            <DxCheckBox @bind-Checked="@_SFVaricoseVeins.RAAGSVIntact" CssClass="control-label mb-1 col">
+                Intact
+            </DxCheckBox>
+        </div>
+    </td>
+
+    <td>
+        <div class="col-md-12 col-sm-6 mt-2 text-left">
+            <label class="control-label d-block"> </label>
+            <DxCheckBox @bind-Checked="@_SFVaricoseVeins.RAAGSVInsufficient" CssClass="control-label mb-1 col">
+                Insufficient
+            </DxCheckBox>
+        </div>
+
+    </td>
+</tr>
+
+<th>P-Accessory GSV</th>
+<tr>
+    <td>
+        <div class="col-md-12  col-sm-12 text-left d-flex flex-row">
+            <label class="control-label mt-2 me-2">Size(mm)</label>
+            <input class="p-1 form-control form-control-sm"
+                   @bind-value="@_SFVaricoseVeins.RPAGSVSize"/>
+        </div>
+    </td>
+
+    <td>
+        <div class="col-md-12 col-sm-6 mt-2 text-left">
+            <label class="control-label d-block"> </label>
+            <DxCheckBox @bind-Checked="@_SFVaricoseVeins.RPAGSVIntact" CssClass="control-label mb-1 col">
+                Intact
+            </DxCheckBox>
+        </div>
+    </td>
+
+    <td>
+        <div class="col-md-12 col-sm-6 mt-2 text-left">
+            <label class="control-label d-block"> </label>
+            <DxCheckBox @bind-Checked="@_SFVaricoseVeins.RPAGSVInsufficient" CssClass="control-label mb-1 col">
+                Insufficient
+            </DxCheckBox>
+        </div>
+
+    </td>
+</tr>
+
+<th>SPJ</th>
+<tr>
+    <td>
+        <div class="col-md-12  col-sm-12 text-left d-flex flex-row">
+            <label class="control-label mt-2 me-2">Size(mm)</label>
+            <input class="p-1 form-control form-control-sm"
+                   @bind-value="@_SFVaricoseVeins.RSPJSize"/>
+        </div>
+    </td>
+
+    <td>
+        <div class="col-md-12 col-sm-6 mt-2 text-left">
+            <label class="control-label d-block"> </label>
+            <DxCheckBox @bind-Checked="@_SFVaricoseVeins.RSPJIntact" CssClass="control-label mb-1 col">
+                Intact
+            </DxCheckBox>
+        </div>
+    </td>
+
+    <td>
+        <div class="col-md-12 col-sm-6 mt-2 text-left">
+            <label class="control-label d-block"> </label>
+            <DxCheckBox @bind-Checked="@_SFVaricoseVeins.RSPJInsufficient" CssClass="control-label mb-1 col">
+                Insufficient
+            </DxCheckBox>
+        </div>
+
+    </td>
+</tr>
+
+<th>SSV Upper Calf</th>
+<tr>
+    <td>
+        <div class="col-md-12  col-sm-12 text-left d-flex flex-row">
+            <label class="control-label mt-2 me-2">Size(mm)</label>
+            <input class="p-1 form-control form-control-sm"
+                   @bind-value="@_SFVaricoseVeins.RSSVUpperAnkleSize"/>
+        </div>
+    </td>
+
+    <td>
+        <div class="col-md-12 col-sm-6 mt-2 text-left">
+            <label class="control-label d-block"> </label>
+            <DxCheckBox @bind-Checked="@_SFVaricoseVeins.RSSVUpperAnkleIntact" CssClass="control-label mb-1 col">
+                Intact
+            </DxCheckBox>
+        </div>
+    </td>
+
+    <td>
+        <div class="col-md-12 col-sm-6 mt-2 text-left">
+            <label class="control-label d-block"> </label>
+            <DxCheckBox @bind-Checked="@_SFVaricoseVeins.RSSVUpperAnkleInsufficient" CssClass="control-label mb-1 col">
+                Insufficient
+            </DxCheckBox>
+        </div>
+    </td>
+</tr>
+
+<th>SSV Lower Calf</th>
+<tr>
+    <td>
+        <div class="col-md-12  col-sm-12 text-left d-flex flex-row">
+            <label class="control-label mt-2 me-2">Size(mm)</label>
+            <input class="p-1 form-control form-control-sm"
+                   @bind-value="@_SFVaricoseVeins.RSSVLowerKneeSize"/>
+        </div>
+    </td>
+
+    <td>
+        <div class="col-md-12 col-sm-6 mt-2 text-left">
+            <label class="control-label d-block"> </label>
+            <DxCheckBox @bind-Checked="@_SFVaricoseVeins.RSSVLowerKneeIntact" CssClass="control-label mb-1 col">
+                Intact
+            </DxCheckBox>
+        </div>
+    </td>
+
+    <td>
+        <div class="col-md-12 col-sm-6 mt-2 text-left">
+            <label class="control-label d-block"> </label>
+            <DxCheckBox @bind-Checked="@_SFVaricoseVeins.RSSVLowerKneeInsufficient" CssClass="control-label mb-1 col">
+                Insufficient
+            </DxCheckBox>
+        </div>
+    </td>
+</tr>
+
+
+<th>Perforators</th>
+<tr>
+    <td>
+        <div class="col-md-12  col-sm-12 text-left d-flex flex-row">
+            <label class="control-label mt-2 me-2">Size(mm)</label>
+            <input class="p-1 form-control form-control-sm"
+                   @bind-value="@_SFVaricoseVeins.RPerforatorsSize"/>
+        </div>
+    </td>
+
+    <td>
+        <div class="col-md-12 col-sm-6 mt-2 text-left">
+            <label class="control-label d-block"> </label>
+            <DxCheckBox @bind-Checked="@_SFVaricoseVeins.RPerforatorsIntact" CssClass="control-label mb-1 col">
+                Intact
+            </DxCheckBox>
+        </div>
+    </td>
+
+    <td>
+        <div class="col-md-12 col-sm-6 mt-2 text-left">
+            <label class="control-label d-block"> </label>
+            <DxCheckBox @bind-Checked="@_SFVaricoseVeins.RPerforatorsInsufficient" CssClass="control-label mb-1 col">
+                Insufficient
+            </DxCheckBox>
+        </div>
+    </td>
+</tr>
+
+<tr>
+    <td>
+        <div class="col-md-12  col-sm-12 text-left d-flex flex-row">
+            <label class="control-label mt-2 me-2">Number</label>
+            <input class="p-1 form-control form-control-sm"
+                   @bind-value="@_SFVaricoseVeins.RNumber"/>
+        </div>
+    </td>
+    <td>
+
+    </td>
+    <td>
+        <div class="col-md-12  col-sm-12 text-left d-flex flex-row">
+            <label class="control-label mt-2 me-2">Location</label>
+            <input class="p-1 form-control form-control-sm"
+                   @bind-value="@_SFVaricoseVeins.RLocation"/>
+        </div>
+    </td>
+</tr>
+
+<th>Tributary Veins</th>
+<tr>
+    <td>
+        <div class="col-md-12  col-sm-12 text-left d-flex flex-row">
+            <label class="control-label mt-2 me-2">Size(mm)</label>
+            <input class="p-1 form-control form-control-sm"
+                   @bind-value="@_SFVaricoseVeins.RTributaryVeinsSize"/>
+        </div>
+    </td>
+
+    <td>
+        <div class="col-md-12 col-sm-6 mt-2 text-left">
+            <label class="control-label d-block"> </label>
+            <DxCheckBox @bind-Checked="@_SFVaricoseVeins.RTributaryVeinsIntact" CssClass="control-label mb-1 col">
+                Intact
+            </DxCheckBox>
+        </div>
+    </td>
+
+    <td>
+        <div class="col-md-12 col-sm-6 mt-2 text-left">
+            <label class="control-label d-block"> </label>
+            <DxCheckBox @bind-Checked="@_SFVaricoseVeins.RTributaryVeinsInsufficient" CssClass="control-label mb-1 col">
+                Insufficient
+            </DxCheckBox>
+        </div>
+    </td>
+
+
+</tr>
+
+<tr>
+    <td>
+        <div class="col-md-12  col-sm-12 text-left d-flex flex-row">
+            <label class="control-label mt-2 me-2">Location</label>
+            <input class="p-1 form-control form-control-sm"
+                   @bind-value="@_SFVaricoseVeins.RTributaryVeinsLocation"/>
+        </div>
+    </td>
+</tr>
+
+</tbody>
+</table>
+
+</div>
+
+</div>
+
+<div class="ltr row col-lg-12 col-md-12 col-sm-12">
+
+    <div class="col-md-4 col-sm-4 text-left">
+        <label class="control-label d-block"> </label>
+        <DxCheckBox @bind-Checked="@_SFVaricoseVeins.ThrombusVisualized" CssClass="control-label mb-1 col">
+            ThrombusVisualized
+        </DxCheckBox>
+    </div>
+
+    <div class="col-md-4 col-sm-4 text-left">
+        <label class="control-label d-block"> </label>
+        <DxCheckBox @bind-Checked="@_SFVaricoseVeins.DeepVeinObstruction" CssClass="control-label mb-1 col">
+            DeepVeinObstruction
+        </DxCheckBox>
+    </div>
+
+    <div class="col-md-4 col-sm-4 text-left">
+        <label class="control-label d-block"> </label>
+        <DxCheckBox @bind-Checked="@_SFVaricoseVeins.DeepVeinInsufficiency" CssClass="control-label mb-1 col">
+            DeepVeinInsufficiency
+        </DxCheckBox>
+    </div>
+
+</div>
+
+
+<div class="ltr row col-lg-12 col-md-12 col-sm-12">
+    <div class="col-md-6 col-sm-12 text-left">
+        <label class="control-label">Note</label>
+        <input class="form-control form-control-sm"
+               @bind-value="@_SFVaricoseVeins.LNote"/>
+    </div>
+
+    <div class="col-md-6 col-sm-12 text-left">
+        <label class="control-label">Note</label>
+        <input class="form-control form-control-sm"
+               @bind-value="@_SFVaricoseVeins.RNote"/>
+    </div>
+</div>
+
+<div class="row col-md-12 col-sm-12">
+    <div class="col-md-12 col-sm-12 text-left">
+        <label class="control-label">Plan</label>
+        <textarea class="form-control"
+                              style="height: 200px"
+                              @bind="@_SFVaricoseVeins.VaricoseVeinsPlan">
+
+                    </textarea>
+    </div>
+</div>
+
+<div dir="rtl" class="border-top mt-2">
+    <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain" CssClass="mt-2">
+        <Items>
+            <DxToolbarItem BeginGroup="true" Name="Center" IconCssClass="tb-icon tb-icon-close" Tooltip="ذخیره" Click="@DoCancel"/>
+            <DxToolbarItem IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره" Click="@AsyncSave" Enabled="_EnableSave"/>
+            <DxToolbarItem IconCssClass="tb-icon tb-icon-printer" Tooltip="پرینت" Click="@AsyncPrint"/>
+
+            <DxToolbarItem BeginGroup="true" IconCssClass="tb-icon tb-icon-userprofile" Alignment="ToolbarItemAlignment.Right" Text="@_AppDataState.Oper.OperPersName">
+                <div class="d-flex ltr">
+                    <h6 class="title">Doppler Ultrasound Vein Mapping of Lower Limbs</h6>
+                    @if (_SFVaricoseVeins.SFVaricoseVeinsID > 0)
+                    {
+                        <h6 class="ps-4 pe-2">ID:@_SFVaricoseVeins.SFVaricoseVeinsID - @_SFVaricoseVeinsDate</h6>
+                        <p class="tb-icon tb-icon-check-circle" style="color: green" title="ذخیره گردید"></p>
+                    }
+                </div>
+            </DxToolbarItem>
+        </Items>
+    </DxToolbar>
+</div>
+</div>
+</div>
+</div>
+
+
+@if (_PopupReportDialogVisible)
+{
+    <UI.Components.Shared.UC.MassagePopup.MassagePopupReport PopupVisible="@_PopupReportDialogVisible"
+                                                             PopupHeaderText="@_PopupReportHeaderText"
+                                                             PopupClosed="@PopupReportClosed"
+                                                             RepID="@_RepID"
+                                                             Var1="@_var1"
+                                                             Connstr="@_Connstr"
+                                                             Dir="ltr">
+    </UI.Components.Shared.UC.MassagePopup.MassagePopupReport>
+    _PopupReportDialogVisible = false;
+}
+
+<DxLoadingPanel @bind-Visible="PanelVisible"
+                IsContentBlocked="true"
+                ApplyBackgroundShading="true"
+                IndicatorAreaVisible="true"
+                Text="@LoadingPanelText"
+                PositionTarget="body"
+                TextAlignment="LoadingPanelTextAlignment.Left"/>
+
+<Toast @ref="MyToast"/>

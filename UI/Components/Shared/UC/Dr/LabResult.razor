@@ -1,0 +1,94 @@
+﻿<div class="col-lg-12 col-md-12">
+
+    <div class="border-bottom mt-2">
+        <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain">
+            <Items>
+                <DxToolbarItem Alignment="ToolbarItemAlignment.Left" BeginGroup="true" IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره" Click="@AsyncSave"/>
+                <DxToolbarItem IconCssClass="tb-icon tb-icon-printer" Tooltip="پرینت"/>
+
+                <DxToolbarItem BeginGroup="true" Alignment="ToolbarItemAlignment.Right">
+                    <div class="d-flex align-items-center">
+                        <p class="ms-2 tb-icon tb-icon-edit text-primary" role="button" title="اضافه کردن آزمایش" @onclick="() => ShowAdrPopup = true"></p>
+                        <h6 class="title mt-2">Lab Result History</h6>
+                    </div>
+                </DxToolbarItem>
+            </Items>
+        </DxToolbar>
+    </div>
+
+    <div class="row ltr">
+        <!-- تاریخ نسخه -->
+        <div class="col-lg-2 col-md-3 col-sm-12">
+            <label class="@CaptionDrPrescriptionDate2Css control-label">Date</label>
+            <UI.Components.Shared.UC.UcDate @bind-SDateTime="@presItem.Date2"/>
+        </div>
+    </div>
+
+    @* <div class="row ltr" style="font-family: IRANSansXEnNum !important;">
+        @if (_labItemList.Count > 0)
+        {
+            @foreach (var item in _labItemList)
+            {
+                <div class="col-lg-2 col-md-3 col-sm-12 mt-2">
+                    <label class="control-label">@item.Name</label>
+                    <DxMaskedInput @bind-Value="@item.ValStr1"
+                                   Mask="@MaskValid.MaskNum"
+                                   MaskMode="@MaskMode.RegEx">
+                        <DxRegExMaskProperties PlaceholdersVisible="false" />
+                    </DxMaskedInput>
+                </div>
+            }
+        }
+    </div> *@
+
+    <div class="ltr pt-2" style="font-family: IRANSansXEnNum !important;">
+        <DxGrid Data="_labItemList"
+                KeyFieldName="ID"
+                EditModelSaving="OnEditModelSaving"
+                EditMode="GridEditMode.EditCell"
+                ShowFilterRow="true"
+                CssClass="p-0 DxGridHeight"
+                SizeMode="SizeMode.Medium"
+                VirtualScrollingEnabled="true"
+                AllowSort="true">
+            <Columns>
+                <DxGridDataColumn Caption="Name" FieldName="Name" Width="20%" DataRowEditorVisible="false">
+                    <FilterRowCellTemplate>
+                        <DxTextBox Text="@((string)context.FilterRowValue)" BindValueMode="BindValueMode.OnInput"
+                                   TextChanged="(string v) => context.FilterRowValue = v"/>
+                    </FilterRowCellTemplate>
+                </DxGridDataColumn>
+                <DxGridDataColumn Caption="Result" FieldName="ValStr1" Width="80%"/>
+            </Columns>
+        </DxGrid>
+    </div>
+
+    @*     <div class="border-top mt-2">
+        <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain">
+            <Items>
+                <DxToolbarItem Alignment="ToolbarItemAlignment.Left" BeginGroup="true" IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره" Click="@AsyncSave" />
+                <DxToolbarItem IconCssClass="tb-icon tb-icon-printer" Tooltip="پرینت" />
+            </Items>
+        </DxToolbar>
+    </div> *@
+</div>
+
+<DxPopup @bind-Visible="@ShowAdrPopup"
+         ShowFooter="true"
+         HeaderText="لیست تعاریف"
+         Closed="@PopupAdrClosed"
+         HorizontalAlignment="HorizontalAlignment.Center"
+         VerticalAlignment="VerticalAlignment.Center"
+         AllowDrag="true"
+         CssClass="rtl"
+         Width="auto"
+         Height="auto">
+
+    <BodyTemplate>
+        <UI.Components.Shared.UC.Def.ADR ADID="4000" Val1="2">
+        </UI.Components.Shared.UC.Def.ADR>
+    </BodyTemplate>
+
+</DxPopup>
+
+<Toast @ref="MyToast"/>

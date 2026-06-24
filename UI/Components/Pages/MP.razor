@@ -1,0 +1,899 @@
+﻿@page "/MP"
+@page "/MainPage"
+
+@layout MainLayout
+
+@inherits MPCode
+
+<PageTitle>سامان سلامت - @PageTitle</PageTitle>
+
+<div class="container-fluid h-99">
+<div class="row h-99">
+<div class="card card-body col">
+
+<h5 class="pb-2">مدیریت هوشمند سلامت</h5>
+
+<DxTabs @bind-ActiveTabIndex="@ActiveTabIndex">
+    <DxTab Text="مدیریت کلینیک"></DxTab>
+    <DxTab Text="پذیرش و مدارک پزشکی"></DxTab>
+    <DxTab Text="پاراکلینیک"></DxTab>
+    <DxTab Text="امورمالی"></DxTab>
+    <DxTab Text="بستری"></DxTab>
+    <DxTab Text="HERP"></DxTab>
+                <DxTab Text="مدیریت ERP"></DxTab>
+    <DxTab Text="سامانه جامع مالی"></DxTab>
+    <DxTab Text="داشبورد هوشمند و ابزارها"></DxTab>
+</DxTabs>
+
+<div class="card tab-content-card">
+<div class="card-body">
+@switch (@ActiveTabIndex)
+{
+    @* ============================================
+       TAB 0: مدیریت کلینیک
+       ============================================ *@
+    case 0:
+        <div class="row">
+            <div class="col-md-2 col-sm-12">
+                <img class="ms-3 rounded tab-banner" src="images/banner/tab-clinic.jpg" alt="sample image">
+            </div>
+            <div class="col-md-8 col-sm-12">
+                <ul class="menu-styled-list mt-3">
+                    <li class="menu-styled-item">
+                        <label class="menu-styled-label" role="button" @onclick="@DoEncCur">
+                            <i class="bi bi-arrow-left-circle"></i>
+                            <span>پذیرش</span>
+                        </label>
+                    </li>
+                    <li class="menu-styled-item">
+                        <label class="menu-styled-label" role="button" @onclick="@DoSch">
+                            <i class="bi bi-arrow-left-circle"></i>
+                            <span>وقت دهی</span>
+                        </label>
+                    </li>
+                    <li class="menu-styled-item">
+                        <label class="menu-styled-label" role="button" @onclick="@DoDrDesk">
+                            <i class="bi bi-arrow-left-circle"></i>
+                            <span>دسکتاپ پزشک</span>
+                        </label>
+                    </li>
+                    <li class="menu-styled-item">
+                        <label class="menu-styled-label" role="button" @onclick="@DoDrDash">
+                            <i class="bi bi-arrow-left-circle"></i>
+                            <span>داشبورد پزشک</span>
+                        </label>
+                    </li>
+                    <li class="menu-styled-item">
+                        <label class="menu-styled-label" role="button">
+                            <i class="bi bi-arrow-left-circle"></i>
+                            <span>بایگانی الکترونیک</span>
+                        </label>
+                    </li>
+                </ul>
+            </div>
+        </div>
+        break;
+
+    @* ============================================
+       TAB 1: پذیرش و مدارک پزشکی
+       ============================================ *@
+    case 1:
+        <div class="row">
+            <div class="col-md-2 col-sm-12">
+                <img class="ms-3 rounded tab-banner" src="images/banner/tab-enc.jpg" alt="sample image">
+            </div>
+            <div class="col-md-8 col-sm-12">
+                <ul class="menu-styled-list mt-3">
+                    <li class="menu-styled-item">
+                        <label class="menu-styled-label" role="button" @onclick="@DoClinicEnc">
+                            <i class="bi bi-arrow-left-circle"></i>
+                            <span>پذیرش</span>
+                        </label>
+                    </li>
+                    <li class="menu-styled-item">
+                        <label class="menu-styled-label" role="button">
+                            <i class="bi bi-arrow-left-circle"></i>
+                            <span>بایگانی الکترونیک</span>
+                        </label>
+                    </li>
+                </ul>
+            </div>
+        </div>
+        break;
+
+    @* ============================================
+       TAB 2: پاراکلینیک
+       ============================================ *@
+    case 2:
+        <div class="row">
+            <div class="col-md-2 col-sm-12">
+                <img class="ms-3 rounded tab-banner" src="images/banner/tab-paraclinic.jpg" alt="sample image">
+            </div>
+            <div class="col-md-8 col-sm-12">
+                <ul class="menu-styled-list mt-3">
+                    <li class="menu-styled-item">
+                        <label class="menu-styled-label" role="button">
+                            <i class="bi bi-arrow-left-circle"></i>
+                            <span>پذیرش</span>
+                        </label>
+                    </li>
+                    <li class="menu-styled-item">
+                        <label class="menu-styled-label" role="button">
+                            <i class="bi bi-arrow-left-circle"></i>
+                            <span>اتاق عمل</span>
+                        </label>
+                    </li>
+                    <li class="menu-styled-item">
+                        <label class="menu-styled-label" role="button">
+                            <i class="bi bi-arrow-left-circle"></i>
+                            <span>آزمایشگاه</span>
+                        </label>
+                    </li>
+                    <li class="menu-styled-item">
+                        <label class="menu-styled-label" role="button">
+                            <i class="bi bi-arrow-left-circle"></i>
+                            <span>پاتولوژی</span>
+                        </label>
+                    </li>
+                    <li class="menu-styled-item">
+                        <label class="menu-styled-label" role="button">
+                            <i class="bi bi-arrow-left-circle"></i>
+                            <span>PET Scan</span>
+                        </label>
+                    </li>
+                    <li class="menu-styled-item">
+                        <label class="menu-styled-label" role="button">
+                            <i class="bi bi-arrow-left-circle"></i>
+                            <span>MRI</span>
+                        </label>
+                    </li>
+                    <li class="menu-styled-item">
+                        <label class="menu-styled-label" role="button">
+                            <i class="bi bi-arrow-left-circle"></i>
+                            <span>CT Scan</span>
+                        </label>
+                    </li>
+                    <li class="menu-styled-item">
+                        <label class="menu-styled-label" role="button">
+                            <i class="bi bi-arrow-left-circle"></i>
+                            <span>تالیوم اسکن</span>
+                        </label>
+                    </li>
+                    <li class="menu-styled-item">
+                        <label class="menu-styled-label" role="button">
+                            <i class="bi bi-arrow-left-circle"></i>
+                            <span>سونوگرافی</span>
+                        </label>
+                    </li>
+                    <li class="menu-styled-item">
+                        <label class="menu-styled-label" role="button">
+                            <i class="bi bi-arrow-left-circle"></i>
+                            <span>رادیولوژی</span>
+                        </label>
+                    </li>
+                    <li class="menu-styled-item">
+                        <label class="menu-styled-label" role="button">
+                            <i class="bi bi-arrow-left-circle"></i>
+                            <span>گاما اسکن</span>
+                        </label>
+                    </li>
+                    <li class="menu-styled-item">
+                        <label class="menu-styled-label" role="button">
+                            <i class="bi bi-arrow-left-circle"></i>
+                            <span>تراکم استخوان</span>
+                        </label>
+                    </li>
+                    <li class="menu-styled-item">
+                        <label class="menu-styled-label" role="button">
+                            <i class="bi bi-arrow-left-circle"></i>
+                            <span>فیزیوتراپی</span>
+                        </label>
+                    </li>
+                    <li class="menu-styled-item">
+                        <label class="menu-styled-label" role="button">
+                            <i class="bi bi-arrow-left-circle"></i>
+                            <span>دندانپزشکی</span>
+                        </label>
+                    </li>
+                    <li class="menu-styled-item">
+                        <label class="menu-styled-label" role="button">
+                            <i class="bi bi-arrow-left-circle"></i>
+                            <span>دیالیز</span>
+                        </label>
+                    </li>
+                    <li class="menu-styled-item">
+                        <label class="menu-styled-label" role="button">
+                            <i class="bi bi-arrow-left-circle"></i>
+                            <span>مدیریت داروئی</span>
+                        </label>
+                    </li>
+                </ul>
+            </div>
+        </div>
+        break;
+
+    @* ============================================
+       TAB 3: امور مالی
+       ============================================ *@
+    case 3:
+        <div class="row">
+            <div class="col-md-2 col-sm-12">
+                <img class="ms-3 rounded tab-banner" src="images/banner/tab-financial.jpg" alt="sample image">
+            </div>
+            <div class="col-md-8 col-sm-12">
+                <ul class="menu-styled-list mt-3">
+                    <li class="menu-styled-item">
+                        <label class="menu-styled-label" role="button" @onclick="@DoCashHome">
+                            <i class="bi bi-arrow-left-circle"></i>
+                            <span>صندوق</span>
+                        </label>
+                    </li>
+                    <li class="menu-styled-item">
+                        <label class="menu-styled-label" role="button">
+                            <i class="bi bi-arrow-left-circle"></i>
+                            <span>ترخیص</span>
+                        </label>
+                    </li>
+                    <li class="menu-styled-item">
+                        <label class="menu-styled-label" role="button">
+                            <i class="bi bi-arrow-left-circle"></i>
+                            <span>تخفیفات و مددکاری</span>
+                        </label>
+                    </li>
+                    <li class="menu-styled-item">
+                        <label class="menu-styled-label" role="button">
+                            <i class="bi bi-arrow-left-circle"></i>
+                            <span>درآمد و بیمه گری</span>
+                        </label>
+                    </li>
+                    <li class="menu-styled-item">
+                        <label class="menu-styled-label" role="button" @onclick="@DoStorage">
+                            <i class="bi bi-arrow-left-circle"></i>
+                            <span>انبار</span>
+                        </label>
+                    </li>
+                    <li class="menu-styled-item">
+                        <label class="menu-styled-label" role="button">
+                            <i class="bi bi-arrow-left-circle"></i>
+                            <span>دیسکت بیمه</span>
+                        </label>
+                    </li>
+                </ul>
+            </div>
+        </div>
+        break;
+
+    @* ============================================
+       TAB 4: بستری
+       ============================================ *@
+    case 4:
+        <div class="row">
+            <div class="col-md-2 col-sm-12">
+                <img class="ms-3 rounded tab-banner" src="images/banner/tab-ward.jpg" alt="sample image">
+            </div>
+            <div class="col-md-8 col-sm-12">
+                <ul class="menu-styled-list mt-3">
+                    <li class="menu-styled-item">
+                        <label class="menu-styled-label" role="button">
+                            <i class="bi bi-arrow-left-circle"></i>
+                            <span>اورژانس</span>
+                        </label>
+                    </li>
+                    <li class="menu-styled-item">
+                        <label class="menu-styled-label" role="button">
+                            <i class="bi bi-arrow-left-circle"></i>
+                            <span>بخش مراقبت روزانه</span>
+                        </label>
+                    </li>
+                    <li class="menu-styled-item">
+                        <label class="menu-styled-label" role="button">
+                            <i class="bi bi-arrow-left-circle"></i>
+                            <span>بخش بستری</span>
+                        </label>
+                    </li>
+                    <li class="menu-styled-item">
+                        <label class="menu-styled-label" role="button">
+                            <i class="bi bi-arrow-left-circle"></i>
+                            <span>تغذیه</span>
+                        </label>
+                    </li>
+                    <li class="menu-styled-item">
+                        <label class="menu-styled-label" role="button">
+                            <i class="bi bi-arrow-left-circle"></i>
+                            <span>مدارک پزشکی</span>
+                        </label>
+                    </li>
+                    <li class="menu-styled-item">
+                        <label class="menu-styled-label" role="button">
+                            <i class="bi bi-arrow-left-circle"></i>
+                            <span>دفتر پرستاری</span>
+                        </label>
+                    </li>
+                    <li class="menu-styled-item">
+                        <label class="menu-styled-label" role="button">
+                            <i class="bi bi-arrow-left-circle"></i>
+                            <span>سوپروایزری تخت</span>
+                        </label>
+                    </li>
+                </ul>
+            </div>
+        </div>
+        break;
+
+    @* ============================================
+       TAB 5: HERP
+       ============================================ *@
+    case 5:
+        <div class="row">
+            <div class="col-md-2 col-sm-12">
+                <img class="ms-3 rounded tab-banner" src="images/banner/tab-herp.jpg" alt="sample image">
+            </div>
+            <div class="col-md-8 col-sm-12">
+                <ul class="menu-styled-list mt-3">
+                    <li class="menu-styled-item">
+                        <label class="menu-styled-label" role="button">
+                            <i class="bi bi-arrow-left-circle"></i>
+                            <span>سیستم پرسنلی</span>
+                        </label>
+                    </li>
+                    <li class="menu-styled-item">
+                        <label class="menu-styled-label" role="button">
+                            <i class="bi bi-arrow-left-circle"></i>
+                            <span>سیستم تایمکس</span>
+                        </label>
+                    </li>
+                    <li class="menu-styled-item">
+                        <label class="menu-styled-label" role="button">
+                            <i class="bi bi-arrow-left-circle"></i>
+                            <span>سیستم حقوق و دستمزد</span>
+                        </label>
+                    </li>
+                    <li class="menu-styled-item">
+                        <label class="menu-styled-label" role="button">
+                            <i class="bi bi-arrow-left-circle"></i>
+                            <span>سیستم کارانه</span>
+                        </label>
+                    </li>
+                    <li class="menu-styled-item">
+                        <label class="menu-styled-label" role="button">
+                            <i class="bi bi-arrow-left-circle"></i>
+                            <span>صندوق وام</span>
+                        </label>
+                    </li>
+                </ul>
+            </div>
+        </div>
+        break;
+
+    @* ============================================
+       TAB 6: مدیریت ERP
+       ============================================ *@
+    case 6:
+        <div class="row">
+            <div class="col-md-2 col-sm-12">
+                <img class="ms-3 rounded tab-banner" src="images/banner/tab-herpadmin.jpg" alt="sample image">
+            </div>
+            <div class="col-md-8 col-sm-12">
+                <ul class="menu-styled-list mt-3">
+                    <li class="menu-styled-item">
+                        <label class="menu-styled-label" role="button">
+                            <i class="bi bi-arrow-left-circle"></i>
+                            <span>مدیریت HIS</span>
+                        </label>
+                    </li>
+                    <li class="menu-styled-item">
+                        <label class="menu-styled-label" role="button">
+                            <i class="bi bi-arrow-left-circle"></i>
+                            <span>مدیریت ERP</span>
+                        </label>
+                    </li>
+                    <li class="menu-styled-item">
+                        <label class="menu-styled-label" role="button" @onclick="@DoDefMain">
+                            <i class="bi bi-arrow-left-circle"></i>
+                            <span>مدیریت تعاریف</span>
+                        </label>
+                    </li>
+                    <li class="menu-styled-item">
+                        <label class="menu-styled-label" role="button" @onclick="@DoSACHome">
+                            <i class="bi bi-arrow-left-circle"></i>
+                            <span>مدیریت دسترسی</span>
+                        </label>
+                    </li>
+                </ul>
+            </div>
+        </div>
+        break;
+
+    @* ============================================
+       TAB 7: سامانه جامع مالی
+       ============================================ *@
+    case 7:
+        <div class="row">
+            <div class="col-md-2 col-sm-12">
+                <img class="ms-3 rounded tab-banner" src="images/banner/tab-financesystem.jpg" alt="sample image">
+            </div>
+            <div class="col-md-8 col-sm-12">
+                <ul class="menu-styled-list mt-3">
+                    <li class="menu-styled-item">
+                        <label class="menu-styled-label" role="button">
+                            <i class="bi bi-arrow-left-circle"></i>
+                            <span>مدیریت ضمانت نامه</span>
+                        </label>
+                    </li>
+                </ul>
+            </div>
+        </div>
+        break;
+
+    @* ============================================
+       TAB 8: داشبورد و ابزارها
+       ============================================ *@
+    case 8:
+        <div class="row">
+            <div class="col-md-2 col-sm-12">
+                <img class="ms-3 rounded tab-banner" src="images/banner/tab-financesystem.jpg" alt="sample image">
+            </div>
+            <div class="col-md-8 col-sm-12">
+                <ul class="menu-styled-list mt-3">
+                    <li class="menu-styled-item">
+                        <label class="menu-styled-label" role="button" @onclick="@DoDrDash">
+                            <i class="bi bi-arrow-left-circle"></i>
+                            <span>داشبورد پزشک</span>
+                        </label>
+                    </li>
+                    <li class="menu-styled-item">
+                        <label class="menu-styled-label" role="button" @onclick="@DoDash">
+                            <i class="bi bi-arrow-left-circle"></i>
+                            <span>داشبورد مدیریت مراکز</span>
+                        </label>
+                    </li>
+                    <li class="menu-styled-item">
+                        <label class="menu-styled-label" role="button" @onclick="@DoReport">
+                            <i class="bi bi-arrow-left-circle"></i>
+                            <span>گزارشات تحلیلی</span>
+                        </label>
+                    </li>
+                    <li class="menu-styled-item">
+                        <label class="menu-styled-label" role="button" @onclick="@DoCalendar">
+                            <i class="bi bi-arrow-left-circle"></i>
+                            <span>سررسید</span>
+                        </label>
+                    </li>
+                </ul>
+            </div>
+        </div>
+        break;
+}
+</div>
+</div>
+</div>
+</div>
+</div>
+
+<style>
+    /* ============================================
+           BASE STYLES (Desktop)
+           ============================================ */
+
+    /* Container Tab */
+    .tab-content-card {
+        height: 100% !important;
+        min-height: 450px;
+        background: linear-gradient(180deg, rgba(255,255,255,0.96), rgba(248,250,253,0.96));
+        border: 1px solid rgba(48, 102, 160, 0.12);
+        box-shadow: 0 12px 30px rgba(15, 54, 90, 0.08);
+        backdrop-filter: blur(10px);
+        animation: fadeInUp 0.4s ease;
+    }
+
+        .tab-content-card > .card-body {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+            .tab-content-card > .card-body > .row {
+                flex: 1;
+                height: 100%;
+                margin: 0;
+                display: flex;
+            }
+
+                .tab-content-card > .card-body > .row > [class*="col-"] {
+                    display: flex;
+                    flex-direction: column;
+                    padding: 8px;
+                }
+
+    /* Banner Image - اندازه اصلی */
+    .tab-banner {
+        height: 300px !important;
+        width: 100%;
+        object-fit: cover;
+        border-radius: 16px;
+        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        cursor: pointer;
+        border: 2px solid rgba(48, 102, 160, 0.08);
+    }
+
+        .tab-banner:hover {
+            transform: scale(1.03);
+            box-shadow: 0 16px 40px rgba(15, 54, 90, 0.18);
+            border-color: rgba(30, 139, 195, 0.35);
+        }
+
+    /* لیست - 2 ستون در دسکتاپ */
+    .menu-styled-list {
+        list-style: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        column-count: 2;
+        column-gap: 12px;
+        column-fill: balance;
+    }
+
+    .menu-styled-item {
+        list-style: none !important;
+        margin: 0 0 8px 0 !important;
+        padding: 0 !important;
+        break-inside: avoid;
+        -webkit-column-break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    /* دکمه منو با hover effect */
+    .menu-styled-label {
+        display: flex !important;
+        align-items: center !important;
+        gap: 10px !important;
+        padding: 12px 16px !important;
+        margin: 0 !important;
+        border: 1px solid rgba(48, 102, 160, 0.12) !important;
+        background: linear-gradient(180deg, rgba(255,255,255,0.96), rgba(246,250,253,0.96)) !important;
+        border-radius: 12px !important;
+        color: #1e8bc3 !important;
+        font-weight: 600 !important;
+        font-size: 0.92rem !important;
+        cursor: pointer !important;
+        transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
+        box-shadow: 0 4px 12px rgba(15, 54, 90, 0.05) !important;
+        position: relative !important;
+        overflow: hidden !important;
+        direction: rtl !important;
+        text-align: right !important;
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+        .menu-styled-label::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 4px;
+            height: 100%;
+            background: linear-gradient(180deg, #1e8bc3, #166a95);
+            transform: scaleY(0);
+            transition: transform 0.25s ease;
+            transform-origin: center;
+        }
+
+        .menu-styled-label:hover {
+            transform: translateX(-6px);
+            background: linear-gradient(180deg, rgba(232, 244, 253, 0.96), rgba(220, 238, 252, 0.96)) !important;
+            border-color: rgba(30, 139, 195, 0.35) !important;
+            box-shadow: 0 8px 20px rgba(30, 139, 195, 0.15) !important;
+            color: #166a95 !important;
+        }
+
+            .menu-styled-label:hover::before {
+                transform: scaleY(1);
+            }
+
+        .menu-styled-label i {
+            font-size: 1.05rem !important;
+            color: #1e8bc3 !important;
+            transition: all 0.25s ease !important;
+            flex-shrink: 0;
+        }
+
+        .menu-styled-label:hover i {
+            color: #166a95 !important;
+            transform: translateX(-3px) scale(1.1);
+        }
+
+        .menu-styled-label:active {
+            transform: translateX(-3px) scale(0.98);
+            box-shadow: 0 4px 8px rgba(30, 139, 195, 0.2) !important;
+        }
+
+    /* انیمیشن */
+    @@keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* عنوان بالای صفحه */
+    h5.pb-2 {
+        color: #18324b;
+        font-weight: 700;
+        padding-bottom: 12px !important;
+        border-bottom: 2px solid rgba(30, 139, 195, 0.15);
+        margin-bottom: 16px !important;
+    }
+
+    /* ============================================
+           TABLET (≤ 992px)
+           ============================================ */
+    @@media (max-width: 992px) {
+        .tab-content-card {
+            min-height: 400px !important;
+        }
+
+        .tab-banner {
+            height: 260px !important;
+        }
+    }
+
+    /* ============================================
+           MOBILE (≤ 768px)
+           ⭐⭐⭐ اصلاح کلیدی: flex: 0 0 auto
+           ============================================ */
+    @@media (max-width: 768px) {
+        /* Safe area برای iPhone notch */
+        .container-fluid {
+            padding-left: max(8px, env(safe-area-inset-left)) !important;
+            padding-right: max(8px, env(safe-area-inset-right)) !important;
+        }
+
+        h5.pb-2 {
+            font-size: 0.95rem !important;
+            padding-bottom: 8px !important;
+            margin-bottom: 10px !important;
+        }
+        /* Tabs - اسکرول افقی */
+        .dxbl-tabs,
+        .dx-tabs,
+        .dxbl-tabs-wrapper,
+        .dxbl-tabs-list {
+            overflow-x: auto !important;
+            overflow-y: hidden !important;
+            flex-wrap: nowrap !important;
+            -webkit-overflow-scrolling: touch;
+            display: flex !important;
+        }
+
+        .dxbl-tab,
+        .dx-tab {
+            white-space: nowrap !important;
+            flex-shrink: 0 !important;
+            font-size: 0.78rem !important;
+            padding: 6px 10px !important;
+            min-width: max-content !important;
+        }
+        /* کارت */
+        .tab-content-card {
+            padding: 10px !important;
+            min-height: auto !important;
+            height: auto !important;
+            border-radius: 12px !important;
+        }
+
+            .tab-content-card > .card-body {
+                padding: 4px !important;
+                height: auto !important;
+            }
+                /* ⭐⭐⭐ ستون‌ها عمودی - اندازه محتوا */
+                .tab-content-card > .card-body > .row {
+                    display: flex !important;
+                    flex-direction: column !important;
+                    flex-wrap: nowrap !important;
+                    height: auto !important;
+                    margin: 0 !important;
+                }
+
+                    .tab-content-card > .card-body > .row > div,
+                    .tab-content-card > .card-body > .row > [class*="col-"] {
+                        width: 100% !important;
+                        max-width: 100% !important;
+                        flex: 0 0 auto !important; /* ⭐ کلید اصلی: auto نه 100% */
+                        padding: 4px !important;
+                        justify-content: flex-start !important;
+                        align-items: flex-start !important;
+                    }
+        /* Override Bootstrap col-* */
+        .col-md-1, .col-md-2, .col-md-3, .col-md-4, .col-md-5,
+        .col-md-6, .col-md-7, .col-md-8, .col-md-9, .col-md-10,
+        .col-md-11, .col-md-12,
+        .col-sm-1, .col-sm-2, .col-sm-3, .col-sm-4, .col-sm-6,
+        .col-sm-12 {
+            width: 100% !important;
+            max-width: 100% !important;
+            flex: 0 0 auto !important;
+        }
+        /* عکس - اندازه محتوا */
+        .tab-banner {
+            height: 180px !important;
+            width: 100% !important;
+            margin-bottom: 8px !important;
+            border-radius: 10px !important;
+            align-self: flex-start !important;
+        }
+        /* لیست - بلوک ساده (بدون column) */
+        .menu-styled-list {
+            display: block !important;
+            list-style: none !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            column-count: unset !important;
+            column-gap: 0 !important;
+            column-fill: auto !important;
+            width: 100% !important;
+            float: none !important;
+        }
+
+        .menu-styled-item {
+            display: block !important;
+            list-style: none !important;
+            margin: 0 0 3px 0 !important;
+            padding: 0 !important;
+            width: 100% !important;
+            float: none !important;
+            position: static !important;
+            break-inside: avoid !important;
+        }
+        /* آیتم - فشرده */
+        .menu-styled-label {
+            display: flex !important;
+            align-items: center !important;
+            margin: 0 !important;
+            padding: 9px 12px !important;
+            font-size: 0.82rem !important;
+            gap: 8px !important;
+            border-radius: 8px !important;
+            width: 100% !important;
+            height: auto !important;
+            min-height: 40px !important;
+            line-height: 1.4 !important;
+            float: none !important;
+            position: static !important;
+            box-sizing: border-box !important;
+        }
+
+            .menu-styled-label i {
+                font-size: 0.95rem !important;
+                flex-shrink: 0 !important;
+            }
+
+            .menu-styled-label span {
+                line-height: 1.4 !important;
+                display: inline !important;
+            }
+        /* غیرفعال hover در تاچ - فعال‌سازی در tap */
+        @@media (hover: none) {
+            .menu-styled-label:hover {
+                transform: none !important;
+                background: linear-gradient(180deg, rgba(255,255,255,0.96), rgba(246,250,253,0.96)) !important;
+                border-color: rgba(48, 102, 160, 0.12) !important;
+                box-shadow: 0 4px 12px rgba(15, 54, 90, 0.05) !important;
+                color: #1e8bc3 !important;
+            }
+
+                .menu-styled-label:hover::before {
+                    transform: scaleY(0) !important;
+                }
+
+                .menu-styled-label:hover i {
+                    color: #1e8bc3 !important;
+                    transform: none !important;
+                }
+
+            .menu-styled-label:active {
+                transform: scale(0.98) !important;
+                background: linear-gradient(180deg, rgba(232, 244, 253, 0.96), rgba(220, 238, 252, 0.96)) !important;
+                border-color: rgba(30, 139, 195, 0.35) !important;
+            }
+        }
+    }
+
+    /* ============================================
+           iPhone 12 Pro / Plus (≤ 414px)
+           ============================================ */
+    @@media (max-width: 414px) {
+        .tab-banner {
+            height: 160px !important;
+            margin-bottom: 6px !important;
+        }
+
+        .tab-content-card {
+            padding: 8px !important;
+        }
+
+        .menu-styled-label {
+            padding: 8px 11px !important;
+            font-size: 0.78rem !important;
+            gap: 6px !important;
+            min-height: 38px !important;
+        }
+
+            .menu-styled-label i {
+                font-size: 0.9rem !important;
+            }
+
+        h5.pb-2 {
+            font-size: 0.88rem !important;
+        }
+
+        .dxbl-tab,
+        .dx-tab {
+            font-size: 0.72rem !important;
+            padding: 5px 8px !important;
+        }
+    }
+
+    /* ============================================
+           iPhone SE / کوچک (≤ 375px)
+           ============================================ */
+    @@media (max-width: 375px) {
+        .tab-banner {
+            height: 140px !important;
+            margin-bottom: 5px !important;
+        }
+
+        .menu-styled-label {
+            padding: 7px 10px !important;
+            font-size: 0.74rem !important;
+            gap: 5px !important;
+            min-height: 36px !important;
+        }
+
+            .menu-styled-label i {
+                font-size: 0.85rem !important;
+            }
+
+        .dxbl-tab,
+        .dx-tab {
+            font-size: 0.68rem !important;
+            padding: 4px 6px !important;
+        }
+
+        h5.pb-2 {
+            font-size: 0.82rem !important;
+        }
+    }
+
+    /* ============================================
+           لنداسکیپ موبایل
+           ============================================ */
+    @@media (max-height: 500px) and (orientation: landscape) {
+        .tab-content-card {
+            min-height: auto !important;
+        }
+
+        .tab-banner {
+            height: 140px !important;
+        }
+        /* در لنداسکیپ → 2 ستون برگردد */
+        .menu-styled-list {
+            column-count: 2 !important;
+            display: block !important;
+        }
+
+        .menu-styled-item {
+            break-inside: avoid !important;
+        }
+
+        .dxbl-tab,
+        .dx-tab {
+            font-size: 0.72rem !important;
+            padding: 4px 8px !important;
+        }
+    }
+</style>

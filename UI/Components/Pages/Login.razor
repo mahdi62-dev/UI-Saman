@@ -1,0 +1,198 @@
+﻿@page "/"
+
+@page "/login"
+@page "/login/{ValueEnc}"
+@using BLL.Center
+@using BLL.SAC
+
+
+@layout LayoutLogin
+
+@inject NavigationManager NavigationManager
+@inject AppDataState _AppDataState
+
+<style>
+    html, body { background-color: #a6a6a6 !important; }
+
+    .img {
+        background-position: center center;
+        background-repeat: no-repeat;
+        background-size: cover;
+    }
+
+    .wrap {
+        -moz-box-shadow: 0px 10px 34px -15px rgba(0, 0, 0, 0.24);
+        -webkit-box-shadow: 0px 10px 34px -15px rgba(0, 0, 0, 0.24);
+        background: #fff;
+        border-radius: 5px;
+        box-shadow: 0px 10px 34px -15px rgba(0, 0, 0, 0.24);
+        overflow: hidden;
+        width: 100%;
+    }
+
+    .img, .login-wrap { width: 50%; }
+
+    @@media (max-width: 991.98px) {
+        .img, .login-wrap { width: 100%; }
+    }
+
+    @@media (max-width: 767.98px) {
+        .wrap .img { height: 250px; }
+    }
+
+    .login-wrap {
+        background: #fff h3;
+        background-font-weight: 300;
+        position: relative;
+    }
+</style>
+
+<div class="rtl container">
+    <div class="row justify-content-center">
+        <div class="col-md-6 text-center m-4">
+            <h1 class="heading-section"> </h1>
+        </div>
+    </div>
+    <div class="row justify-content-center pt-3">
+        <div class="col-md-12 col-lg-10">
+            <div class="wrap d-md-flex">
+                <div class="img" style="background-image: url(images/login-bg.jpg);">
+                </div>
+                <div class="login-wrap p-4 p-md-5">
+                    <div class="d-flex">
+                        <div class="w-100 pb-3">
+                            <img class="mb-3" src="images/logo_text.svg" alt="logo">
+                            <h5>نسل نوین HIS + ERP هوشمند</h5>
+                        </div>
+
+                    </div>
+                    <div class="form-group mb-3">
+                        <label class="" for="name">نام کاربری</label>
+                        <DxTextBox @bind-Text="@OperName"
+                                   BindValueMode="BindValueMode.OnInput"
+                                   SizeMode="SizeMode.Large"
+                                   CssClass="dx-demo-editor-width"
+                                   NullText="نام کاربری"
+                                   @bind-value="@OperName">
+                            <Buttons>
+                                <DxEditorButton IconCssClass="tb-icon tb-icon-userprofile"
+                                                Tooltip="User Name"/>
+                            </Buttons>
+                        </DxTextBox>
+                    </div>
+                    <div class="form-group mb-3">
+                        <label class="" for="password">رمز عبور</label>
+                        <DxTextBox @bind-Text="@OperSsap"
+                                   BindValueMode="BindValueMode.OnInput"
+                                   Password="true"
+                                   SizeMode="SizeMode.Large"
+                                   NullText="رمز عبور"
+                                   CssClass="dx-demo-editor-width">
+                            <Buttons>
+                                <DxEditorButton IconCssClass="tb-icon tb-icon-password"
+                                                Tooltip="Password"/>
+                            </Buttons>
+                        </DxTextBox>
+
+                    </div>
+                    <div class="form-group pt-2">
+                        <DxButton Text="ورود"
+                                  CssClass="form-control btn btn-primary rounded submit px-3"
+                                  SizeMode="SizeMode.Large"
+                                  Click="@DoLogin">
+                        </DxButton>
+                    </div>
+                    <div class="form-group d-md-flex">
+
+                        <div class="w-50 text-md-right">
+                            <p href="#">
+                                <small>فراموشی رمز عبور</small>
+                            </p>
+                        </div>
+
+                        <div class="w-50 text-md-left">
+                            @if (TextError.Length > 0)
+                            {
+                                <p class=" text-danger">
+                                    <small>@TextError</small>
+                                </p>
+                            }
+                        </div>
+
+                    </div>
+
+                    <div class="form-group text-md-center">
+                        <p class="text-center fw-light">
+                            <small>Version 4٬1 Enterprise</small>
+                        </p>
+                        <a class="text-center text-decoration-none" href="http://samannovin.com" target="_blank">SamanNovin.com</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+@code {
+
+
+    protected Oper _bllOper = new();
+    protected BLL.Models.Oper oper = new();
+
+
+    protected Center _bllCenter = new();
+
+    protected string OperName, OperSsap, TextError = "";
+
+    [Parameter] public string ValueEnc { get; set; }
+
+    protected override void OnInitialized()
+    {
+        _AppDataState.IsDevMode = string.Equals(Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT"), "development", StringComparison.InvariantCultureIgnoreCase);
+
+        if (_AppDataState.IsDevMode)
+            IsDevEnviron();
+    }
+
+    protected void DoLogin()
+    {
+        _AppDataState.IsDevMode = string.Equals(Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT"), "development", StringComparison.InvariantCultureIgnoreCase);
+
+        oper = _bllOper.GetOperInfoModel(OperName, OperSsap);
+
+        if (oper.OperID > 0 && oper.OperIsDisable)
+            TextError = "کاربر غیر فعال می باشد";
+
+        if (oper.OperID == 0)
+            TextError = "نام کاربری یا رمز عبور اشتباه است";
+
+        if (oper.OperID > 0 && !oper.OperIsDisable)
+        {
+            _AppDataState.Oper = oper;
+            _AppDataState.IsLoggedIn = true;
+
+            _AppDataState.dtSACUserPermission = _bllOper.GetSACUserPermission(oper.OperID);
+
+            _AppDataState.Center = _bllCenter.GetCenterInfo();
+
+
+            if (ValueEnc != null)
+            {
+                NavigationManager.NavigateTo("attach" + "/" + ValueEnc);
+                return;
+            }
+
+            NavigationManager.NavigateTo("MP");
+        }
+    }
+
+    protected void IsDevEnviron()
+    {
+        OperName = "admin";
+        OperSsap = "13601360";
+
+        DoLogin();
+    }
+
+}

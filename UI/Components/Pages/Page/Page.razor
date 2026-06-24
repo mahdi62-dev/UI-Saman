@@ -1,0 +1,475 @@
+﻿@page "/page"
+@using APP
+@using BLL.Models
+@using ADR = BLL.Models.ADR
+
+
+@layout MainLayout
+<PageTitle>سامان سلامت - @PageTitle</PageTitle>
+
+<div class="container-fluid h-99">
+<div class="row h-99">
+<div class="col-md-3 col-sm-12">
+    <UI.Components.Shared.UC.Enc.EncSidebar @ref="_encSidebar" IsPage="true" @bind-Page="_page" PageDataChanged="OnPageChanged"></UI.Components.Shared.UC.Enc.EncSidebar>
+</div>
+
+<div class="col-md-9 col-sm-12 stretch-card">
+<div class="row">
+    <div class="col-lg-12 col-md-12 col-sm-12 stretch-card">
+        <div class="card shadow">
+            <div class="card-body">
+
+                <div class="border-bottom mt-4">
+                    <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain">
+                        <TitleTemplate>
+                            <h6 class="title">ثبت خدمات</h6>
+                            @if (_page.PageID > 0)
+                            {
+                                <p class="me-2 mb-2 tb-icon tb-icon-check-circle" style="color: green" title="ذخیره گردید"></p>
+                            }
+                        </TitleTemplate>
+                        <Items>
+                            <DxToolbarItem BeginGroup="true" IconCssClass="tb-icon tb-icon-report-list ms-2" Alignment="ToolbarItemAlignment.Right" Enabled="_IsEnableRepList" Tooltip="گزارشات">
+                                <Items>
+                                    <DxToolbarItem IconCssClass="tb-icon tb-icon-printer ms-2" Text="شرح عمل" Click="@DoPrintRepSurgDesc"/>
+                                    <DxToolbarItem IconCssClass="tb-icon tb-icon-printer ms-2" Text="صورتحساب بیمه تکمیلی1" Click="@(e => DoPrintIns2Bill("100029"))"/>
+                                    <DxToolbarItem IconCssClass="tb-icon tb-icon-printer ms-2" Text="صورتحساب بیمه تکمیلی2" Click="@(e => DoPrintIns2Bill("100030"))"/>
+                                </Items>
+                            </DxToolbarItem>
+
+                            <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon tb-icon-document" Tooltip="جوابدهی" Click="@DoReport"/>
+                            <DxToolbarItem IconCssClass="tb-icon tb-icon-new" Tooltip="برگه جدید" Click="@DoPageNew"/>
+                        </Items>
+
+                    </DxToolbar>
+                </div>
+
+                <div class="row border-bottom pb-4">
+                    <div class="row col-12 mt-1">
+                        <label class="">@InvInfo</label>
+                    </div>
+
+                    @if (uiPageServiceVisible)
+                    {
+                        @*سرویس برگه*@
+                        <div class="col-lg-2  col-md-3 col-sm-12 mt-2">
+                            <label class="@CaptionRegDrCss control-label">@uiPageServiceCaption</label>
+                            <DxComboBox Data="@AdrPageService"
+                                        @bind-Value="@_page.PageService"
+                                        ListRenderMode="ListRenderMode.Entire"
+                                        FilteringMode="DataGridFilteringMode.Contains"
+                                        TextFieldName="Name"
+                                        ValueFieldName="ID"
+                                        DropDownWidthMode="DropDownWidthMode.EditorWidth"
+                                        SelectedItemChanged="@((ADR ps) => SelectPageServiceChanged(ps))"
+                                        Enabled="@_PageServiceEnabled"/>
+
+                        </div>
+                    }
+
+                    <!-- سرویس -->
+                    <div class="col-lg-7 col-md-3 col-sm-12 mt-2">
+                        <label class="@CaptionServiceCss control-label title">سرویس @_PageServiceName</label>
+
+                        <DxComboBox Data="@_ServiceList"
+                                    TextFieldName="@nameof(_selService.Name)"
+                                    AllowUserInput="true"
+                                    @oninput="@ServiceListTextChanged"
+                                    ListRenderMode="ListRenderMode.Entire"
+                                    @bind-Value="@_selService"
+                                    SelectedItemChanged="@((Service s) => SelectServiceChanged(s))"
+                                    SearchMode="ListSearchMode.AutoSearch"
+                                    SearchFilterCondition="ListSearchFilterCondition.Contains"
+                                    SearchTextParseMode="ListSearchTextParseMode.GroupWordsByAnd"
+                                    EditFormat="{0} {1}"
+                                    CssClass="cw-480"
+                                    DropDownWidthMode="DropDownWidthMode.EditorWidth"
+                                    InputId="cbMultiColumn">
+
+                            <Columns>
+                                <DxListEditorColumn FieldName="@nameof(_selService.ServiceCode)"
+                                                    Caption="کد"
+                                                    Width="70px"/>
+                                <DxListEditorColumn FieldName="@nameof(_selService.Name)"
+                                                    Caption="شرح"/>
+
+                            </Columns>
+                        </DxComboBox>
+                    </div>
+
+                    <!-- تعداد -->
+                    <div class="col-lg-1  col-md-3 col-sm-12 mt-2 ">
+                        <label class="control-label">تعداد</label>
+                        <DxMaskedInput @bind-Value="@_serviceReg.Num"
+                                       Mask="@MaskValid.MaskNum"
+                                       MaskMode="@MaskMode.RegEx">
+                            <DxRegExMaskProperties PlaceholdersVisible="false"/>
+
+                        </DxMaskedInput>
+                    </div>
+
+                    <!-- تعرفه -->
+                    <div class="col-lg-2  col-md-3 col-sm-12 mt-2">
+                        <label class="control-label">تعرفه-ریال</label>
+                        <DxMaskedInput @bind-Value="@_serviceReg.TotalPrice"
+                                       Enabled="@IsNotManualPriceInput"
+                                       Mask="n0">
+                        </DxMaskedInput>
+
+                    </div>
+
+
+                </div>
+
+                @if (!_IsDrug)
+                {
+                    <div class="row">
+
+                        @if (uiServiceRegDrVisible)
+                        {
+                            @*پزشک انجام دهنده*@
+                            <div class="col-lg-5ths  col-md-4 col-sm-12 mt-2">
+                                <label class="@CaptionRegDrCss control-label">@uiServiceRegDrCaption</label>
+                                <DxComboBox Data="@_DrList"
+                                            @bind-Value="@_dr.DrID"
+                                            ListRenderMode="ListRenderMode.Entire"
+                                            FilteringMode="DataGridFilteringMode.Contains"
+                                            TextFieldName="Name"
+                                            ValueFieldName="DrID"
+                                            DropDownWidthMode="DropDownWidthMode.EditorWidth"/>
+
+                            </div>
+                        }
+                        @if (uiServiceRegPersIDVisible)
+                        {
+                            @*تکنسین*@
+                            <div class="col-lg-5ths  col-md-4 col-sm-12 mt-2">
+                                <label class="@CaptionServiceRegPersIDCss control-label">@uiServiceRegPersIDCaption</label>
+                                <DxComboBox Data="@_TechPersList"
+                                            ListRenderMode="ListRenderMode.Entire"
+                                            FilteringMode="DataGridFilteringMode.Contains"
+                                            TextFieldName="Name"
+                                            ValueFieldName="PersID"
+                                            @bind-Value="@_personnel.PersID"/>
+
+                            </div>
+                        }
+                        @if (uiServiceRegPersID2Visible)
+                        {
+                            @*پرستار*@
+                            <div class="col-lg-5ths  col-md-4 col-sm-12 mt-2">
+                                <label class="@CaptionServiceRegPersID2Css control-label">@uiServiceRegPersID2Caption</label>
+                                <DxComboBox Data="@_DrList"
+                                            ListRenderMode="ListRenderMode.Entire"
+                                            FilteringMode="DataGridFilteringMode.Contains"
+                                            TextFieldName="Name"
+                                            ValueFieldName="ID"
+                                            @bind-Value="@_dr"/>
+
+                            </div>
+                        }
+                        @if (uiServiceRegIsOICVisible)
+                        {
+                            @*خارج از پوشش بیمه*@
+                            <div class="col-lg-5ths  col-md-4 col-sm-12 mt-2">
+                                <label class="@CaptionServiceRegIsOICCss control-label">@uiServiceRegIsOICCaption</label>
+                                <div style="border: 1px solid #ced4da; border-radius: 0.1875rem;">
+                                    <DxCheckBox @bind-Checked="@_serviceReg.IsOIC">
+                                        <small class="pe-2">خارج از پوشش بیمه</small>
+                                    </DxCheckBox>
+                                </div>
+                            </div>
+                        }
+                        @if (uiPageIsEmergVisible)
+                        {
+                            <!-- اورژانسی -->
+                            <div class="col-lg-5ths  col-md-4 col-sm-12 mt-2">
+                                <label class="@CaptionPageIsEmergCss control-label">@uiPageIsEmergCaption</label>
+                                <div style="border: 1px solid #ced4da; border-radius: 0.1875rem;">
+                                    <DxCheckBox @bind-Checked="@_IsBool">
+                                        <small class="pe-2">@uiPageIsEmergCaption</small>
+                                    </DxCheckBox>
+                                </div>
+                            </div>
+                        }
+                    </div>
+
+                    <div class="row">
+
+                        @if (uiPageDrTechAssistVisible)
+                        {
+                            <!-- مسئول فنی -->
+                            <div class="col-lg-5ths  col-md-4 col-sm-12 mt-2">
+                                <label class="@CaptionPageDrTechAssistCss control-label">@uiPageDrTechAssistCaption</label>
+                                <DxComboBox Data="@_DrList"
+                                            ListRenderMode="ListRenderMode.Entire"
+                                            FilteringMode="DataGridFilteringMode.Contains"
+                                            TextFieldName="Name"
+                                            ValueFieldName="DrID"
+                                            @bind-Value="@_page.DrTechAssist"/>
+                            </div>
+                        }
+                        @if (uiPageDateVisible)
+                        {
+                            <!-- تاریخ برگه -->
+                            <div class="col-lg-5ths  col-md-4 col-sm-12 mt-2">
+                                <label class="@CaptionPageDateCss control-label">@uiPageDateCaption</label>
+                                <UI.Components.Shared.UC.UcDateTime @bind-SDateTime="@_page.Date"/>
+                            </div>
+                        }
+                        @if (uiPageDate2Visible)
+                        {
+                            <!-- تاریخ نسخه -->
+                            <div class="col-lg-5ths  col-md-4 col-sm-12 mt-2">
+                                <label class="@CaptionPageDate2Css control-label">@uiPageDate2Caption</label>
+                                <UI.Components.Shared.UC.UcDateTime @bind-SDateTime="@_page.Date2"/>
+                            </div>
+                        }
+                        @if (uiPageDate3Visible)
+                        {
+                            <!-- تاریخ جواب -->
+                            <div class="col-lg-5ths  col-md-4 col-sm-12 mt-2">
+                                <label class="@CaptionPageDate3Css control-label">@uiPageDate3Caption</label>
+                                <UI.Components.Shared.UC.UcDateTime @bind-SDateTime="@_page.Date3"/>
+                            </div>
+                        }
+                    </div>
+                }
+                <div class="row mt-4">
+                    <div class="d-block d-md-flex justify-content-between mt-4 mt-md-0">
+                        <div class="text-center mt-4 mt-md-0">
+                            @if (_AppDataState.EncCur.EncStatus != 5)
+                            {
+                                <DxButton RenderStyle="ButtonRenderStyle.Primary"
+                                          IconPosition="ButtonIconPosition.BeforeText"
+                                          Click="@DoAdd"
+                                          IconCssClass="tb-icon tb-icon-plus m-1"
+                                          Text="ثبت"
+                                          Visible="@(!_page.IsReadOnly)"
+                                          SizeMode="SizeMode.Medium">
+                                </DxButton>
+
+                                <DxButton RenderStyle="ButtonRenderStyle.Danger"
+                                          IconPosition="ButtonIconPosition.BeforeText"
+                                          Click="@DoDel"
+                                          IconCssClass="tb-icon tb-icon-minus m-1"
+                                          Text="حذف"
+                                          Visible="@(!_page.IsReadOnly)"
+                                          SizeMode="SizeMode.Medium">
+                                </DxButton>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row pt-2">
+    <div class="col-lg-12 col-md-12 col-sm-12 stretch-card">
+
+        <div class="card shadow">
+            <div class="card-body">
+                <div class="col-12">
+                    <div class="row">
+
+                        <DxGrid @ref="@MyGrid"
+                                Data="@_ServiceRegList"
+                                PageSize="10"
+                                ShowFilterRow="true"
+                                ValidationEnabled="false"
+                                KeyFieldName="RecNO"
+                                SelectionMode="GridSelectionMode.Multiple"
+                                AllowSelectRowByClick="true"
+                                @bind-SelectedDataItems="@SelectedGridRows"
+                                CssClass="p-0"
+                                SizeMode="SizeMode.Small"
+                                ColumnCaptionAlignment="GridTextAlignment.Right">
+
+                            <Columns>
+                                <DxGridSelectionColumn/>
+                                <DxGridDataColumn Caption="ردیف" FieldName="RecNO" Width="5%" TextAlignment="GridTextAlignment.Right"/>
+                                <DxGridDataColumn Caption="کد سرویس" FieldName="ServiceCode" Width="10%" TextAlignment="GridTextAlignment.Right"/>
+                                <DxGridDataColumn Caption="سرویس" FieldName="ServiceName" Width="40%" TextAlignment="GridTextAlignment.Right"/>
+                                <DxGridDataColumn Caption="تعداد" FieldName="Num" Width="5%" TextAlignment="GridTextAlignment.Center"/>
+                                <DxGridDataColumn Caption="فی" FieldName="TotalPrice" Width="10%" TextAlignment="GridTextAlignment.Right"/>
+                                <DxGridDataColumn Caption="مبلغ کل" FieldName="TotalAmount" Width="15%" TextAlignment="GridTextAlignment.Right"/>
+                                <DxGridDataColumn Caption="پزشک انجام دهنده" FieldName="DrName" Width="15%" TextAlignment="GridTextAlignment.Right"/>
+                                <DxGridDataColumn Caption="تکنسین" FieldName="PersName" Width="15%" TextAlignment="GridTextAlignment.Right"/>
+
+                                <DxGridDataColumn Caption="جوابدهی" FieldName="Report" Width="7%" TextAlignment="GridTextAlignment.Center">
+                                    <CellDisplayTemplate>
+
+                                        @* @if (_AppDataState.DrState.DrReportID != 0)
+                                                    {
+                                                    <p class="text-center text-primary tb-icon tb-icon-report" @onclick="() => ShowDetails(context)"></p>
+                                                    } *@
+
+                                        <p class="text-center text-primary tb-icon tb-icon-report" role="button" @onclick="() => ShowDetails(context)"></p>
+
+                                    </CellDisplayTemplate>
+                                </DxGridDataColumn>
+
+                            </Columns>
+
+                            <TotalSummary>
+                                <DxGridSummaryItem SummaryType="GridSummaryItemType.Sum"
+                                                   FieldName="TotalAmount"/>
+                            </TotalSummary>
+
+                        </DxGrid>
+
+
+                    </div>
+
+                    <div class="row mt-4">
+                        <div class="border-bottom d-block d-md-flex justify-content-between mt-4 mt-md-0">
+                            <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain">
+                                <TitleTemplate>
+                                    <h6 class="title">ثبت خدمات</h6>
+                                    @if (_page.PageID > 0)
+                                    {
+                                        <p class="me-2 mb-2 tb-icon tb-icon-check-circle" style="color: green" title="ذخیره گردید"></p>
+                                    }
+                                </TitleTemplate>
+                                <Items>
+                                    <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon tb-icon-document" Tooltip="جوابدهی" Click="@DoReport"/>
+                                    <DxToolbarItem IconCssClass="tb-icon tb-icon-new" Tooltip="برگه جدید" Click="@DoPageNew"/>
+                                </Items>
+                            </DxToolbar>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<div class="row pt-2">
+    <div class="col-lg-12 col-md-12 col-sm-12 stretch-card">
+        <div class="card  shadow bg-linkedin">
+            <div class="card-body">
+                <div class="border-bottom mt-4">
+
+                    <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain">
+                        <Items>
+                            @if (!_AppDataState.PageCur.IsReadOnly || _page.RemainAmount > 0)
+                            {
+                                <DxToolbarItem Alignment="ToolbarItemAlignment.Left" BeginGroup="true" IconCssClass="tb-icon tb-icon tb-icon-get-money text-white" Tooltip="دریافت کلی" Click="@DoCash"/>
+                            }
+                            <DxToolbarItem Alignment="ToolbarItemAlignment.Left" BeginGroup="true" IconCssClass="tb-icon tb-icon-cash-detail-page text-white" Tooltip="صندوق" Click="@DoCashPage"/>
+                            <DxToolbarItem Alignment="ToolbarItemAlignment.Left" BeginGroup="true" IconCssClass="tb-icon tb-icon-discount text-white" Tooltip="تخفیف" Click="@DoDiscount"/>
+                            <DxToolbarItem Alignment="ToolbarItemAlignment.Left" BeginGroup="true" IconCssClass="tb-icon tb-icon-print text-white" Tooltip="پرینت" Click="@DoCashPrint"/>
+                        </Items>
+                    </DxToolbar>
+
+                </div>
+
+                <div class="row">
+
+                    <div class="col d-flex flex-row align-items-start">
+                        <p class="tb-icon-3 tb-icon-money text-white"></p>
+                        <div class="pe-3">
+                            <h7 class="text-white">جمع کل</h7>
+                            <h6 class="text-white card-text">@_page.TotalAmount.ToString("n0")</h6>
+                        </div>
+                    </div>
+
+                    <div class="col">
+                        <h7 class="text-white">سهم بیمه</h7>
+                        <h6 class="text-white">@_page.InsuranceAmount.ToString("n0")</h6>
+                    </div>
+
+                    <div class="col">
+                        <h7 class="text-white">سهم بیمه تکمیلی</h7>
+                        <h6 class="text-white">@_page.InsuranceAmount2.ToString("n0")</h6>
+                    </div>
+
+                    <div class="col">
+                        <h7 class="text-white">سهم بیمار</h7>
+                        <h6 class="text-white">@_page.PatientAmount.ToString("n0")</h6>
+                    </div>
+
+                    <div class="col" style="color: red">
+                        <h7 class="text-white">تخفیف</h7>
+                        <h6 class="text-white">@_page.DiscountAmount.ToString("n0")</h6>
+                    </div>
+
+                    <div class="col">
+                        <h7 class="text-white">قابل پرداخت</h7>
+                        <h6 class="text-white">@_page.ResultAmount.ToString("n0")</h6>
+                    </div>
+
+                    <div class="col">
+                        <h7 class="text-white">پرداخت شده</h7>
+                        <h6 class="text-white">@_page.PayAmount.ToString("n0")</h6>
+                    </div>
+
+                    <div class="col">
+                        <h7 class="text-white">مانده</h7>
+                        <h6 class="text-white">@_page.RemainAmount.ToString("n0")</h6>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+</div>
+</div>
+</div>
+
+<DxPopup @bind-Visible="@PopupDrReportList"
+         ShowFooter="true"
+         HeaderText="لیست جوابدهی">
+    <BodyTemplate>
+        <UI.Components.Shared.UC.Page.DrReportList _dtDrReportList="_dtDrReportListSearch" OnDrReportListPopupClose="DrReportListPopupClose">
+        </UI.Components.Shared.UC.Page.DrReportList>
+
+    </BodyTemplate>
+
+</DxPopup>
+
+<UI.Components.Shared.UC.MassagePopup.MassagePopup PopupVisible="@_PopupDialogVisible"
+                                                   PopupHeaderText="@_PopupHeaderText"
+                                                   PopupMessage="@_PopupBodyMassage"
+                                                   PopupClosed="@PopupClosed"
+                                                   @bind-PopupResult="@_PopupResult"
+                                                   ButtonText1="@_ButtonText1"
+                                                   ButtonText2="@_ButtonText2"
+                                                   IsWarningMessage="@_IsWarningMessage">
+
+</UI.Components.Shared.UC.MassagePopup.MassagePopup>
+
+@if (_PopupReportDialogVisible)
+{
+    <UI.Components.Shared.UC.MassagePopup.MassagePopupReport PopupVisible="@_PopupReportDialogVisible"
+                                                             PopupHeaderText="@_PopupReportHeaderText"
+                                                             PopupClosed="@PopupReportClosed"
+                                                             RepID="@_RepID"
+                                                             Var1="@_var1"
+                                                             Var2="@_var2"
+                                                             IsVarRaplace="@_IsVarRaplace"
+                                                             Connstr="@_Connstr">
+    </UI.Components.Shared.UC.MassagePopup.MassagePopupReport>
+    _PopupReportDialogVisible = false;
+}
+
+<DxPopup @bind-Visible="@ShowCashPagePopup"
+         ShowFooter="true"
+         HeaderText="@_HeaderCashText"
+         Closed="@PopupCashPageClosed"
+         HorizontalAlignment="HorizontalAlignment.Center"
+         VerticalAlignment="VerticalAlignment.Center"
+         AllowDrag="true"
+         CssClass="rtl"
+         Width="auto"
+         Height="auto">
+
+    <BodyTemplate>
+        <UI.Components.Shared.UC.Cash.CashPagePopup DepID="_AppDataState.PageCur.DepID" PageCode="_AppDataState.PageCur.PageCode" OnLoad="@(e => DoPageListServiceRegListLoad())">
+        </UI.Components.Shared.UC.Cash.CashPagePopup>
+    </BodyTemplate>
+</DxPopup>

@@ -1,0 +1,60 @@
+﻿using BLL.Models;
+using DevExpress.Blazor;
+using Microsoft.AspNetCore.Components;
+using UI.APK;
+
+namespace UI.Components.Pages.Def;
+
+public partial class DefMain : ComponentBase
+{
+    protected ADR _adrDef = new();
+
+    protected BLL.ADR _bllADR = new();
+
+    private string _TSQL;
+    private Type? _typeComonent = null;
+
+    private List<ADR> AdrDefineList = new();
+
+    protected string PageTitle = "/ تعاریف ";
+    private Type? selectedType;
+
+    private DxTreeView treeDefList;
+
+
+    protected override void OnInitialized()
+    {
+        AdrDefineList = _bllADR.GetAdrList("DefineList", "ID>0");
+    }
+
+    protected void Load()
+    {
+    }
+
+    protected void DefTreeSelectChanged(TreeViewNodeEventArgs e)
+    {
+        FormNull();
+        treeDefList.CollapseAll();
+        treeDefList.ExpandToNode(n => n.Text == e.NodeInfo.Text);
+        if (!e.NodeInfo.IsLeaf) treeDefList.SetNodeExpanded(n => n.Text == e.NodeInfo.Text, true);
+
+        _adrDef = AdrDefineList.Find(adr => adr.Name == e.NodeInfo.Text);
+
+        if (!string.IsNullOrEmpty(_adrDef.ValStr1)) selectedType = _UIVal.Components[_adrDef.ValStr1];
+    }
+
+    private void FormNull()
+    {
+        selectedType = null;
+    }
+
+    #region Inject
+
+    [Inject] protected NavigationManager NavigationManager { get; set; }
+
+    [Inject] protected AppDataState _AppDataState { get; set; }
+
+    [Inject] protected UIVal _UIVal { get; set; }
+
+    #endregion
+}

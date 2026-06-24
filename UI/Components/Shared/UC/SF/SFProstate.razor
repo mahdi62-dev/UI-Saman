@@ -1,0 +1,354 @@
+﻿@page "/SFProstate"
+@using BLL.Models
+@layout LayoutLogin
+
+<PageTitle>Page Title</PageTitle>
+
+    <div class="card  shadow">
+        <div class="card-body">
+            <div dir="rtl" class="border-bottom mt-2">
+                <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain">
+                    <Items>
+                        <DxToolbarItem BeginGroup="true" Name="Center" IconCssClass="tb-icon tb-icon-close" Click="@DoCancel"/>
+                    <DxToolbarItem IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره" Click="@AsyncSave" Enabled="_EnableSave" />
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-printer" Tooltip="پرینت" Click="@AsyncPrint"/>
+
+                        <DxToolbarItem BeginGroup="true" IconCssClass="tb-icon tb-icon-userprofile" Alignment="ToolbarItemAlignment.Right" Text="@_AppDataState.Oper.OperPersName">
+                            <div class="d-flex ltr">
+                            <h6 class="title">BPH</h6>
+                                @if (_form.ID > 0)
+                                {
+                                    <h6 class="ps-4 pe-2">ID:@_form.ID</h6>
+                                    <p class="tb-icon tb-icon-check-circle" style="color: green" title="ذخیره گردید"></p>
+                                }
+                            </div>
+                        </DxToolbarItem>
+                    </Items>
+                </DxToolbar>
+            </div>
+
+        <div class="card shadow">
+            <div class="card-body">
+                
+                @* --- بخش 2: معاینات قبل از عمل --- *@
+                <div class="border-bottom pb-2 mb-3 bg-light p-2 rounded">
+                    <h6 class="title">معاینات قبل از عمل</h6>
+
+                    <div class="row">
+
+                         <div class="col-md-12 mt-2">
+                            <label class="control-label">بیماری های زمینه ای</label>
+                            <DxTextBox @bind-Text="_Model.UnderlyingDisease" />
+                        </div>
+
+                        <div class="col-md-3 mt-2">
+                            <label class="control-label">سایز پروستات (CC):</label>
+                            <DxTextBox @bind-Text="_Model.ProstateSize" />
+                        </div>
+
+                        <div class="col-md-3 mt-2">
+                            <label class="control-label">باقی مانده ادراری (PVR):</label>
+                            <DxTextBox @bind-Text="_Model.PVR" />
+                        </div>
+
+                        <div class="col-md-3 mt-2">
+                            <label class="control-label">PSA</label>
+                            <DxTextBox @bind-Text="_Model.PSA" />
+                        </div>
+
+                        <div class="col-md-3 mt-2">
+                            <label class="control-label">Free PSA:</label>
+                            <DxTextBox @bind-Text="_Model.FreePSA" />
+                        </div>
+                    </div>
+
+                    <div class="row mt-3">
+                        <div class="col-md-4 d-flex align-items-center gap-3">
+                            <label class="control-label">سوند:</label>
+
+                            <DxRadioGroup TData="ScoreItem" TValue="int"
+                                          Items="@_YesNoItems"
+                                          @bind-Value="_Model.CatheterStatus"
+                                          ValueFieldName="@nameof(ScoreItem.Value)"
+                                          TextFieldName="@nameof(ScoreItem.Text)"
+                                          Layout="RadioGroupLayout.Horizontal" />
+                        </div>
+
+                        <div class="col-md-4 d-flex align-items-center gap-3">
+                            <label class="control-label">بی‌اختیاری ادرار:</label>
+
+                            <DxRadioGroup TData="ScoreItem" TValue="int"
+                                          Items="@_YesNoItems"
+                                          @bind-Value="_Model.IncontinenceStatus"
+                                          ValueFieldName="@nameof(ScoreItem.Value)"
+                                          TextFieldName="@nameof(ScoreItem.Text)"
+                                          Layout="RadioGroupLayout.Horizontal" />
+                        </div>
+
+                        <div class="col-md-4 d-flex align-items-center gap-3">
+                            <label class="control-label">مصرف دارو:</label>
+
+                            <DxRadioGroup TData="ScoreItem" TValue="int"
+                                          Items="@_YesNoItems"
+                                          @bind-Value="_Model.TakingMedicine"
+                                          ValueFieldName="@nameof(ScoreItem.Value)"
+                                          TextFieldName="@nameof(ScoreItem.Text)"
+                                          Layout="RadioGroupLayout.Horizontal" />
+                        </div>
+
+                        <div class="col-md-4 d-flex align-items-center gap-3">
+                            <label class="control-label">افت فشار:</label>
+
+                            <DxRadioGroup TData="ScoreItem" TValue="int"
+                                          Items="@_YesNoItems"
+                                          @bind-Value="_Model.PressureDrop"
+                                          ValueFieldName="@nameof(ScoreItem.Value)"
+                                          TextFieldName="@nameof(ScoreItem.Text)"
+                                          Layout="RadioGroupLayout.Horizontal" />
+                        </div>
+
+                        <div class="col-md-4 d-flex align-items-center gap-3">
+                            <label class="control-label">عارضه جنسی:</label>
+
+                            <DxRadioGroup TData="ScoreItem" TValue="int"
+                                          Items="@_YesNoItems"
+                                          @bind-Value="_Model.SexualComplication"
+                                          ValueFieldName="@nameof(ScoreItem.Value)"
+                                          TextFieldName="@nameof(ScoreItem.Text)"
+                                          Layout="RadioGroupLayout.Horizontal" />
+                        </div>
+                        
+                    </div>
+                </div>
+                                      
+                @* --- بخش 3: IPSS قبل از عمل --- *@
+                <div class="mb-1">
+                    <div class="d-flex justify-content-between align-items-center bg-primary text-white p-2 rounded">
+                        <h6 class="m-0">پرسشنامه - قبل از عمل</h6>
+                        <span class="badge bg-light text-dark" style="font-size: 1rem;">
+                            جمع امتیازات: @GetTotal(_IPSSQuestionsBefore)
+                        </span>
+                    </div>
+
+                    <div class="table-responsive mt-2">
+                        <table class="table table-hover table-bordered border-success">
+                            <thead class="table-success">
+                                <tr>
+                                    <th class="control-label" style="width: 40%;">شرح علامت در یک ماه گذشته</th>
+                                    <th class="control-label">پاسخ - امتیاز ۰ تا ۵</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var q in _IPSSQuestionsBefore)
+                                {
+                                    <tr>
+                                        <td class="control-label">@q.Text</td>
+                                        <td class="control-label">
+                                            <DxRadioGroup TData="ScoreItem" TValue="int"
+                                                          Items="@_ScoreItems"
+                                                          @bind-Value="@q.SelectedScore"
+                                                          ValueFieldName="@nameof(ScoreItem.Value)"
+                                                          TextFieldName="@nameof(ScoreItem.Text)"
+                                                          Layout="RadioGroupLayout.Horizontal" />
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                @* --- بخش 6: کیفیت زندگی --- *@
+                <div class="card border-info mb-1">
+                    <div class="card-header bg-primary text-white">
+                        ارزیابی کیفیت زندگی QoL
+                    </div>
+                    <div class="card-body">
+                        <label class="control-label d-block mb-2">
+                            اگر قرار باشد بقیه عمرتان را مثل ماه گذشته بگذرانید، چه احساسی دارید؟
+                        </label>
+
+                        <DxRadioGroup TData="ScoreItem" TValue="int"
+                                      Items="@_QoLItems"
+                                      @bind-Value="@_Model.QoLScore"
+                                      ValueFieldName="@nameof(ScoreItem.Value)"
+                                      TextFieldName="@nameof(ScoreItem.Text)"
+                                      Layout="RadioGroupLayout.Horizontal" />
+                    </div>
+                </div>
+
+                @* --- بخش 4: پروسیجر - آیتم‌های 13 تا 19 --- *@
+                <div class="border-bottom pb-2 mb-3 p-2 rounded" style="background-color:#f4f9ff;">
+                    <h6 class="text-primary fw-bold">
+                        پروسیجر
+                    </h6>
+
+                    <div class="row">
+                        <div class="col-md-4 mt-2">
+                            <label class="control-label">۱۳ - محل انجام:</label>
+                            <DxTextBox @bind-Text="_Model.Procedure.ProcedureTitle" />
+                        </div>
+
+                        <div class="col-md-4 mt-2">
+                            <label class="control-label">۱۴ - تاریخ مداخله:</label>
+                            <DxTextBox @bind-Text="_Model.Procedure.InterventionDate" />
+                        </div>
+
+                        <div class="col-md-4 mt-2">
+                            <label class="control-label">۱۹ - داروی مصرفی:</label>
+                            <DxTextBox @bind-Text="_Model.Procedure.MaterialUsed" />
+                        </div>
+                    </div>
+
+                    <div class="table-responsive mt-3">
+                        <table class="table table-bordered table-sm align-middle">
+                            <thead class="table-primary text-center">
+                                <tr>
+                                    <th class="control-label" style="width:80px;">ردیف</th>
+                                    <th class="control-label text-end">شرح اقدام</th>
+                                    <th class="control-label text-end" style="width:460px;">وضعیت</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                <tr>
+                                    <td class="text-center control-label">۱۵</td>
+                                    <td class="control-label">تزریق Right int Iliac artery</td>
+                                    <td class="control-label">
+                                        <DxRadioGroup TData="ScoreItem" TValue="int"
+                                                      Items="@_DoneNotDoneItems"
+                                                      @bind-Value="_Model.Procedure.RightIntIliacArteryStatus"
+                                                      ValueFieldName="@nameof(ScoreItem.Value)"
+                                                      TextFieldName="@nameof(ScoreItem.Text)"
+                                                      Layout="RadioGroupLayout.Horizontal" />
+                                    </td>
+                                </tr>
+
+                                <tr>
+                                    <td class="text-center control-label">۱۶</td>
+                                    <td class="control-label">تزریق Left int Iliac artery</td>
+                                    <td class="control-label">
+                                        <DxRadioGroup TData="ScoreItem" TValue="int"
+                                                      Items="@_DoneNotDoneItems"
+                                                      @bind-Value="_Model.Procedure.LeftIntIliacArteryStatus"
+                                                      ValueFieldName="@nameof(ScoreItem.Value)"
+                                                      TextFieldName="@nameof(ScoreItem.Text)"
+                                                      Layout="RadioGroupLayout.Horizontal" />
+                                    </td>
+                                </tr>
+
+                                <tr>
+                                    <td class="text-center control-label">۱۷</td>
+                                    <td class="control-label">آمبولیزاسیون Right Prostatic Artery</td>
+                                    <td class="control-label">
+                                        <DxRadioGroup TData="ScoreItem" TValue="int"
+                                                      Items="@_DoneNotDoneItems"
+                                                      @bind-Value="_Model.Procedure.RightProstaticArteryStatus"
+                                                      ValueFieldName="@nameof(ScoreItem.Value)"
+                                                      TextFieldName="@nameof(ScoreItem.Text)"
+                                                      Layout="RadioGroupLayout.Horizontal" />
+                                    </td>
+                                </tr>
+
+                                <tr>
+                                    <td class="text-center control-label">۱۸</td>
+                                    <td class="control-label">آمبولیزاسیون Left Prostatic Artery</td>
+                                    <td class="control-label">
+                                        <DxRadioGroup TData="ScoreItem" TValue="int"
+                                                      Items="@_DoneNotDoneItems"
+                                                      @bind-Value="_Model.Procedure.LeftProstaticArteryStatus"
+                                                      ValueFieldName="@nameof(ScoreItem.Value)"
+                                                      TextFieldName="@nameof(ScoreItem.Text)"
+                                                      Layout="RadioGroupLayout.Horizontal" />
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                @* --- بخش 5: IPSS بعد از عمل --- *@
+                <div class="mb-1">
+                    <div class="d-flex justify-content-between align-items-center bg-info text-white p-2 rounded">
+                        <h6 class="m-0">پرسشنامه - بعد از عمل</h6>
+                        <span class="badge bg-light text-dark" style="font-size: 1rem;">
+                            جمع امتیازات: @GetTotal(_IPSSQuestionsAfter)
+                        </span>
+                    </div>
+
+                    <div class="table-responsive mt-2">
+                        <table class="table table-hover table-bordered border-primary">
+                            <thead class="table-primary">
+                                <tr>
+                                    <th class="control-label" style="width: 40%;">شرح علامت در یک ماه گذشته</th>
+                                    <th class="control-label">پاسخ - امتیاز ۰ تا ۵</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var q in _IPSSQuestionsAfter)
+                                {
+                                    <tr>
+                                        <td class="control-label">@q.Text</td>
+                                        <td class="control-label">
+                                            <DxRadioGroup TData="ScoreItem" TValue="int"
+                                                          Items="@_ScoreItems"
+                                                          @bind-Value="@q.SelectedScore"
+                                                          ValueFieldName="@nameof(ScoreItem.Value)"
+                                                          TextFieldName="@nameof(ScoreItem.Text)"
+                                                          Layout="RadioGroupLayout.Horizontal" />
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                @* --- بخش 6: کیفیت زندگی --- *@
+                <div class="card border-info mb-1">
+                    <div class="card-header bg-info text-white">
+                        ارزیابی کیفیت زندگی QoL
+                    </div>
+                    <div class="card-body">
+                        <label class="d-block mb-2 control-label">
+                            اگر قرار باشد بقیه عمرتان را مثل ماه گذشته بگذرانید، چه احساسی دارید؟
+                        </label>
+
+                        <DxRadioGroup TData="ScoreItemAfter" TValue="int"
+                                      Items="@_QoLItemsAfter"
+                                      @bind-Value="@_Model.QoLScoreAfter"
+                                      ValueFieldName="@nameof(ScoreItemAfter.Value)"
+                                      TextFieldName="@nameof(ScoreItemAfter.Text)"
+                                      Layout="RadioGroupLayout.Horizontal" />
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+            <div dir="rtl" class="border-top mt-2">
+                <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain" CssClass="mt-2">
+                    <Items>
+                        <DxToolbarItem BeginGroup="true" Name="Center" IconCssClass="tb-icon tb-icon-close" Tooltip="ذخیره" Click="@DoCancel"/>
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره" Click="@AsyncSave" Enabled="_EnableSave"/>
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-printer" Tooltip="پرینت" Click="@AsyncPrint"/>
+
+                        <DxToolbarItem BeginGroup="true" IconCssClass="tb-icon tb-icon-userprofile" Alignment="ToolbarItemAlignment.Right" Text="@_AppDataState.Oper.OperPersName">
+                            <div class="d-flex ltr">
+                            <h6 class="title">BPH</h6>
+                                @if (_form.ID > 0)
+                                {
+                                    <h6 class="ps-4 pe-2">ID:@_form.ID</h6>
+                                    <p class="tb-icon tb-icon-check-circle" style="color: green" title="ذخیره گردید"></p>
+                                }
+                            </div>
+                        </DxToolbarItem>
+                    </Items>
+                </DxToolbar>
+            </div>
+
+        </div>
+    </div>
+    
+
+    <Toast @ref="MyToast" />

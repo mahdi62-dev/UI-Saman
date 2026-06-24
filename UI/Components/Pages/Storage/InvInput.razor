@@ -1,0 +1,663 @@
+﻿@page "/InvInput"
+@using APP
+@using BLL.Models
+@using ADR = BLL.Models.ADR
+
+<PageTitle>سامان سلامت - @PageTitle</PageTitle>
+<div class="container-fluid">
+<div class="row">
+<div class="col-md-3 col-sm-12 stretch-card">
+    <div class="card shadow">
+        <div class="card-body">
+            <div class="col-md-12 text-center pb-0">
+                <div class="border-bottom" alt="انبار">
+
+                    <div class="d-flex justify-content-center pb-3" alt="انبار">
+
+                        <p class="tb-icon-3 tb-icon-warehouse-1"></p>
+
+                    </div>
+
+                    <div class="mb-0 mt-0 justify-content-center">
+                        <h5>شماره سند ورود</h5>
+
+                        <div class="d-flex justify-content-center ps-4">
+
+                            <div class="ps-2 pt-1">
+                                <p class="tb-icon tb-icon-double-right" role="button" @onclick="@(e => InvPageNavigate(100))" ald="PageLast"></p>
+                            </div>
+
+                            <div class="ps-2 pt-1">
+                                <p class="tb-icon tb-icon-right" role="button" @onclick="@(e => InvPageNavigate(101))" alt="PageNext"></p>
+                            </div>
+
+                            <div style="width: 100px;">
+                                <DxMaskedInput @bind-Value="@_InvPage.InvPageCode"
+                                               @onkeyup="@InvPageCode_keyup"
+                                               Mask="@MaskValid.MaskNum"
+                                               MaskMode="@MaskMode.RegEx"
+                                               InputCssClass="text-center"
+                                               BindValueMode="BindValueMode.OnInput">
+                                    <DxRegExMaskProperties PlaceholdersVisible="false"/>
+                                </DxMaskedInput>
+                            </div>
+
+                            <div class="pe-2 pt-1">
+                                <p class="tb-icon tb-icon-left" role="button" @onclick="@(e => InvPageNavigate(102))" alt="PagePre"></p>
+                            </div>
+
+                        </div>
+
+                        <p class="mx-auto pt-2 mb-1" dir="ltr">
+                            <small>@_InvPage.Date</small>
+                        </p>
+
+                        @if (!Enabled)
+                        {
+                            <p class="mx-auto mb-1 tb-icon tb-icon-lock-alt" title="امضاء شده" style="color: red"></p>
+                        }
+
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-center">
+                    <p class="clearfix m-1">
+                        <span class="float-right">
+                            <small>مشخصات سند ورود</small>
+                        </span>
+
+                        <div class="col-md-12 col-sm-12 mt-2 text-end">
+                            <label class="@RequiredErrorInvCategoryType control-label">نوع حواله ورود</label>
+                            <DxComboBox Data="@_AdrInvCategoryTypeList"
+                                        @bind-Value="@_InvPage.InvCategoryType"
+                                        ListRenderMode="ListRenderMode.Entire"
+                                        FilteringMode="DataGridFilteringMode.Contains"
+                                        TextFieldName="Name"
+                                        ValueFieldName="ID"
+                                        DropDownWidthMode="DropDownWidthMode.EditorWidth"
+                                        Enabled="@Enabled"/>
+                        </div>
+
+                        <div class="col-md-12 col-sm-12 mt-2 text-end">
+                            <label class="@RequiredErrorSellerID control-label">فروشنده</label>
+                            <DxComboBox Data="@_AdrSellerIDList"
+                                        @bind-Value="@_InvPage.SellerID"
+                                        ListRenderMode="ListRenderMode.Entire"
+                                        FilteringMode="DataGridFilteringMode.Contains"
+                                        TextFieldName="Name"
+                                        ValueFieldName="ID"
+                                        DropDownWidthMode="DropDownWidthMode.EditorWidth"
+                                        Enabled="@Enabled"/>
+                        </div>
+
+                        <div class="col-md-12 col-sm-12 mt-2 text-end">
+                            <label class="@RequiredErrorTransfereeID control-label">تحویل گیرنده</label>
+                            <DxComboBox Data="@_PersList"
+                                        @bind-Value="@_InvPage.TransfereeID"
+                                        ListRenderMode="ListRenderMode.Entire"
+                                        FilteringMode="DataGridFilteringMode.Contains"
+                                        TextFieldName="Name"
+                                        ValueFieldName="PersID"
+                                        DropDownWidthMode="DropDownWidthMode.EditorWidth"
+                                        Enabled="@Enabled"/>
+                        </div>
+
+                        <div class="col-md-12 col-sm-12 mt-2 text-end">
+                            <label class="@RequiredErrorInvoiceDate control-label">تاریخ فاکتور</label>
+                            <UI.Components.Shared.UC.UcDate @bind-SDateTime="@_InvPage.Date2" Enabled="@Enabled"/>
+                        </div>
+
+                        <div class="col-md-12 col-sm-12 mt-2 text-end">
+                            <label class="@RequiredErrorInvPageCode2 control-label">شماره فاکتور</label>
+                            <DxMaskedInput @bind-Value="@_InvPage.InvPageCode2" Enabled="@Enabled" BindValueMode="BindValueMode.OnInput">
+                                <DxRegExMaskProperties PlaceholdersVisible="false"/>
+                            </DxMaskedInput>
+                        </div>
+
+                        <div class="col-md-12 col-sm-12 mt-2 text-end mb-5">
+                            <label class="control-label">توضیحات</label>
+                            <DxMaskedInput @bind-Value="@_InvPage.Description" Enabled="@Enabled" BindValueMode="BindValueMode.OnInput">
+                                <DxRegExMaskProperties PlaceholdersVisible="false"/>
+                            </DxMaskedInput>
+                        </div>
+
+                    </p>
+                </div>
+
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="col-md-9 col-sm-12 stretch-card">
+<div class="row">
+<div class="col-lg-12 col-md-12 col-sm-12 stretch-card">
+<div class="card shadow">
+<div class="card-body">
+
+<div class="border-bottom mt-4">
+    <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain">
+        <TitleTemplate>
+            <h6 class="title">مشخصات اقلام</h6>
+            @if (_InvPage.InvPageID > 0)
+            {
+                <p class="me-2 mb-2 tb-icon tb-icon-check-circle" style="color: green" title="ذخیره گردید"></p>
+            }
+        </TitleTemplate>
+
+        <Items>
+            <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-document" Tooltip="پرینت سند" Click="@DoReport"/>
+            <DxToolbarItem IconCssClass="tb-icon tb-icon-signature" Tooltip="امضای سند" Click="@DoPageSign" Enabled="@Enabled"/>
+            <DxToolbarItem IconCssClass="tb-icon tb-icon tb-icon-new" Tooltip="برگه جدید" Click="@DoPageNew"/>
+            <DxToolbarItem IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره" Click="@DoSave" Enabled="@Enabled"/>
+        </Items>
+    </DxToolbar>
+</div>
+
+<div class="row mt-2">
+    <div class="row col-12 mt-1">
+        <label class="@_cssInvInfo">@InvInfo</label>
+    </div>
+
+    <!-- سرویس -->
+    <div class="col-md-4 col-sm-12">
+        <label class="@RequiredErrorInvService control-label">سرویس</label>
+        <DxComboBox Data="@_InvServiceList"
+                    TextFieldName="@nameof(_selInvService.Name)"
+                    AllowUserInput="true"
+                    @oninput="@InvServiceListTextChanged"
+                    ListRenderMode="ListRenderMode.Virtual"
+                    @bind-Value="@_selInvService"
+                    SelectedItemChanged="@((Service s) => SelectInvServiceChanged(s))">
+
+            <DxListEditorColumn FieldName="@nameof(_selInvService.ServiceCode)"
+                                Caption="کد"
+                                Width="70px"/>
+            <DxListEditorColumn FieldName="@nameof(_selInvService.Name)"
+                                Caption="شرح"/>
+        </DxComboBox>
+    </div>
+
+    <!-- تعداد -->
+    <div class="col-md-2 col-sm-12">
+        <label class="@RequiredErrorNum2 control-label">تعداد</label>
+        <DxMaskedInput @bind-Value="@_InvPageItem.Num2"
+                       Mask="@MaskValid.MaskNum"
+                       MaskMode="@MaskMode.RegEx"
+                       TextChanged="@OnNum2Changed"
+                       BindValueMode="BindValueMode.OnInput">
+            <DxRegExMaskProperties PlaceholdersVisible="false"/>
+
+        </DxMaskedInput>
+    </div>
+
+    <!-- واحد -->
+    <div class="col-md-2 col-sm-12">
+        <label class="@RequiredErrorUnit2 control-label">واحد</label>
+        <DxComboBox Data="@_AdrUnitList"
+                    ListRenderMode="ListRenderMode.Entire"
+                    FilteringMode="DataGridFilteringMode.Contains"
+                    TextFieldName="Name"
+                    ValueFieldName="ID"
+                    @bind-Value="@_InvPageItem.Unit2"
+                    SelectedItemChanged="@((ADR u) => SelectUnitChanged(u))"
+                    BindValueMode="BindValueMode.OnInput"/>
+    </div>
+
+    <!-- ضریب -->
+    <div class="col-md-2 col-sm-12">
+        <label class="control-label">ضریب</label>
+        <DxMaskedInput @bind-Value="@_InvPageItem.UnitKNum"
+                       Mask="@MaskValid.MaskNum"
+                       MaskMode="@MaskMode.RegEx"
+                       BindValueMode="BindValueMode.OnInput"
+                       TextChanged="@OnNum2Changed">
+            <DxRegExMaskProperties PlaceholdersVisible="false"/>
+        </DxMaskedInput>
+    </div>
+
+    <!-- تعداد کل -->
+    <div class="col-md-1 col-sm-12">
+        <label class="control-label">تعداد کل</label>
+        <DxMaskedInput @bind-Value="@_InvPageItem.Num"
+                       Mask="@MaskValid.MaskNum"
+                       MaskMode="@MaskMode.RegEx"
+                       Enabled="false"
+                       BindValueMode="BindValueMode.OnInput">
+            <DxRegExMaskProperties PlaceholdersVisible="false"/>
+        </DxMaskedInput>
+    </div>
+
+    <!-- واحد مصرف -->
+    <div class="col-md-1 col-sm-12">
+        <label class="control-label">واحد مصرف</label>
+        <DxMaskedInput @bind-Value="@_InvPageItem.UnitName"
+                       Enabled="false"
+                       BindValueMode="BindValueMode.OnInput">
+            <DxRegExMaskProperties PlaceholdersVisible="false"/>
+        </DxMaskedInput>
+    </div>
+
+</div>
+
+<div class="row mt-2">
+    <!-- فی خرید -->
+    <div class="col-md-2 col-sm-12">
+        <label class="@RequiredErrorBuyFeeAmount2 control-label">فی خرید</label>
+        <DxMaskedInput @bind-Value="@_InvPageItem.BuyFeeAmount2"
+                       Mask="@MaskValid.MaskNum"
+                       MaskMode="@MaskMode.RegEx"
+                       BindValueMode="BindValueMode.OnInput"
+                       TextChanged="@OnBuyFactorFeePriceChanged"
+                       @onfocusout="@OnfocusoutBuyFeeAmount2">
+            <DxRegExMaskProperties PlaceholdersVisible="false"/>
+        </DxMaskedInput>
+    </div>
+
+    <!-- درصد سود -->
+    <div class="col-md-1 col-sm-12">
+        <label class="control-label">درصد سود</label>
+        <DxMaskedInput @bind-Value="@_InvPageItem.SellPer"
+                       Mask="@MaskValid.MaskNum"
+                       MaskMode="@MaskMode.RegEx"
+                       TextChanged="@OnSellPerChanged"
+                       BindValueMode="BindValueMode.OnInput">
+            <DxRegExMaskProperties PlaceholdersVisible="false"/>
+        </DxMaskedInput>
+    </div>
+
+    <!-- فی فروش -->
+    <div class="col-md-2 col-sm-12">
+        <label class="control-label">فی فروش</label>
+        <DxMaskedInput @bind-Value="@_InvPageItem.SellFeeAmount"
+                       Mask="@MaskValid.MaskNum"
+                       MaskMode="@MaskMode.RegEx"
+                       BindValueMode="BindValueMode.OnInput"
+                       TextChanged="@OnSellFeeAmountChanged"@onfocusout="@OnfocusoutSellFeeAmount">
+            <DxRegExMaskProperties PlaceholdersVisible="false"/>
+        </DxMaskedInput>
+    </div>
+
+    <!-- جایزه -->
+    <div class="col-md-1 col-sm-12">
+        <label class="control-label">جایزه</label>
+        <div style="border: 1px solid #ced4da; border-radius: 0.1875rem;">
+            <DxCheckBox @bind-Checked="@_InvPageItem.IsBonus">
+                <small class="pe-2">جایزه</small>
+            </DxCheckBox>
+        </div>
+    </div>
+
+    <!-- مالیات -->
+    <div class="col-md-2 col-sm-12">
+        <label class="control-label">مالیات</label>
+        <DxMaskedInput @bind-Value="@_InvPageItem.TaxAmount"
+                       Mask="@MaskValid.MaskNum"
+                       MaskMode="@MaskMode.RegEx"
+                       BindValueMode="BindValueMode.OnInput">
+            <DxRegExMaskProperties PlaceholdersVisible="false"/>
+        </DxMaskedInput>
+    </div>
+
+    <!-- تخفیف -->
+    <div class="col-md-2 col-sm-12">
+        <label class="control-label">تخفیف</label>
+        <DxMaskedInput @bind-Value="@_InvPageItem.DiscountAmount"
+                       Mask="@MaskValid.MaskNum"
+                       MaskMode="@MaskMode.RegEx"
+                       BindValueMode="BindValueMode.OnInput">
+            <DxRegExMaskProperties PlaceholdersVisible="false"/>
+        </DxMaskedInput>
+    </div>
+
+    <!-- تاریخ انقضاء -->
+    <div class="col-md-2 col-sm-12">
+        <label class="control-label">انقضاء</label>
+        <UI.Components.Shared.UC.UcDate @bind-SDateTime="@_InvPageItem.ExpirationDate"/>
+    </div>
+
+</div>
+
+@if (_EnabledFactorUnit2)
+{
+    <div class="row mt-2">
+        <!-- فی خرید -->
+        <div class="col-md-2 col-sm-12">
+            <label class="control-label">فی خرید</label>
+            <DxMaskedInput @bind-Value="@_InvPageItem.BuyFeeAmount"
+                           Mask="@MaskValid.MaskNum"
+                           MaskMode="@MaskMode.RegEx"
+                           BindValueMode="BindValueMode.OnInput">
+                <DxRegExMaskProperties PlaceholdersVisible="false"/>
+            </DxMaskedInput>
+        </div>
+
+
+        <!-- فی فروش فاکتور -->
+        <div class="col-md-2 col-sm-12">
+            <label class="control-label">فی فروش فاکتور</label>
+            <DxMaskedInput @bind-Value="@_InvPageItem.SellAmount2"
+                           Mask="@MaskValid.MaskNum"
+                           MaskMode="@MaskMode.RegEx"
+                           BindValueMode="BindValueMode.OnInput"
+                           @onfocusout="@OnfocusoutSellAmount2">
+                <DxRegExMaskProperties PlaceholdersVisible="false"/>
+            </DxMaskedInput>
+        </div>
+
+    </div>
+}
+<div class="row mt-4">
+    <div class="d-block d-md-flex justify-content-between">
+        <div class="text-center">
+
+            <DxButton RenderStyle="ButtonRenderStyle.Primary"
+                      IconPosition="ButtonIconPosition.BeforeText"
+                      Click="@DoAdd"
+                      IconCssClass="tb-icon tb-icon-plus m-1"
+                      Text="ثبت"
+                      Enabled="@Enabled"
+                      SizeMode="SizeMode.Medium">
+            </DxButton>
+
+            <DxButton RenderStyle="ButtonRenderStyle.Danger"
+                      IconPosition="ButtonIconPosition.BeforeText"
+                      Click="@DoDel"
+                      IconCssClass="tb-icon tb-icon-minus m-1"
+                      Text="حذف"
+                      Enabled="@Enabled"
+                      SizeMode="SizeMode.Medium">
+            </DxButton>
+
+        </div>
+    </div>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="row pt-2">
+    <div class="col-lg-12 col-md-12 col-sm-12 stretch-card">
+        <div class="card shadow">
+            <div class="card-body">
+                <div class="col-12">
+                    <div class="row">
+
+                        <DxGrid @ref="@MyGrid"
+                                Data="@_dtInvPageItemList"
+                                PageSize="10"
+                                ShowFilterRow="true"
+                                ValidationEnabled="false"
+                                KeyFieldName="RecNO"
+                                SelectionMode="GridSelectionMode.Multiple"
+                                AllowSelectRowByClick="true"
+                                @bind-SelectedDataItems="@SelectedGridRows"
+                                CssClass="p-0"
+                                SizeMode="SizeMode.Small"
+                                ColumnResizeMode="GridColumnResizeMode.ColumnsContainer"
+                                TextWrapEnabled="false">
+
+                            <ToolbarTemplate>
+                                <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain">
+
+                                    <DxToolbarItem Text="انتخاب ستون" BeginGroup="true" Click="ColumnChooserButton_Click" IconCssClass="grid-toolbar-column-chooser"/>
+                                    <DxToolbarItem Text="خروجی" IconCssClass="grid-toolbar-export">
+                                        <Items>
+                                            <DxToolbarItem Text="To XLSX" Click="ExportXlsxItem_Click"/>
+                                        </Items>
+                                    </DxToolbarItem>
+                                </DxToolbar>
+                            </ToolbarTemplate>
+
+                            <Columns>
+                                <DxGridSelectionColumn/>
+                                @foreach (DataColumn id in _dtInvPageItemList.Columns)
+                                {
+                                    var minWidth = 100;
+                                    var visible = false;
+                                    var caption = id.ColumnName;
+
+                                    switch (caption)
+                                    {
+                                        case "RecNO":
+                                            caption = "ردیف";
+                                            visible = true;
+                                            minWidth = 50;
+                                            break;
+                                        case "ServiceCode":
+                                            caption = "کد";
+                                            visible = true;
+                                            minWidth = 50;
+                                            break;
+                                        case "ServiceName":
+                                            caption = "نام";
+                                            visible = true;
+                                            break;
+                                        case "Num":
+                                            caption = "تعداد کل";
+                                            visible = true;
+                                            minWidth = 70;
+                                            break;
+                                        case "Num2":
+                                            caption = "تعداد";
+                                            ;
+                                            visible = true;
+                                            minWidth = 50;
+                                            break;
+                                        case "UnitKNum":
+                                            caption = "ضریب";
+                                            visible = true;
+                                            minWidth = 50;
+                                            break;
+                                        case "Unit2Name":
+                                            caption = "واحد";
+                                            visible = true;
+                                            minWidth = 50;
+                                            break;
+                                        case "UnitName":
+                                            caption = "واحد مصرف";
+                                            visible = true;
+                                            break;
+                                        case "StockNum":
+                                            caption = "موجودی";
+                                            visible = true;
+                                            minWidth = 60;
+                                            break;
+                                        case "ExpirationDate":
+                                            caption = "تاریخ انقضاء";
+                                            ;
+                                            visible = true;
+                                            break;
+                                        case "BuyFeeAmount2":
+                                            caption = "فی خرید فاکتور";
+                                            visible = true;
+                                            break;
+                                        case "BuyAmount2":
+                                            caption = "مبلغ خرید";
+                                            visible = true;
+                                            break;
+                                        case "SellPer":
+                                            caption = "درصدسود";
+                                            visible = true;
+                                            minWidth = 70;
+                                            break;
+                                        case "SellFeeAmount":
+                                            caption = "فی فروش";
+                                            visible = true;
+                                            break;
+                                        case "SellFeeAmount2":
+                                            caption = "فروش فاکتور";
+                                            visible = true;
+                                            break;
+                                        case "BuyFeeAmount":
+                                            caption = "فی خرید";
+                                            visible = true;
+                                            break;
+                                        case "BuyAmount":
+                                            caption = "جمع مبلغ خرید";
+                                            visible = true;
+                                            break;
+                                        case "DiscountAmount":
+                                            caption = "تخفیف";
+                                            visible = true;
+                                            break;
+                                        case "TaxAmount":
+                                            caption = "مالیات";
+                                            visible = true;
+                                            break;
+                                        case "BuyAmountLast":
+                                            caption = "مبلغ آخرین خرید";
+                                            visible = true;
+                                            break;
+                                        case "SellAmount":
+                                            caption = "جمع مبلغ فروش";
+                                            visible = true;
+                                            break;
+                                        case "SellAmountLast":
+                                            caption = "مبلغ آخرین فروش";
+                                            visible = true;
+                                            break;
+                                        case "ResultAmount":
+                                            caption = "مبلغ نهائی خرید";
+                                            visible = true;
+                                            break;
+
+                                        default:
+                                            visible = false;
+                                            break;
+                                    }
+
+                                    <DxGridDataColumn Caption="@caption" FieldName="@id.ColumnName" Visible="@visible" MinWidth="@minWidth"/>
+                                }
+                            </Columns>
+
+                            <TotalSummary>
+                                <DxGridSummaryItem SummaryType="GridSummaryItemType.Sum" FieldName="ResultAmount"/>
+                            </TotalSummary>
+
+                        </DxGrid>
+                    </div>
+
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row pt-2">
+    <div class="col-lg-12 col-md-12 col-sm-12 stretch-card">
+        <div class="card  shadow">
+            <div class="card-body">
+                <div class="row mb-2">
+                    <div class="border-bottom d-block d-md-flex justify-content-between mt-4 mt-md-0">
+                        <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain">
+                            <TitleTemplate>
+                                <h6 class="title">اطلاعات مالی</h6>
+                            </TitleTemplate>
+
+                            <Items>
+                            </Items>
+                        </DxToolbar>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-evenly">
+                    <!-- مبلغ تخفیف -->
+                    <div>
+                        <label class="control-label">مبلغ تخفیف</label>
+                        <DxMaskedInput @bind-Value="@_InvPage.DiscountAmount2"
+                                       Mask="@MaskValid.MaskNum"
+                                       MaskMode="@MaskMode.RegEx"
+                                       @onfocusout="@OnfocusoutDiscountAmount2"
+                                       BindValueMode="BindValueMode.OnInput">
+                            <DxRegExMaskProperties PlaceholdersVisible="false"/>
+                        </DxMaskedInput>
+                    </div>
+
+                    <!-- هزینه های جانبی -->
+                    <div>
+                        <label class="control-label">هزینه های جانبی</label>
+                        <DxMaskedInput @bind-Value="@_InvPage.OtherAmount"
+                                       Mask="@MaskValid.MaskNum"
+                                       MaskMode="@MaskMode.RegEx"
+                                       @onfocusout="@OnfocusoutOtherAmount"
+                                       BindValueMode="BindValueMode.OnInput">
+                            <DxRegExMaskProperties PlaceholdersVisible="false"/>
+                        </DxMaskedInput>
+                    </div>
+
+                    <!-- مبلغ مالیات -->
+                    <div>
+                        <label class="control-label">مبلغ مالیات</label>
+                        <DxMaskedInput @bind-Value="@_InvPage.TaxAmount2"
+                                       Mask="@MaskValid.MaskNum"
+                                       MaskMode="@MaskMode.RegEx"
+                                       @onfocusout="@OnfocusoutTaxAmount2"
+                                       BindValueMode="BindValueMode.OnInput">
+                            <DxRegExMaskProperties PlaceholdersVisible="false"/>
+                        </DxMaskedInput>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row pt-2">
+    <div class="col-lg-12 col-md-12 col-sm-12 stretch-card">
+        <div class="card  shadow bg-linkedin">
+            <div class="card-body">
+                <div class="d-flex justify-content-around mt-2">
+
+                    <div>
+                        <h7 class="text-white">جمع مبلغ خرید</h7>
+                        <h6 class="text-white">@_InvPage.BuyAmount.ToString("n0")</h6>
+                    </div>
+
+                    <div>
+                        <h7 class="text-white">جمع تخفیف</h7>
+                        <h6 class="text-white">@_InvPage.TotalDiscountAmount.ToString("n0")</h6>
+                    </div>
+
+                    <div>
+                        <h7 class="text-white">مبلغ جایزه</h7>
+                        <h6 class="text-white">@_InvPage.BonusAmount.ToString("n0")</h6>
+                    </div>
+
+                    <div>
+                        <h7 class="text-white">جمع مالیات</h7>
+                        <h6 class="text-white">@_InvPage.TotalTaxAmount.ToString("n0")</h6>
+                    </div>
+
+                    <div>
+                        <h7 class="text-white">قابل پرداخت</h7>
+                        <h6 class="text-white">@_InvPage.ResultAmount.ToString("n0")</h6>
+                    </div>
+
+                    <div>
+                        <h7 class="text-white">جمع مبلغ فروش</h7>
+                        <h6 class="text-white">@_InvPage.SellAmount.ToString("n0")</h6>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+</div>
+</div>
+
+<UI.Components.Shared.UC.MassagePopup.MassagePopup PopupVisible="@_PopupDialogVisible"
+                                                   PopupHeaderText="@_PopupHeaderText"
+                                                   PopupMessage="@_PopupBodyMassage"
+                                                   PopupClosed="@PopupClosed"
+                                                   @bind-PopupResult="@_PopupResult"
+                                                   ButtonText1="@_ButtonText1"
+                                                   ButtonText2="@_ButtonText2"
+                                                   IsWarningMessage="@_IsWarningMessage">
+
+</UI.Components.Shared.UC.MassagePopup.MassagePopup>

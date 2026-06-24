@@ -1,0 +1,253 @@
+﻿@page "/SFCardiacInjection"
+@using BLL.Models
+@layout LayoutLogin
+
+<PageTitle>Page Title</PageTitle>
+
+<div class="ltr" style="font-family: IRANSansXEnNum !important;">
+
+<div class="card  shadow">
+<div class="card-body">
+
+<div dir="rtl" class="border-bottom mt-2">
+    <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain">
+        <Items>
+            <DxToolbarItem BeginGroup="true" Name="Center" IconCssClass="tb-icon tb-icon-close" Tooltip="ذخیره" Click="@DoCancel"/>
+            <DxToolbarItem IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره" Click="@AsyncSave" Enabled="_EnableSave"/>
+            <DxToolbarItem IconCssClass="tb-icon tb-icon-printer" Tooltip="پرینت" Click="@AsyncPrint"/>
+
+            <DxToolbarItem BeginGroup="true" IconCssClass="tb-icon tb-icon-userprofile" Alignment="ToolbarItemAlignment.Right" Text="@_AppDataState.Oper.OperPersName">
+                <div class="d-flex ltr">
+                    <h6 class="title">SFCardiacInjection Report</h6>
+                    @if (_form.ID > 0)
+                    {
+                        <h6 class="ps-4 pe-2">ID:@_form.ID</h6>
+                        <p class="tb-icon tb-icon-check-circle" style="color: green" title="ذخیره گردید"></p>
+                    }
+                </div>
+            </DxToolbarItem>
+        </Items>
+    </DxToolbar>
+</div>
+
+<div class="row">
+
+    <!-- سرویس -->
+    <div class="col-md-6 col-sm-12 pt-1">
+        <label class="@CaptionDrPrescriptionItemCss control-label">Drug Name</label>
+        <DxComboBox Data="@AdrDrugItem"
+                    @bind-Value="@_Item"
+                    ListRenderMode="ListRenderMode.Entire"
+                    FilteringMode="DataGridFilteringMode.Contains"
+                    TextFieldName="@nameof(_Item.Name)"/>
+    </div>
+
+    <!-- دوز مصرف -->
+    <div class="col-md-2 col-sm-12 pt-1">
+        <label class="@CaptionDrPrescriptionDate2Css control-label">DrugDose</label>
+        <DxComboBox Data="@AdrDrugUseDose"
+                    ListRenderMode="ListRenderMode.Entire"
+                    FilteringMode="DataGridFilteringMode.Contains"
+                    TextFieldName="Name"
+                    @bind-Value="@_UseDose"/>
+    </div>
+
+    <!-- دوز مصرف -->
+    <div class="col-md-4 col-sm-12 pt-1">
+        <label class="control-label">Drug Note</label>
+        <DxTextBox @bind-Text="@_cj.DrugNote"
+                   BindValueMode="BindValueMode.OnInput"
+                   SizeMode="SizeMode.Small">
+        </DxTextBox>
+
+    </div>
+
+    <!-- Do-Add-del -->
+    <div class="col-md-12 col-sm-12 mt-3">
+        <div class="d-block d-md-flex flex-row-reverse">
+            <div class="text-center">
+                <DxButton RenderStyle="ButtonRenderStyle.Danger"
+                          IconPosition="ButtonIconPosition.BeforeText"
+                          Click="() => DoDel(0)"
+                          IconCssClass="tb-icon tb-icon-minus"
+                          Text="حذف"
+                          SizeMode="SizeMode.Small">
+                </DxButton>
+
+                <DxButton RenderStyle="ButtonRenderStyle.Primary"
+                          IconPosition="ButtonIconPosition.BeforeText"
+                          Click="() => DoAdd(0, string.Empty)"
+                          IconCssClass="tb-icon tb-icon-plus"
+                          Text="ثبت"
+                          SizeMode="SizeMode.Small">
+                </DxButton>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<div class="row mt-3">
+    <div class="col-lg-12 col-md-12">
+        <DxGrid @ref="@MyGrid"
+                Data="@_drPresciptionItemList"
+                PageSize="10"
+                ShowFilterRow="true"
+                ValidationEnabled="false"
+                SelectionMode="GridSelectionMode.Multiple"
+                AllowSelectRowByClick="true"
+                @bind-SelectedDataItems="@SelectedGridRows"
+                CssClass="p-0"
+                SizeMode="SizeMode.Small">
+
+            <Columns>
+
+                <DxGridSelectionColumn/>
+                <DxGridDataColumn Caption="ردیف" FieldName="RecNO" Width="5%" TextAlignment="GridTextAlignment.Right"/>
+
+                <DxGridDataColumn Caption="آیتم" FieldName="ItemName" Width="50%">
+                    <CellEditTemplate>
+                        @{
+                            var item = (DrPrescriptionItem)context.EditModel;
+                        }
+                        <DxComboBox Data="@AdrDrugItem"
+                                    ListRenderMode="ListRenderMode.Entire"
+                                    FilteringMode="DataGridFilteringMode.Contains"
+                                    TextFieldName="Name"
+                                    ValueFieldName="ID"
+                                    @bind-Value="@item.ItemID"/>
+                    </CellEditTemplate>
+                </DxGridDataColumn>
+                <DxGridDataColumn Caption="دوز مصرفی" FieldName="UseDoseName" Width="20%">
+                    <CellEditTemplate>
+                        @{
+                            var item = (DrPrescriptionItem)context.EditModel;
+                        }
+                        <DxComboBox Data="@AdrDrugUseDose"
+                                    ListRenderMode="ListRenderMode.Entire"
+                                    FilteringMode="DataGridFilteringMode.Contains"
+                                    TextFieldName="Name"
+                                    ValueFieldName="ID"
+                                    @bind-Value="@item.UseDose"/>
+                    </CellEditTemplate>
+                </DxGridDataColumn>
+
+                <DxGridDataColumn Caption="توضیحات دارو" FieldName="DrugNote" Width="25%">
+                    <CellEditTemplate>
+                        @{
+                            var item = (DrPrescriptionItem)context.EditModel;
+                        }
+                        <input class="p-1 form-control form-control-sm"
+                               @bind-value="@item.DrugNote"/>
+                    </CellEditTemplate>
+                </DxGridDataColumn>
+
+            </Columns>
+
+            <TotalSummary>
+                <DxGridSummaryItem SummaryType="GridSummaryItemType.Count"
+                                   FieldName="ItemName"/>
+            </TotalSummary>
+
+        </DxGrid>
+    </div>
+</div>
+
+<div class="row">
+
+    <!-- ساعت تزریق -->
+    <div class="col-md-3 col-sm-12 pt-2">
+        <label class="control-label">InjectionTime</label>
+        <DxTimeEdit Mask="HH:mm"
+                    Format="HH:mm"
+                    style="width: 37%;"
+                    ScrollPickerFormat="mm HH"
+                    SizeMode="SizeMode.Small"
+                    Time="@Time"
+                    TimeChanged="@((TimeSpan newValue) => OnTimeChanged(newValue))">
+            <DxDateTimeMaskProperties CaretMode="MaskCaretMode.Advancing"/>
+        </DxTimeEdit>
+    </div>
+
+    <!-- فشار خون -->
+    <div class="col-md-4 col-sm-12 pt-2">
+        <label class="control-label">Blood Pressure</label>
+        <div class="input-group">
+
+            <input class="p-1 me-1 form-control form-control-sm"
+                   @bind-value="@_cj.BPDiastolic"/>
+            /
+            <input class="p-1 ms-1 form-control form-control-sm"
+                   @bind-value="@_cj.BPSystolic"/>
+        </div>
+    </div>
+
+    <!-- ضربان -->
+    <div class="col-md-2 col-sm-12 pt-2 text-left">
+        <label class="control-label">HeartRate</label>
+        <input class="p-1 form-control form-control-sm"
+               @bind-value="@_cj.HeartRate"/>
+    </div>
+
+    <!--  اکسیژن -->
+    <div class="col-md-2 col-sm-12 pt-2 text-left">
+        <label class="control-label">SpO2</label>
+        <input class="p-1 form-control form-control-sm"
+               @bind-value="@_cj.SpO2"/>
+    </div>
+
+    <!--  note -->
+    <div class="col-12 col-sm-12 pt-2">
+        <label class="control-label">Note</label>
+        <input class="p-1 form-control form-control-sm"
+               @bind-value="@_cj.Note"/>
+    </div>
+
+</div>
+
+<div dir="rtl" class="border-top mt-2">
+    <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain" CssClass="mt-2">
+        <Items>
+            <DxToolbarItem BeginGroup="true" Name="Center" IconCssClass="tb-icon tb-icon-close" Tooltip="ذخیره" Click="@DoCancel"/>
+            <DxToolbarItem IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره" Click="@AsyncSave" Enabled="_EnableSave"/>
+            <DxToolbarItem IconCssClass="tb-icon tb-icon-printer" Tooltip="پرینت" Click="@AsyncPrint"/>
+
+            <DxToolbarItem BeginGroup="true" IconCssClass="tb-icon tb-icon-userprofile" Alignment="ToolbarItemAlignment.Right" Text="@_AppDataState.Oper.OperPersName">
+                <div class="d-flex ltr">
+                    <h6 class="title">SFCardiacInjection Report</h6>
+                    @if (_form.ID > 0)
+                    {
+                        <h6 class="ps-4 pe-2">ID:@_form.ID</h6>
+                        <p class="tb-icon tb-icon-check-circle" style="color: green" title="ذخیره گردید"></p>
+                    }
+                </div>
+            </DxToolbarItem>
+        </Items>
+    </DxToolbar>
+</div>
+</div>
+</div>
+</div>
+
+@if (_PopupReportDialogVisible)
+{
+    <UI.Components.Shared.UC.MassagePopup.MassagePopupReport PopupVisible="@_PopupReportDialogVisible"
+                                                             PopupHeaderText="@_PopupReportHeaderText"
+                                                             PopupClosed="@PopupReportClosed"
+                                                             RepID="@_RepID"
+                                                             Var1="@_var1"
+                                                             Connstr="@_Connstr"
+                                                             Dir="ltr">
+    </UI.Components.Shared.UC.MassagePopup.MassagePopupReport>
+    _PopupReportDialogVisible = false;
+}
+
+<DxLoadingPanel @bind-Visible="PanelVisible"
+                IsContentBlocked="true"
+                ApplyBackgroundShading="true"
+                IndicatorAreaVisible="true"
+                Text="@LoadingPanelText"
+                PositionTarget="body"
+                TextAlignment="LoadingPanelTextAlignment.Left"/>
+
+<Toast @ref="MyToast"/>

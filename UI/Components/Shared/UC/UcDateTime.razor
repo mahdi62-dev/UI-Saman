@@ -1,0 +1,101 @@
+﻿<div class="input-group">
+
+    <DxTimeEdit Time="STime"
+                Mask="HH:mm"
+                Format="HH:mm"
+                CssClass=""
+                style="width: 37%;"
+                ScrollPickerFormat="mm HH"
+                Enabled="@Enabled"
+                TimeChanged="@((TimeSpan newValue) => OnTimeChanged(newValue))"
+                SizeMode="SizeMode.Small">
+        <DxDateTimeMaskProperties CaretMode="MaskCaretMode.Advancing"/>
+    </DxTimeEdit>
+
+    <BitDatePicker DateFormat="yyyy/MM/dd"
+                   Culture="CultureInfoHelper.GetFaIrCultureWithFarsiNames()"
+                   GoToTodayTitle="برو به امروز"
+                   Style="width: 63%"
+                   Value="@MyVal"
+                   ValueChanged="@(args =>
+                                 {
+                                     MyVal = args.Value;
+                                     SetSDateTime(args.Value);
+                                 })"
+                   AllowTextInput="true"
+                   IsMonthPickerVisible="true"
+                   ShowMonthPickerAsOverlay="true"
+                   IsEnabled="@Enabled"
+                   HasBorder="false"
+                   Placeholder="">
+    </BitDatePicker>
+
+</div>
+
+
+@code {
+    [Parameter] public TimeSpan? DefaultTime { get; set; }
+
+
+    private DateTimeOffset? MyVal;
+    TimeSpan STime = TimeSpan.Zero;
+
+    readonly SDate _sDate = new();
+
+    [Parameter] public bool Enabled { get; set; } = true;
+
+    [Parameter]
+    public string SDateTime
+    {
+        get => SDateTime;
+        set
+        {
+            if (string.IsNullOrEmpty(value)) return;
+            MyVal = _sDate.S2MOffsetDate(value);
+            SetTime(value);
+        }
+    }
+
+    [Parameter] public EventCallback<string> SDateTimeChanged { get; set; }
+
+    public async Task SetSDateTime(DateTimeOffset? MDateTimeOffset)
+    {
+        var myDateTime = STime.ToString().Substring(0, 5);
+
+        var sdatetime = _sDate.MOffsetDate2S(MDateTimeOffset) + " " + myDateTime;
+
+        await SDateTimeChanged.InvokeAsync(sdatetime);
+    }
+
+
+    protected override void OnInitialized()
+    {
+        if (DefaultTime.HasValue)
+            STime = DefaultTime.Value;
+    }
+
+
+    public void OnTimeChanged(TimeSpan newValue)
+    {
+        STime = newValue;
+
+        var myDateTime = STime.ToString().Substring(0, 5);
+        var SDateTime = _sDate.MOffsetDate2S(MyVal) + " " + myDateTime;
+
+        DateTimeOffset? nima = _sDate.S2MOffsetDate(SDateTime);
+
+        SetSDateTime(nima);
+    }
+
+    private void SetTime(string sdatetime)
+    {
+        var hour = sdatetime.Substring(11, 2);
+        var minute = sdatetime.Substring(14, 2);
+
+        var s = DateTime.Now;
+        var ts = new TimeSpan(Convert.ToInt32(hour), Convert.ToInt32(minute), 0);
+        STime = ts;
+        //STime = s.Date + ts;
+    }
+
+}

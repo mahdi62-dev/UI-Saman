@@ -1,0 +1,57 @@
+﻿using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
+using UI.APK;
+
+namespace UI.Components.Shared.UC.Toolbar;
+
+public partial class CashToolbar : ComponentBase
+{
+    protected override void OnInitialized()
+    {
+    }
+
+    protected void DoCashHome()
+    {
+        NavigationManager.NavigateTo("./CashHome");
+    }
+
+    protected void DoCashPage()
+    {
+        NavigationManager.NavigateTo("./CashPage");
+    }
+
+    protected void DoCashEnc()
+    {
+        NavigationManager.NavigateTo("./CashEnc");
+    }
+
+    protected void DoCashOther()
+    {
+        NavigationManager.NavigateTo("./CashOther");
+    }
+
+    protected void DoCashReceiptSearch()
+    {
+        NavigationManager.NavigateTo("./CashReceiptSearch");
+    }
+
+    protected void DoCashReport()
+    {
+        NavigationManager.NavigateTo("./CashReport");
+    }
+
+    protected void DoCashSearch()
+    {
+        NavigationManager.NavigateTo("./CashSearch");
+    }
+
+    #region inject
+
+    [Inject] private IJSRuntime JSRuntime { get; set; }
+
+    [Inject] protected NavigationManager NavigationManager { get; set; }
+
+    [Inject] protected AppDataState _AppDataState { get; set; }
+
+    #endregion
+}

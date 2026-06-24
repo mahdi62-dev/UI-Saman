@@ -1,0 +1,261 @@
+﻿@page "/Attach"
+@page "/Attach/{Value}"
+@using ADR = BLL.Models.ADR
+@layout MainLayout
+
+
+<PageTitle>Page Title</PageTitle>
+
+<div class="container-fluid h-99">
+    <div class="row h-99">
+
+        <div class="col-md-3 col-sm-12 stretch-card">
+            <UI.Components.Shared.UC.Enc.EncSidebar @ref="_encSidebar" IsPage="false" EncChanged="OnEncChanged"/>
+        </div>
+
+        <div class="col-md-9 col-sm-12 stretch-card overflow-auto mb-2">
+            <div style="max-height: 40rem;">
+                <div class="row p-0 m-0">
+                    <div class="card shadow">
+                        <div class="card-body">
+                            <div class="border-bottom mt-2">
+                                <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain" Title="سامان سلامت">
+                                    <TitleTemplate>
+
+                                    </TitleTemplate>
+
+                                    <Items>
+                                        <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-download" Tooltip="Download"/>
+
+                                        <DxToolbarItem Tooltip="Upload">
+                                            <div id="overviewDemoDropZone" role="button">
+                                                <label id="overviewDemoSelectButton" role="button">
+                                                    <p class="tb-icon tb-icon-upload" title="Upload"></p>
+                                                </label>
+                                            </div>
+                                        </DxToolbarItem>
+
+                                    </Items>
+                                </DxToolbar>
+                            </div>
+
+                            <div class="row">
+
+                                <div class="col-md-2 col-sm-12 p-1">
+                                    <div class="ltr">
+                                        <label class="@CaptionAttTagCss control-label">Tag</label>
+                                    </div>
+                                    <DxComboBox Data="@AdrTagList"
+                                                Value="@_SelectedValueTag"
+                                                ValueChanged="@((int tagidvalue) => OnValueChanged(tagidvalue))"
+                                                ListRenderMode="ListRenderMode.Entire"
+                                                FilteringMode="DataGridFilteringMode.Contains"
+                                                TextFieldName="Name"
+                                                ValueFieldName="ID"
+                                                DropDownWidthMode="DropDownWidthMode.EditorWidth"/>
+                                </div>
+
+                                <div class="col-md-2 col-sm-12 p-1">
+                                    @if (ShDate)
+                                    {
+                                        <div class="ltr">
+                                            <label class="control-label text-primary" role="button" title="تبدیل تاریخ" @onclick="() => ShDate = false">Shamsi Date</label>
+                                        </div>
+                                        <UI.Components.Shared.UC.UcDate @bind-SDateTime="@_att.Date"/>
+                                    }
+                                    @if (!ShDate)
+                                    {
+                                        <div class="ltr">
+                                            <label class="control-label text-info" role="button" title="تبدیل تاریخ" @onclick="() => ShDate = true">Miladi Date</label>
+                                        </div>
+                                        <BitDatePicker @bind-Value="@MyVal"
+                                                       IsMonthPickerVisible="true"
+                                                       ShowMonthPickerAsOverlay="true"
+                                                       DateFormat="yyyy/MM/dd"/>
+                                    }
+
+                                </div>
+
+                                <div class="col-md-2 col-sm-12 p-1">
+                                    <div class="ltr">
+                                        <label class="control-label">Note</label>
+                                    </div>
+
+                                    <DxTextBox @bind-Text="@_att.Note"
+                                               BindValueMode="BindValueMode.OnInput">
+                                    </DxTextBox>
+                                </div>
+
+                                <div class="ltr col-md-2 col-sm-12 p-1">
+                                    <label class="control-label">Out of Center</label>
+                                    <div style="border: 1px solid #ced4da; border-radius: 0.1875rem;">
+                                        <DxCheckBox @bind-Checked="@_att.OutOfCenter">
+                                            <small class="pe-2">Out of Center</small>
+                                        </DxCheckBox>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-2 col-sm-12 p-1">
+                                </div>
+
+                                <div class="d-flex flex-column col-md-2 col-sm-12 p-1">
+                                    <div>
+                                        <h7 class="control-label">
+                                            <small>حجم مدارک پیوست</small>
+                                        </h7>
+                                    </div>
+                                    <div>
+                                        <h7 class="text-danger">
+                                            <small>(IMG - @_imageLimitMb MB) </small><small> (PDF - @_pdfLimitMb MB)</small>
+                                        </h7>
+                                    </div>
+                                </div>
+
+                            </div>
+
+                            <div class="row border-bottom p-2">
+                                <div>
+                                    @foreach (var item in _AttTagList)
+                                    {
+                                        var tagId = item.AttTag;
+                                        string btStyle;
+                                        if (_SelectedTagID == tagId)
+                                            btStyle = "badge bg-info";
+                                        else
+                                            btStyle = "badge bg-light text-dark";
+
+                                        <label id="@tagId" role="button" class="@btStyle" @onclick="@(e => AttFileThumbnailLoad(tagId))">@item.AttTagName (@item.AttTagCount)</label>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row p-0 m-0">
+                    <div class="col-12">
+                        <div class="row pt-1" style="height: 215px; overflow-y: scroll;">
+
+                            @foreach (var item in _AttFileThumbnaiList)
+                            {
+                                var EAID = item.EAID;
+                                <div class="col-md-2 col-sm-6">
+                                    <div class="card shadow p-2" style="height: 210px; width: 150px;">
+                                        <div>
+                                            <div class="d-flex justify-content-between">
+                                                <label role="button" class="tb-icon tb-icon-close text-danger ps-2" title="حذف" @onclick="@(e => DoAttFileDel(EAID))"></label>
+                                                <h7 class="ps-2">
+                                                    <small>@item.AttTagName</small>
+                                                </h7>
+                                            </div>
+                                            <div style="text-align: center;">
+                                                @if (item.AttFileType == 2)
+                                                {
+                                                    <img src="images/icons/pdf.svg" role="button" @onclick="@(e => AttFileLoad(EAID))" style="width: 85%;"/>
+                                                }
+                                                else
+                                                {
+                                                    <img src="@item.AttFileThumbnail1" role="button" @onclick="@(e => AttFileLoad(EAID))" style="width: 85%;"/>
+                                                }
+
+                                            </div>
+                                            <div class="d-flex justify-content-between">
+                                                <h7 class="ps-2">
+                                                    <small>@item.Note</small>
+                                                </h7>
+                                                <h7 class="ps-2">
+                                                    <small>@item.Date</small>
+                                                </h7>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row p-0 m-0 pt-2">
+                    <div class="col-12">
+                        <div class="row pt-2" style="overflow-y: scroll;">
+                            @if (_att.EAID > 0)
+                            {
+                                <div class="col-md-12 col-sm-12">
+                                    <div class="card shadow p-3">
+
+                                        <div class="d-flex justify-content-between">
+
+                                            <DxComboBox Data="@AdrTagList"
+                                                        @bind-Value="@_att.AttTag"
+                                                        ListRenderMode="ListRenderMode.Entire"
+                                                        FilteringMode="DataGridFilteringMode.Contains"
+                                                        TextFieldName="Name"
+                                                        ValueFieldName="ID"
+                                                        DropDownWidthMode="DropDownWidthMode.EditorWidth"
+                                                        SizeMode="SizeMode.Small"
+                                                        SelectedItemChanged="@((ADR a) => SelectAdChanged(a))"/>
+
+                                            <label class="badge bg-info pt-2">@_att.AttTagName</label>
+
+                                        </div>
+
+                                        <div class="justify-content-between">
+                                            <div class="m-2" style="text-align: center;">
+                                                @if (_att.AttFileType == 1)
+                                                {
+                                                    <img src="@_att.AttFile1" style="width: 80%;"/>
+                                                }
+                                                @if (_att.AttFileType == 2)
+                                                {
+                                                    <DxPdfViewer CssClass="ltr w-100 pdf-viewer"
+                                                                 DocumentContent="@_att.AttFile"
+                                                                 ZoomLevel="1.25"/>
+                                                }
+                                            </div>
+                                        </div>
+                                        <div class="d-flex justify-content-between">
+                                            <label class="ps-2">
+                                                <small>@_att.Note</small>
+                                            </label>
+                                            <label class="ps-2">
+                                                <small>@_att.Date</small>
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<UI.Components.Shared.UC.MassagePopup.MassagePopup PopupVisible="@_PopupDialogVisible"
+                                                   PopupHeaderText="@_PopupHeaderText"
+                                                   PopupMessage="@_PopupBodyMassage"
+                                                   PopupClosed="@PopupClosed"
+                                                   @bind-PopupResult="@_PopupResult"
+                                                   ButtonText1="@_ButtonText1"
+                                                   ButtonText2="@_ButtonText2"
+                                                   IsWarningMessage="@_IsWarningMessage">
+
+</UI.Components.Shared.UC.MassagePopup.MassagePopup>
+
+<DxUpload @ref="MyUpload"
+          Name="myFile"
+          Visible="@UploadVisible"
+          AllowedFileExtensions="@(new List<string> { ".jpg", ".jpeg", ".pdf", "image/jpeg", "application/pdf" })"
+          ExternalSelectButtonCssSelector="#overviewDemoSelectButton"
+          ExternalDropZoneCssSelector="#overviewDemoDropZone"
+          ExternalDropZoneDragOverCssClass="bg-light border-secondary text-dark"
+          MaxFileSize="10000000"
+          UploadUrl="@GetUploadUrl()"
+          SelectedFilesChanged="@SelectedFilesChanged"
+          AllowMultiFileUpload="false"
+          ShowFileList="false"
+          CssClass="@(SelectedFilesCount > 0 ? "w-100" : string.Empty)"
+          FileUploaded="OnFileUploaded">
+</DxUpload>

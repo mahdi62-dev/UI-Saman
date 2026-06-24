@@ -1,0 +1,744 @@
+﻿@page "/ReportRun"
+@layout MainLayout
+@using System.Data
+@using System.Linq
+
+<PageTitle>سامان سلامت - @PageTitle</PageTitle>
+
+<div class="container-fluid report-page">
+    <div class="row g-3 report-row">
+
+        <!-- راست: Tree - پنل لیست گزارشات -->
+        <div class="report-col @(isReportListExpanded ? "expanded" : "collapsed")"
+             @onmouseenter="ExpandReportList"
+             @onmouseleave="CollapseReportList">
+
+            <!-- متن عمودی — فقط در حالت collapsed نمایش داده می‌شود -->
+            <span class="report-col-label">لیست گزارشات</span>
+
+            <div class="card report-card h-100">
+                <div class="card-body shadow">
+                    <h5 class="card-title text-center w-100 mb-0">لیست گزارشات</h5>
+
+                    <div class="tree-scroll rtl mt-2">
+                        <DxTreeView @ref="@treeView"
+                                    Data="@_reportRunList"
+                                    AnimationType="LayoutAnimationType.Slide"
+                                    FilterMinLength="2"
+                                    ShowFilterPanel="true"
+                                    FilterMode="NavigationFilterMode.EntireBranch"
+                                    AllowSelectNodes="true"
+                                    SelectionChanged="@SelectReportChanged"
+                                    CssClass="w-100"
+                                    NodeExpandCollapseAction="TreeViewNodeExpandCollapseAction.NodeClick">
+                            <DataMappings>
+                                <DxTreeViewDataMapping Text="FullName" Key="RepID" ParentKey="ParentID" />
+                            </DataMappings>
+                        </DxTreeView>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- چپ: Grid -->
+        <div class="report-col-grid @(isReportListExpanded ? "grid-shrink" : "grid-expand")">
+            <div class="card report-card h-100">
+                <div class="card-body shadow">
+
+                    <!-- Toolbar گزارش -->
+                    <div class="border-bottom mt-2">
+                        <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain">
+                            <TitleTemplate>
+                                <div class="d-flex align-items-center gap-2">
+                                    <h6 class="mb-0"><b>@SelectedReport</b></h6>
+                                    @if (!string.IsNullOrEmpty(_reportRun.FilterCaption))
+                                    {
+                                        <p class="rtl pe-4 text-muted mb-0">@_reportRun.FilterCaption</p>
+                                    }
+                                </div>
+                            </TitleTemplate>
+                            <Items>
+                                <DxToolbarItem Alignment="ToolbarItemAlignment.Right"
+                                               BeginGroup="true"
+                                               IconCssClass="tb-icon tb-icon-print"
+                                               Tooltip="چاپ / پیش نمایش"
+                                               Click="@ShowPrintPreview" />
+                                <DxToolbarItem Alignment="ToolbarItemAlignment.Right"
+                                               IconCssClass="tb-icon tb-icon-export-excel"
+                                               Tooltip="خروجی اکسل"
+                                               Click="@DoExportXlsx" />
+                            </Items>
+                        </DxToolbar>
+                    </div>
+
+                    <!-- فیلترهای تاریخ + دکمه جستجو در یک ردیف -->
+                    @if (DateVisible || StartDateVisible || EndDateVisible || CashDateVisible)
+                    {
+                        <div class="filter-row mt-1">
+                            <div class="filter-item">
+                                <label class="control-label">@_Date1Caption</label>
+                                <UI.Components.Shared.UC.UcDateTime @bind-SDateTime="@_Date1" />
+                            </div>
+                            <div class="filter-item">
+                                <label class="control-label">@_Date2Caption</label>
+                                <UI.Components.Shared.UC.UcDateTime @bind-SDateTime="@_Date2"
+                                                                    DefaultTime="@(new TimeSpan(23, 59, 0))" />
+                            </div>
+                            <div class="filter-btn-wrapper">
+                                <DxButton RenderStyle="ButtonRenderStyle.Primary"
+                                          IconCssClass="tb-icon tb-icon-search"
+                                          Text="چاپ"
+                                          Click="@DoRepRun" />
+                            </div>
+                        </div>
+                    }
+
+                    <!-- گرید نتایج -->
+                    <div class="grid-scroll mt-3 rtl" @ref="gridContainer">
+                        <DxGrid @ref="@MyGrid"
+                                Data="@_dtRepResult"
+                                ShowFilterRow="true"
+                                PageSize="@GridPageSize"
+                                PagerPosition="GridPagerPosition.Bottom"
+                                PageSizeSelectorVisible="true"
+                                CustomizeSummaryDisplayText="GridCustomizeSummaryDisplayText"
+                                SizeMode="SizeMode.Small"
+                                ShowGroupPanel="true"
+                                ColumnCaptionAlignment="GridTextAlignment.Right"
+                                CssClass="w-100 report-grid"
+                                CustomizeElement="OnCustomizeElement">
+                            <ToolbarTemplate>
+                                <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain">
+                                    <DxToolbarItem Text="انتخاب ستون"
+                                                   BeginGroup="true"
+                                                   Click="ColumnChooserButton_Click"
+                                                   IconCssClass="grid-toolbar-column-chooser" />
+                                    <DxToolbarItem Text="خروجی" IconCssClass="grid-toolbar-export">
+                                        <Items>
+                                            <DxToolbarItem Text="To XLSX" Click="ExportXlsxItem_Click" />
+                                        </Items>
+                                    </DxToolbarItem>
+                                </DxToolbar>
+                            </ToolbarTemplate>
+                            <Columns>
+                                @foreach (DataColumn repid in _dtRepResult.Columns)
+                                {
+                                    var caption = repid.ColumnName
+                                        .Replace("count", "")
+                                        .Replace("sum", "")
+                                        .Replace("avg", "");
+                                    <DxGridDataColumn Caption="@caption" FieldName="@repid.ColumnName" />
+                                }
+                            </Columns>
+                            <TotalSummary>
+                                @foreach (DataColumn repid in _dtRepResult.Columns)
+                                {
+                                    if (repid.ColumnName.Contains("avg"))
+                                    {
+                                        <DxGridSummaryItem SummaryType="GridSummaryItemType.Avg"
+                                                           FieldName="@repid.ColumnName" />
+                                    }
+                                    if (repid.ColumnName.Contains("sum"))
+                                    {
+                                        <DxGridSummaryItem SummaryType="GridSummaryItemType.Sum"
+                                                           FieldName="@repid.ColumnName" />
+                                    }
+                                    if (repid.ColumnName.Contains("count"))
+                                    {
+                                        <DxGridSummaryItem SummaryType="GridSummaryItemType.Count"
+                                                           FieldName="@repid.ColumnName" />
+                                    }
+                                }
+                            </TotalSummary>
+                        </DxGrid>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== Print Preview Popup ==================== -->
+<DxPopup @bind-Visible="@printPreviewVisible"
+         HeaderText="@printHeaderText"
+         Width="95vw" Height="95vh"
+         ShowFooter="true"
+         CloseOnOutsideClick="false"
+         Scrollable="true"
+         BodyCssClass="print-popup-body"
+         CssClass="print-preview-popup">
+    <BodyContentTemplate>
+        <div class="print-scroll" id="printContainer">
+            @if (printPages.Count > 0)
+            {
+                int pageNum = 0;
+                foreach (var pageRows in printPages)
+                {
+                    pageNum++;
+                    bool isLastPage = pageNum == printTotalPages;
+
+                    <div class="print-page @PrintOrientation" dir="rtl">
+
+                        <!-- Header -->
+                        <div class="print-header">
+                            <div class="print-header-right">
+                                <h7>کلینیک قلب و عروق دکتر برادران</h7>
+                            </div>
+                            <div class="print-header-center">
+                                <h7>@SelectedReport</h7>
+                            </div>
+                            <div class="print-header-left">
+                                @if (!string.IsNullOrEmpty(_reportRun?.FilterCaption))
+                                {
+                                    <h7>@_reportRun.FilterCaption</h7>
+                                }
+                            </div>
+                        </div>
+
+                        <!-- Table -->
+                        <div class="print-table-wrapper">
+                            <table class="print-table">
+                                <thead>
+                                    <tr>
+                                        <th class="col-row-num">ردیف</th>
+                                        @foreach (DataColumn col in _dtRepResult.Columns)
+                                        {
+                                            var caption = col.ColumnName
+                                                .Replace("count", "")
+                                                .Replace("sum", "")
+                                                .Replace("avg", "");
+                                            <th>@caption</th>
+                                        }
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @{
+                                        int rowNum = (pageNum - 1) * printRowsPerPage;
+                                        foreach (var row in pageRows)
+                                        {
+                                            rowNum++;
+                                            <tr>
+                                                <td class="col-row-num">@rowNum.ToString("N0", faIR)</td>
+                                                @foreach (DataColumn col in _dtRepResult.Columns)
+                                                {
+                                                    <td>@FormatPrintCell(row[col], col.ColumnName)</td>
+                                                }
+                                            </tr>
+                                        }
+                                    }
+                                </tbody>
+                                @if (isLastPage)
+                                {
+                                    var sumCols = _dtRepResult.Columns.Cast<DataColumn>()
+                                        .Where(c => c.ColumnName.Contains("sum")
+                                                 || c.ColumnName.Contains("avg")
+                                                 || c.ColumnName.Contains("count"))
+                                        .ToList();
+
+                                    if (sumCols.Any())
+                                    {
+                                        <tfoot>
+                                            <tr>
+                                                <th class="col-row-num">جمع کل</th>
+                                                @foreach (DataColumn col in _dtRepResult.Columns)
+                                                {
+                                                    <th>
+                                                        @{
+                                                            try
+                                                            {
+                                                                if (col.ColumnName.Contains("sum", StringComparison.OrdinalIgnoreCase))
+                                                                {
+                                                                    var sum = _dtRepResult.AsEnumerable()
+                                                                        .Sum(r => r[col] == DBNull.Value ? 0 : Convert.ToDecimal(r[col]));
+                                                                    @sum.ToString("N0", faIR)
+                                                                }
+                                                                else if (col.ColumnName.Contains("avg", StringComparison.OrdinalIgnoreCase))
+                                                                {
+                                                                    var avg = _dtRepResult.AsEnumerable()
+                                                                        .Average(r => r[col] == DBNull.Value ? 0 : Convert.ToDecimal(r[col]));
+                                                                    @avg.ToString("N2", faIR)
+                                                                }
+                                                                else if (col.ColumnName.Contains("count", StringComparison.OrdinalIgnoreCase))
+                                                                {
+                                                                    @_dtRepResult.Rows.Count.ToString("N0", faIR)
+                                                                }
+                                                            }
+                                                            catch { }
+                                                        }
+                                                    </th>
+                                                }
+                                            </tr>
+                                        </tfoot>
+                                    }
+                                }
+                            </table>
+                        </div>
+
+                        <!-- Footer -->
+                        <div class="print-footer">
+                            <div class="print-footer-right">
+                                <span>صفحه @pageNum.ToString("N0", faIR) از @printTotalPages.ToString("N0", faIR)</span>
+                            </div>
+                            <div class="print-footer-left">
+                                <span>سامان سلامت - </span>
+                                <span>تاریخ چاپ: @DateTime.Now.ToString("yyyy/MM/dd HH:mm", faIR)</span>
+                            </div>
+                        </div>
+
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="print-page @PrintOrientation" dir="rtl">
+                    <div style="text-align:center; padding:40px; color:#888">
+                        داده ای برای نمایش وجود ندارد
+                    </div>
+                </div>
+            }
+        </div>
+    </BodyContentTemplate>
+    <FooterContentTemplate>
+        <DxButton RenderStyle="ButtonRenderStyle.Secondary"
+                  Text="چرخش کاغذ"
+                  IconCssClass="oi oi-loop"
+                  Click="@TogglePrintOrientation" />
+        <div style="flex:1"></div>
+        <DxButton RenderStyle="ButtonRenderStyle.Primary"
+                  IconCssClass="tb-icon tb-icon-print"
+                  Text="چاپ"
+                  Click="@PrintReport" />
+    </FooterContentTemplate>
+</DxPopup>
+
+<style>
+    /* ==================== صفحه اصلی ==================== */
+    .report-page {
+        padding: 0.75rem;
+        margin: 0;
+        height: calc(100vh - 60px);
+        overflow: hidden;
+        background: #f8f9fa;
+    }
+
+    .report-row {
+        height: 100%;
+        margin: 0 !important;
+        flex-wrap: nowrap;
+    }
+
+    /* ==================== پنل راست - لیست گزارشات ==================== */
+    .report-col {
+        transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        padding: 0 !important;
+        margin: 0 !important;
+        height: 100%;
+        overflow: hidden;
+    }
+
+        .report-col.expanded {
+            width: 340px;
+            min-width: 340px;
+        }
+
+        .report-col.collapsed {
+            width: 56px;
+            min-width: 56px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+            .report-col.collapsed .report-card {
+                display: none;
+            }
+
+    /* لیبل عمودی فقط در حالت collapsed */
+    .report-col-label {
+        display: none;
+        color: white;
+        font-size: 1rem;
+        font-weight: 600;
+        white-space: nowrap;
+        writing-mode: vertical-rl;
+        transform: rotate(180deg);
+        letter-spacing: 2px;
+        user-select: none;
+    }
+
+    .report-col.collapsed .report-col-label {
+        display: block;
+    }
+
+    /* ==================== پنل چپ - گرید ==================== */
+    .report-col-grid {
+        flex: 1;
+        padding: 0 !important;
+        margin: 0 !important;
+        height: 100%;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        min-width: 0;
+    }
+
+        .report-col-grid.grid-shrink,
+        .report-col-grid.grid-expand {
+            margin-right: 12px !important;
+        }
+
+    /* ==================== کارت‌ها ==================== */
+    .report-card {
+        border: none;
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        background: white;
+        height: 100%;
+        animation: slideIn 0.4s ease-out;
+    }
+
+        .report-card .card-body {
+            padding: 1rem;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+    @@keyframes slideIn {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* ==================== محتوای پنل راست ==================== */
+    .tree-scroll {
+        flex: 1;
+        overflow-y: auto;
+        overflow-x: hidden;
+        padding-right: 4px;
+    }
+
+        .tree-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .tree-scroll::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+
+        .tree-scroll::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px;
+        }
+
+            .tree-scroll::-webkit-scrollbar-thumb:hover {
+                background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+            }
+
+    /* ==================== فیلتر ردیف ==================== */
+    .filter-row {
+        display: flex;
+        flex-direction: row;
+        align-items: flex-end;
+        gap: 0.75rem;
+        flex-wrap: nowrap;
+        margin-bottom: 0.75rem;
+        flex-shrink: 0;
+    }
+
+    .filter-item {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+    }
+
+        .filter-item .control-label {
+            font-size: 0.875rem;
+            color: #495057;
+            margin: 0;
+        }
+
+    .filter-btn-wrapper {
+        display: flex;
+        align-items: flex-end;
+    }
+
+    /* ==================== اسکرول گرید ==================== */
+    .grid-scroll {
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
+    }
+
+        .grid-scroll::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        .grid-scroll::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+
+        .grid-scroll::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px;
+        }
+
+            .grid-scroll::-webkit-scrollbar-thumb:hover {
+                background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+            }
+
+    /* ==================== استایل گرید اصلی - Zebra Striping ==================== */
+    .report-grid :deep(tbody tr:nth-child(even)) {
+        background-color: #fafafa !important;
+    }
+
+    .report-grid :deep(tbody tr:nth-child(odd)) {
+        background-color: white !important;
+    }
+
+    .report-grid :deep(tbody tr:hover) {
+        background-color: #f0f0f0 !important;
+    }
+
+    /* ==================== دکمه جستجو ==================== */
+    .btn-search {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        border: none;
+        background: linear-gradient(135deg, #0d6efd 0%, #0dcaf0 100%);
+        color: white;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 12px rgba(13, 110, 253, 0.3);
+        flex-shrink: 0;
+    }
+
+        .btn-search:hover {
+            transform: rotate(90deg) scale(1.05);
+            box-shadow: 0 6px 20px rgba(13, 110, 253, 0.5);
+        }
+
+        .btn-search:active {
+            transform: rotate(90deg) scale(0.95);
+        }
+
+        .btn-search i {
+            font-size: 1.25rem;
+        }
+
+    /* ==================== چاپ - Popup ==================== */
+    .print-popup-body {
+        background: #f5f5f5;
+        padding: 0;
+    }
+
+    .print-scroll {
+        height: 100%;
+        overflow-y: auto;
+        padding: 20px;
+    }
+
+        .print-scroll::-webkit-scrollbar {
+            width: 10px;
+        }
+
+        .print-scroll::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+
+        .print-scroll::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 5px;
+        }
+
+    /* ==================== صفحه چاپ ==================== */
+    .print-page {
+        background: white;
+        margin: 0 auto 20px;
+        padding: 20mm 15mm;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        position: relative;
+        min-height: 297mm;
+        display: flex;
+        flex-direction: column;
+    }
+
+        .print-page.portrait {
+            width: 210mm;
+            min-height: 297mm;
+        }
+
+        .print-page.landscape {
+            width: 297mm;
+            min-height: 210mm;
+        }
+
+    .print-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 0;
+        border-bottom: 2px solid #667eea;
+        margin-bottom: 15px;
+        gap: 10px;
+    }
+
+    .print-header-right,
+    .print-header-center,
+    .print-header-left {
+        flex: 1;
+    }
+
+    .print-header-right {
+        text-align: right;
+    }
+
+    .print-header-center {
+        text-align: center;
+        font-weight: bold;
+    }
+
+    .print-header-left {
+        text-align: left;
+    }
+
+    .print-header h7 {
+        font-size: 14px;
+        font-weight: 600;
+        color: #2c3e50;
+        margin: 0;
+    }
+
+    .print-table-wrapper {
+        flex: 1;
+        overflow: visible;
+        margin-bottom: 15px;
+    }
+
+    .print-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 11px;
+    }
+
+        .print-table th {
+            background: #f5f5f5;
+            color: #333;
+            padding: 8px 6px;
+            text-align: center;
+            font-weight: 600;
+            border: 1px solid #ddd;
+        }
+
+        .print-table td {
+            padding: 6px;
+            text-align: center;
+            border: 1px solid #ddd;
+        }
+
+        .print-table tbody tr:nth-child(even) {
+            background-color: #fafafa;
+        }
+
+        .print-table tbody tr:hover {
+            background-color: #e9ecef;
+        }
+
+        .print-table tfoot th {
+            background: #e9ecef;
+            color: #333;
+            padding: 8px 6px;
+            font-weight: 700;
+            border: 1px solid #ddd;
+        }
+
+    .col-row-num {
+        width: 50px;
+        min-width: 50px;
+    }
+
+    .print-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 0;
+        border-top: 2px solid #667eea;
+        margin-top: auto;
+        font-size: 11px;
+        color: #555;
+    }
+
+    .print-footer-right {
+        text-align: right;
+        flex: 1;
+    }
+
+    .print-footer-left {
+        text-align: left;
+        flex: 1;
+    }
+
+    /* ==================== Media Query برای چاپ واقعی ==================== */
+    @@media print {
+        .print-page {
+            box-shadow: none;
+            margin: 0;
+            page-break-after: always;
+        }
+
+            .print-page:last-child {
+                page-break-after: auto;
+            }
+
+        .print-scroll {
+            overflow: visible;
+            padding: 0;
+        }
+
+        @@page {
+            margin: 0;
+            size: A4;
+        }
+
+        .print-page.landscape {
+            size: A4 landscape;
+        }
+    }
+
+    .rtl {
+        direction: rtl;
+        text-align: right;
+    }
+</style>
+
+@code {
+    private bool isReportListExpanded = false;
+
+    private void ExpandReportList()
+    {
+        isReportListExpanded = true;
+    }
+
+    private void CollapseReportList()
+    {
+        isReportListExpanded = false;
+    }
+}

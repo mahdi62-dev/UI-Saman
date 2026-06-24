@@ -1,0 +1,260 @@
+﻿@using APP
+@layout MainLayout
+
+<div class="card shadow h-99">
+    <div class="card-body">
+        <div class="col-md-12 text-center pb-0">
+            <div class="border-bottom" alt="پذیرش">
+
+                <div class="d-flex justify-content-center pb-3">
+
+                    <div id="dropzone-external" role="button" class="d-flex justify-content-center w-25" title="Upload Photo" style="">
+
+                        @if (!string.IsNullOrEmpty(_AppDataState.EncCur.EncPhoto))
+                        {
+                            <img src="@_AppDataState.EncCur.EncPhoto" width="68" height="64" class="shadow rounded-circle"/>
+                        }
+                        else
+                        {
+                            @if (_AppDataState.EncCur.EncType == 0)
+                            {
+                                @if (_AppDataState.EncCur.Gender != 2)
+                                {
+                                    <p class="p-0 m-0 tb-icon-4 tb-icon-profile-male"></p>
+                                }
+
+                                @if (_AppDataState.EncCur.Gender == 2)
+                                {
+                                    <p class="p-0 m-0 tb-icon-4 tb-icon-profile-female"></p>
+                                }
+                            }
+
+                            @if (_AppDataState.EncCur.EncType > 0)
+                            {
+                                <p class="p-0 m-0  tb-icon-4 tb-icon-encnew text-secondary"></p>
+                            }
+                        }
+                    </div>
+
+                </div>
+
+                <div class="mb-0 mt-0 justify-content-center">
+                    <h5>@_AppDataState.EncCur.FirstName&nbsp;@_AppDataState.EncCur.LastName</h5>
+
+                    <div class="d-flex justify-content-center ps-4">
+
+                        <div class="ps-2 pt-1">
+                            <p class="tb-icon tb-icon-double-right" role="button" @onclick="@(e => EncNavigate(100))" ald="EncLast"></p>
+                        </div>
+
+                        <div class="ps-2 pt-1">
+                            <p class="tb-icon tb-icon-right" role="button" @onclick="@(e => EncNavigate(101))" alt="EncNext"></p>
+                        </div>
+
+                        <div style="width: 100px;">
+                            <DxMaskedInput @bind-Value="@_AppDataState.EncCur.EncID"
+                                           @onkeyup="@EncID_keyup"
+                                           Enabled="@Enabled"
+                                           Mask="@MaskValid.MaskNum"
+                                           MaskMode="@MaskMode.RegEx"
+                                           InputCssClass="text-center"
+                                           BindValueMode="BindValueMode.OnInput">
+                                <DxRegExMaskProperties PlaceholdersVisible="false"/>
+                            </DxMaskedInput>
+                        </div>
+
+                        <div class="pe-2 pt-1">
+                            <p class="tb-icon tb-icon-left" role="button" @onclick="@(e => EncNavigate(102))" alt="EncPre"></p>
+                        </div>
+
+                    </div>
+
+
+                    <p class="mx-auto pt-2" dir="ltr">
+                        <small>@_AppDataState.EncCur.StartDate</small>
+                    </p>
+                    <p class="mx-auto">
+                        <small>@_AppDataState.EncCur.Age ساله فرزند @_AppDataState.EncCur.FatherName</small>
+                    </p>
+                    <p class="badge rounded-pill bg-info">بخش @_AppDataState.EncCur.DepName</p>
+                    <p class="mx-auto">
+                        <small>دکتر @_AppDataState.EncCur.DrName</small>
+                    </p>
+
+                </div>
+            </div>
+
+            @if (IsPage)
+            {
+                <div class="border-bottom" style="background-color: #F4F5F7" alt="برگه">
+                    <div class="d-flex justify-content-center  pt-2">
+
+                        @if (_pageList.Count > 1)
+                        {
+                            <div class="ps-2 pt-1">
+                                <p class="tb-icon tb-icon-double-right" role="button" @onclick="@(e => PageNavigate(100))" alt="PageLast"></p>
+                            </div>
+
+                            <div class="ps-2 pt-1">
+                                <p class="tb-icon tb-icon-right" role="button" @onclick="@(e => PageNavigate(101))" alt="PageNext"></p>
+                            </div>
+                        }
+
+                        <div style="width: 100px;">
+                            <DxMaskedInput @bind-Value="@_AppDataState.PageCur.PageCode"
+                                           @onkeyup="@PageCode_keyup"
+                                           Enabled="@Enabled"
+                                           Mask="@MaskValid.MaskNum"
+                                           MaskMode="@MaskMode.RegEx"
+                                           InputCssClass="text-center">
+                                <DxRegExMaskProperties PlaceholdersVisible="false"/>
+                            </DxMaskedInput>
+                        </div>
+
+                        @if (_pageList.Count > 1)
+                        {
+                            <div class="ps-2 pt-1">
+                                <p class="tb-icon tb-icon-left" role="button" @onclick="@(e => PageNavigate(102))" alt="PagePre"></p>
+                            </div>
+
+                            <div class="ps-2 pt-1">
+                                <p class="tb-icon tb-icon-double-left" role="button" @onclick="@(e => PageNavigate(103))" alt="PageFirst"></p>
+                            </div>
+                        }
+
+                    </div>
+
+                    <p class="mx-auto pt-1" dir="ltr">
+                        <small>@_AppDataState.PageCur.Date</small>
+                    </p>
+                    <p class="mx-auto">
+                        <small>بخش @_AppDataState.EncCur.DepName</small>
+                    </p>
+                    <p class="mx-auto">
+                        <small>دکتر @_AppDataState.EncCur.DrName</small>
+                    </p>
+
+                    @if (_AppDataState.PageCur.IsReadOnly)
+                    {
+                        <p class="mx-auto mb-1 tb-icon tb-icon-lock-alt" title="تسویه شده" style="color: red"></p>
+                    }
+
+                </div>
+            }
+
+
+            <div class="d-block align-items-center justify-content-center mt-0">
+                @if (_AppDataState.EncCur.EncStatus == 5)
+                {
+                    <p class="m-1 mx-auto" style="color: red">@_AppDataState.EncCur.EncStatusName </p>
+                }
+                else
+                {
+                    <p class="m-1 mx-auto text-muted">
+                        <small>@_AppDataState.EncCur.EncStatusName</small>
+                    </p>
+                }
+                <p class="m-0 mx-auto text-muted">
+                    <small>بیمه @_AppDataState.EncCur.InsuranceName</small>
+                </p>
+                @if (_AppDataState.EncCur.Insurance2 > 1)
+                {
+                    <p class="m-0 mx-auto text-muted">
+                        <small>بیمه تکمیلی @_AppDataState.EncCur.InsuranceName2</small>
+                    </p>
+                }
+                <p class="m-1 mx-auto text-muted">
+                    <small>کد شناسه @_AppDataState.EncCur.PatientID</small>
+                </p>
+                <p class="m-0 mx-auto text-muted">
+                    <small>کد ملی @_AppDataState.EncCur.NationalCode</small>
+                </p>
+
+            </div>
+
+
+            <div class="d-flex justify-content-center">
+                <label class="badge rounded-pill bg-dark m-1">@_AppDataState.EncCur.ChiefComplaintName</label>
+
+                @if (_AppDataState.EncCur.UnderlyingDisease > 0)
+                {
+                    <label class="badge rounded-pill bg-danger m-1">@_AppDataState.EncCur.UnderlyingDiseaseName</label>
+                }
+
+            </div>
+
+
+            @*<div class="d-flex justify-content-center">
+            @if (@_AppDataState.EncCur.ModID == 9)
+            {
+            <button class="btn btn-success m-1" @onclick="@EncAddToQDr">اضافه به لیست پزشک</button>
+            }
+            </div>*@
+
+            <div class="d-flex justify-content-center">
+                <img alt="" src="@QRByte" width="100"/>
+            </div>
+
+            <div class="d-flex justify-content-center">
+                <p class="clearfix m-0">
+                    <span class="float-right">
+                        <small> دفعات پذیرش</small>
+                    </span>
+                    <span class="float-right text-muted">
+                        <small> @_AppDataState.EncCur.OutEncCount</small>
+                    </span>
+                </p>
+            </div>
+
+            <div class="d-flex justify-content-center">
+                @if (_AppDataState.EncCur.InEncCount > 0)
+                {
+                    <p class="clearfix m-1">
+                        <span class="float-right">
+                            <small> سابقه بستری</small>
+                        </span>
+                        <span class="float-right text-muted">
+                            <small>@_AppDataState.EncCur.InEncCount</small>
+                        </span>
+                    </p>
+                }
+            </div>
+
+            <div class="d-flex justify-content-center">
+                @if (!string.IsNullOrEmpty(_AppDataState.EncCur.ReferDrText))
+                {
+                    <small> معرف: دکتر @_AppDataState.EncCur.ReferDrText</small>
+                }
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<UI.Components.Shared.UC.MassagePopup.MassagePopup PopupVisible="@_PopupDialogVisible"
+                                                   PopupHeaderText="@_PopupHeaderText"
+                                                   PopupMessage="@_PopupBodyMassage"
+                                                   PopupClosed="@PopupClosed"
+                                                   ButtonText1="@_ButtonText1"
+                                                   IsWarningMessage="@_IsWarningMessage">
+</UI.Components.Shared.UC.MassagePopup.MassagePopup>
+
+
+@if (IsDrDesk1 || IsEncCur)
+{
+    <CascadingValue Value="this">
+        <DrDeskSidebarSetting/>
+    </CascadingValue>
+}
+<DxFileInput Visible="@false"
+             MaxFileSize="1000000"
+             FilesUploading="@OnFilesUploading"
+             CssClass="dropZone-owner"
+             ExternalSelectButtonCssSelector="#dropzone-external"
+             ExternalDropZoneCssSelector="#dropzone-external"
+             ExternalDropZoneDragOverCssClass="dropzone-hover"
+             AcceptedFileTypes="@(new List<string> { ".jpg", ".jpeg", "image/jpeg" })"
+             AllowMultiFileUpload="false"
+             ShowFileList="false"
+             AllowCancel="false">
+</DxFileInput>

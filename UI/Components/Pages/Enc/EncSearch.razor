@@ -1,0 +1,276 @@
+﻿@page "/EncSearch"
+@using APP
+
+
+@layout MainLayout
+@*<UI.Components.Shared.UC.SAC.SAC />*@
+<PageTitle>سامان سلامت - @PageTitle</PageTitle>
+
+<div class="container-fluid h-99">
+<div class="row h-99">
+<div class="col-md-3 col-sm-12 grid-margin stretch-card">
+    @*REF برای دسترسی به متدهای کامپوننت*@
+    <UI.Components.Shared.UC.Enc.EncSidebar @ref="_encSidebar" IsPage="false" @bind-Page="_page"></UI.Components.Shared.UC.Enc.EncSidebar>
+</div>
+
+<div class="col-md-9 col-sm-12 stretch-card">
+<div class="row">
+    <div class="col-lg-12 col-md-12 col-sm-12 stretch-card">
+        <div class="card shadow">
+            <div class="card-body">
+
+                <div class="border-bottom mt-4">
+                    <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain">
+                        <Items>
+                            <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-search" Tooltip="جستجو" Click="@DoEncSearch"/>
+                            <DxToolbarItem IconCssClass="tb-icon tb-icon-print" Tooltip="پرینت"/>
+                        </Items>
+                    </DxToolbar>
+                </div>
+
+                <div class="row border-bottom pb-4">
+                    <!-- کد پذیرش -->
+                    <div class="col-md-2 col-sm-6 mt-2">
+                        <label class="control-label">کد پذیرش</label>
+                        <DxMaskedInput @bind-Value="@_enc.EncID"
+                                       Mask="@MaskValid.MaskNum"
+                                       MaskMode="@MaskMode.RegEx">
+                            <DxRegExMaskProperties PlaceholdersVisible="false"/>
+                        </DxMaskedInput>
+                    </div>
+
+                    <!-- نام -->
+                    <div class="col-md-2 col-sm-6 mt-2">
+                        <label class="control-label">نام</label>
+                        <DxMaskedInput @bind-Value="@_enc.FirstName"
+                                       Mask="@MaskValid.MaskPersian"
+                                       MaskMode="@MaskMode.RegEx">
+                            <DxRegExMaskProperties PlaceholdersVisible="false"/>
+                        </DxMaskedInput>
+                    </div>
+
+                    <!-- نام خانوادگی -->
+                    <div class="col-md-2 col-sm-6 mt-2">
+                        <label class="control-label">نام خانوادگی</label>
+                        <DxMaskedInput @bind-Value="@_enc.LastName"
+                                       Mask="@MaskValid.MaskPersian"
+                                       MaskMode="@MaskMode.RegEx">
+                            <DxRegExMaskProperties PlaceholdersVisible="false"/>
+                        </DxMaskedInput>
+                    </div>
+
+                    <!-- نام پدر -->
+                    <div class="col-md-2 col-sm-6 mt-2">
+                        <label class="control-label">نام پدر</label>
+                        <DxMaskedInput @bind-Value="@_enc.FatherName"
+                                       Mask="@MaskValid.MaskPersian"
+                                       MaskMode="@MaskMode.RegEx">
+                            <DxRegExMaskProperties PlaceholdersVisible="false"/>
+                        </DxMaskedInput>
+                    </div>
+
+                    <!-- کد ملی -->
+                    <div class="col-md-2 col-sm-6 mt-2">
+                        <label class="control-label">کد ملی</label>
+                        <DxMaskedInput @bind-Value="@_enc.NationalCode"
+                                       Mask="@MaskValid.MaskNationalCode"
+                                       MaskMode="@MaskMode.RegEx">
+                            <DxRegExMaskProperties PlaceholdersVisible="false"/>
+                        </DxMaskedInput>
+                    </div>
+
+                    <!-- کد بیمار -->
+                    <div class="col-md-2 col-sm-6 mt-2">
+                        <label class="control-label">کد بیمار</label>
+                        <DxMaskedInput @bind-Value="@_enc.PatientID"
+                                       Mask="@MaskValid.MaskNum"
+                                       MaskMode="@MaskMode.RegEx">
+                            <DxRegExMaskProperties PlaceholdersVisible="false"/>
+                        </DxMaskedInput>
+                    </div>
+
+                    @if (!_ISEndDate)
+                    {
+                        _enc.EndDate = null;
+                        _enc.EndDate1 = null;
+                        <!-- از تاریخ پذیرش -->
+                        <div class="col-md-2 col-sm-6 mt-2">
+
+                            <div class="d-flex align-items-center  mb-1">
+                                <label class="control-label">از تاریخ پذیرش</label>
+                                <p class="tb-icon tb-icon-date-switch text-primary" role="button" title="پذیرش/ترخیص" @onclick="() => _ISEndDate = true"></p>
+                            </div>
+                            @*  <p class="tb-icon tb-icon-date-switch"></p>
+                                    <label class="control-label">از تاریخ پذیرش</label> *@
+
+                            <UI.Components.Shared.UC.UcDate @bind-SDateTime="@_enc.StartDate"/>
+                        </div>
+                        <!-- تا تاریخ پذیرش -->
+                        <div class="col-md-2 col-sm-6 mt-2">
+                            <label class="control-label">تا تاریخ پذیرش</label>
+                            <UI.Components.Shared.UC.UcDate @bind-SDateTime="@_enc.StartDate1"/>
+                        </div>
+                    }
+
+                    @if (_ISEndDate)
+                    {
+                        _enc.StartDate = null;
+                        _enc.StartDate1 = null;
+                        <!-- از تاریخ ترخیص -->
+                        <div class="col-md-2 col-sm-6 mt-2">
+
+                            <div class="d-flex align-items-center  mb-1">
+                                <label class="control-label">از تاریخ ترخیص</label>
+                                <p class="tb-icon tb-icon-date-switch text-primary" role="button" title="پذیرش/ترخیص" @onclick="() => _ISEndDate = false"></p>
+                            </div>
+                            <UI.Components.Shared.UC.UcDate @bind-SDateTime="@_enc.EndDate"/>
+                        </div>
+                        <!-- تا تاریخ ترخیص -->
+                        <div class="col-md-2 col-sm-6 mt-2">
+                            <label class="control-label">تا تاریخ ترخیص</label>
+                            <UI.Components.Shared.UC.UcDate @bind-SDateTime="@_enc.EndDate1"/>
+                        </div>
+                    }
+
+                    <!-- بخش -->
+                    <div class="col-md-2 col-sm-6 mt-2">
+                        <label class="control-label">بخش</label>
+                        <DxComboBox Data="@EncDepList"
+                                    @bind-Value="@_enc.DepID"
+                                    ListRenderMode="ListRenderMode.Entire"
+                                    FilteringMode="DataGridFilteringMode.Contains"
+                                    TextFieldName="Name"
+                                    ValueFieldName="DepID"
+                                    DropDownWidthMode="DropDownWidthMode.EditorWidth"/>
+                    </div>
+
+                    <!-- پزشک -->
+                    <div class="col-md-2 col-sm-6 mt-2">
+                        <label class="control-label">پزشک</label>
+                        <DxComboBox Data="@EncDrList"
+                                    @bind-Value="@_enc.DrID"
+                                    ListRenderMode="ListRenderMode.Entire"
+                                    FilteringMode="DataGridFilteringMode.Contains"
+                                    TextFieldName="Name"
+                                    ValueFieldName="DrID"
+                                    DropDownWidthMode="DropDownWidthMode.EditorWidth"/>
+                    </div>
+
+                    <!-- نوع پذیرش -->
+                    <div class="col-md-2 col-sm-6 mt-2">
+                        <label class="control-label">نوع پذیرش</label>
+                        <DxComboBox Data="@EncDrList"
+                                    @bind-Value="@_enc.DrID"
+                                    ListRenderMode="ListRenderMode.Entire"
+                                    FilteringMode="DataGridFilteringMode.Contains"
+                                    TextFieldName="Name"
+                                    ValueFieldName="DrID"
+                                    DropDownWidthMode="DropDownWidthMode.EditorWidth"/>
+                    </div>
+
+                    <!-- وضعیت بیمار -->
+                    <div class="col-md-2 col-sm-6 mt-2">
+                        <label class="control-label">وضعیت بیمار</label>
+                        <DxComboBox Data="@EncDrList"
+                                    @bind-Value="@_enc.DrID"
+                                    ListRenderMode="ListRenderMode.Entire"
+                                    FilteringMode="DataGridFilteringMode.Contains"
+                                    TextFieldName="Name"
+                                    ValueFieldName="DrID"
+                                    DropDownWidthMode="DropDownWidthMode.EditorWidth"/>
+                    </div>
+
+                    <!-- وضعیت حساب -->
+                    <div class="col-md-2 col-sm-6 mt-2">
+                        <label class="control-label">وضعیت حساب</label>
+                        <DxComboBox Data="@EncDrList"
+                                    @bind-Value="@_enc.DrID"
+                                    ListRenderMode="ListRenderMode.Entire"
+                                    FilteringMode="DataGridFilteringMode.Contains"
+                                    TextFieldName="Name"
+                                    ValueFieldName="DrID"
+                                    DropDownWidthMode="DropDownWidthMode.EditorWidth"/>
+                    </div>
+
+                    <!-- بیمه -->
+                    <div class="col-md-2 col-sm-6 mt-2">
+                        <label class="control-label">بیمه</label>
+                        <DxComboBox Data="@InsuranceList"
+                                    @bind-Value="@_enc.Insurance"
+                                    ListRenderMode="ListRenderMode.Entire"
+                                    FilteringMode="DataGridFilteringMode.Contains"
+                                    TextFieldName="Name"
+                                    ValueFieldName="InsuranceID"
+                                    DropDownWidthMode="DropDownWidthMode.EditorWidth"/>
+                    </div>
+
+                    <!-- شماره بیمه -->
+                    <div class="col-md-2 col-sm-6 mt-2">
+                        <label class="control-label">شماره بیمه</label>
+                        <DxTextBox @bind-Text="@_enc.InsuranceNumber">
+                        </DxTextBox>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="row pt-3">
+    <div class="col-lg-12 col-md-12 col-sm-12 stretch-card">
+        <div class="card shadow">
+            <div class="card-body">
+                <div class="col-md-12">
+                    <div class="row">
+
+                        <DxGrid @ref="@MyGrid"
+                                Data="@_EncList"
+                                PageSize="10"
+                                ShowFilterRow="true"
+                                ValidationEnabled="false"
+                                KeyFieldName="PatientID"
+                                AllowSelectRowByClick="false"
+                                SelectionMode="GridSelectionMode.Single"
+                                RowClick="OnRowClick"
+                                PagerNavigationMode="PagerNavigationMode.Auto"
+                                PageSizeSelectorVisible="true"
+                                PageSizeSelectorAllRowsItemVisible="true"
+                                PageSizeSelectorItems="@(new[] { 5, 10, 20 })"
+                                ShowGroupPanel="true"
+                                CustomizeGroupValueDisplayText="Grid_CustomizeGroupValueDisplayText"
+                                CssClass="p-0"
+                                SizeMode="SizeMode.Small">
+
+                            <Columns>
+                                <DxGridDataColumn Caption="کد بیمار" FieldName="PatientID" Width="10%" GroupIndex="0"/>
+                                <DxGridDataColumn Caption="کد بیمار" FieldName="PatientID" Width="10%"/>
+                                <DxGridDataColumn Caption="نام" FieldName="FirstName" Width="15%"/>
+                                <DxGridDataColumn Caption="نام خانوادگی" FieldName="LastName" Width="15%"/>
+                                <DxGridDataColumn Caption="نام پدر" FieldName="FatherName" Width="15%"/>
+                                <DxGridDataColumn Caption="کد ملی" FieldName="NationalCode" Width="10%"/>
+                                <DxGridDataColumn Caption="کد پذیرش" FieldName="EncID" Width="10%"/>
+                                <DxGridDataColumn Caption="تاریخ پذیرش" FieldName="StartDate" Width="20%"/>
+                                <DxGridDataColumn Caption="نوع پذیرش" FieldName="EncTypeName" Width="15%"/>
+                                <DxGridDataColumn Caption="بخش" FieldName="DepName" Width="15%"/>
+                                <DxGridDataColumn Caption="پزشک" FieldName="DrName" Width="15%"/>
+                                <DxGridDataColumn Caption="بیمه" FieldName="InsuranceName" Width="15%"/>
+                                <DxGridDataColumn Caption="وضعیت بیمار" FieldName="EncStatusName" Width="15%"/>
+                                <DxGridDataColumn Caption="سرویس" FieldName="EncServiceName" Width="15%"/>
+                                <DxGridDataColumn Caption="علت مراجعه" FieldName="ChiefComplaintName" Width="20%"/>
+                            </Columns>
+
+                            <TotalSummary>
+                                <DxGridSummaryItem SummaryType="GridSummaryItemType.Count"
+                                                   FieldName="PatientID"/>
+                            </TotalSummary>
+
+                        </DxGrid>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+</div>
+
+</div>

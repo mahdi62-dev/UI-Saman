@@ -1,0 +1,50 @@
+﻿@if (!_AppDataState.IsMobileLayout)
+{
+    <DxToolbarItem Text="انتخاب انبار" IconCssClass="ms-2 tb-icon tb-icon-warehouse" BeginGroup="true" CssClass="pe-3">
+        <Items>
+
+            @foreach (var storage in StorageList)
+            {
+                <DxToolbarItem Text="@storage.Name"
+                               IconCssClass="ms-2 tb-icon tb-icon-warehouse-1"
+                               Tooltip="@storage.Name"
+                               Click="@(e => SelectStorage(storage.StorageID, storage.Name, true))"/>
+            }
+
+        </Items>
+    </DxToolbarItem>
+
+    <DxToolbarItem Name="Center" Text="@_AppDataState.InvStorage.Name" CssClass="ms-4 text-success fs-6"/>
+    @if (_enabledItem)
+    {
+        <DxToolbarItem Name="Center" BeginGroup="true" IconCssClass="tb-icon tb-icon-file-input" Tooltip="ورودی انبار" Click="@DoInvInput"/>
+        <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-file-output" Tooltip="خروجی انبار" Click="@DoInvOutput"/>
+        <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-Inv-stock" Tooltip="موجودی" Click="@DoInvStock"/>
+        <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-Inv-output" Tooltip="حواله خروجی مصرفی" Click="@DoInvFromServiceReg"/>
+        @*       <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-attach" Tooltip="کاردکس انبار"/>
+                 <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-drdesk" Tooltip="انبارگردانی"/>
+                 <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-drdesk" Tooltip="درخواست خرید"/> *@
+    }
+}
+
+else
+
+{
+    <DxToolbarItem BeginGroup="true" IconCssClass="tb-icon tb-icon-home-1" Alignment="ToolbarItemAlignment.Left">
+        <Items>
+            @if (_enabledItem)
+            {
+                <DxToolbarItem Name="Center" Text="@_AppDataState.InvStorage.Name" CssClass="text-success"/>
+                <DxToolbarItem Name="Center" BeginGroup="true" IconCssClass="tb-icon tb-icon-file-input" Tooltip="ورودی انبار" Click="@DoInvInput"/>
+                <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-file-output" Tooltip="خروجی انبار" Click="@DoInvOutput"/>
+                <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-Inv-stock" Tooltip="موجودی" Click="@DoInvStock"/>
+                <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-Inv-output" Tooltip="حواله خروجی مصرفی" Click="@DoInvFromServiceReg"/>
+                @*             <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-attach" Tooltip="کاردکس انبار"/>
+        <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-drdesk" Tooltip="انبارگردانی"/>
+        <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-drdesk" Tooltip="درخواست خرید"/> *@
+            }
+
+        </Items>
+
+    </DxToolbarItem>
+}

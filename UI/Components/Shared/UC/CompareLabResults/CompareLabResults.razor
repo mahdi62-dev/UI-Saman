@@ -1,0 +1,51 @@
+﻿@page "/CompareLabResults"
+@*@inject IPopulationStructureDataProvider DataProvider*@
+
+@layout MainLayout
+
+<div class="ltr" style="font-family: IRANSansXEnNum !important;">
+
+    <DxPopup Width="90%"
+             @bind-Visible="@_PopupVisible"
+             ShowFooter="true"
+             HeaderText="@_PopupHeaderText"
+             ShowCloseButton="true"
+             CloseOnEscape="true"
+             FooterCssClass="ltr d-flex justify-content-center"
+             Closed="PopupClosed"
+             style="font-family: IRANSansXEnNum !important;">
+        <BodyTemplate>
+
+            <div class="row p-2 ps-4 pe-4">
+
+                <DxGrid @ref="@MyGrid"
+                        Data="@CompareLR"
+                        PageSize="10"
+                        PageSizeSelectorVisible="false"
+                        PageSizeSelectorAllRowsItemVisible="false"
+                        ShowFilterRow="true"
+                        AllowSelectRowByClick="false"
+                        CssClass="ltr p-2"
+                        ColumnResizeMode="@GridColumnResizeMode.ColumnsContainer"
+                        style="font-family: IRANSansXEnNum !important;">
+
+                    <Columns>
+                        @foreach (DataColumn repid in CompareLR.Columns)
+                        {
+                            var caption = repid.ColumnName;
+                            <DxGridDataColumn Caption="@caption" FieldName="@repid.ColumnName" MinWidth="90"/>
+                        }
+                    </Columns>
+
+                </DxGrid>
+            </div>
+        </BodyTemplate>
+
+        <FooterContentTemplate>
+            @*<DxButton CssClass="popup-button" RenderStyle="ButtonRenderStyle.Primary" Text="تائید" />*@
+            @*<DxButton CssClass="popup-button" RenderStyle="ButtonRenderStyle.Secondary" Text="بستن" />*@
+        </FooterContentTemplate>
+
+    </DxPopup>
+
+</div>

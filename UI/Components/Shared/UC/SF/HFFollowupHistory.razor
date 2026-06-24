@@ -1,0 +1,46 @@
+﻿@page "/HFFollowupHistory"
+@layout MainLayout
+
+
+<div class="ltr" style="font-family: IRANSansXEnNum !important;">
+
+    <div class="col-lg-12 col-md-12 col-sm-12 pt-2">
+        <div class="card shadow">
+            <div class="card-body">
+
+                <div dir="rtl" class="border-bottom mt-2">
+                    <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain">
+                        <Items>
+                            <DxToolbarItem BeginGroup="true" Name="Center" IconCssClass="tb-icon tb-icon-close" Tooltip="ذخیره" Click="@DoCancel"/>
+                            <DxToolbarItem BeginGroup="true" IconCssClass="tb-icon tb-icon-userprofile" Alignment="ToolbarItemAlignment.Right">
+                                <div class="d-flex ltr">
+                                    <h6 class="title">HF Followup History</h6>
+                                </div>
+                            </DxToolbarItem>
+                        </Items>
+                    </DxToolbar>
+                </div>
+
+                <div class="row">
+                    <div class="rtl col-md-12 col-sm-12 mt-2">
+
+                        <DxGrid @ref="MyGrid"
+                                Data="@_HeartFailureFollowupHistoryItemList1"
+                                KeyFieldName="DrPrescItemID"
+                                SizeMode="SizeMode.Small"
+                                ColumnCaptionAlignment="GridTextAlignment.Right"
+                                ShowFilterRow="true">
+                            <Columns>
+                                <DxGridDataColumn FieldName="IsConfirm" Caption="مطابق دستور" Width="10%" TextAlignment="GridTextAlignment.Center"/>
+                                <DxGridDataColumn FieldName="ItemName" Caption="شرح" Width="80%" TextAlignment="GridTextAlignment.Right"/>
+                                <DxGridDataColumn FieldName="Date" Caption="تاریخ" Width="10%" TextAlignment="GridTextAlignment.Right"/>
+                            </Columns>
+
+                        </DxGrid>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>

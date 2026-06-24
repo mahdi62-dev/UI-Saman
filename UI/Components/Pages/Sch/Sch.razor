@@ -1,0 +1,668 @@
+﻿@page "/Sch"
+@using APP
+@inject NavigationManager UriHelper
+
+@*<UI.Components.Shared.UC.SAC.SAC />*@
+<PageTitle>سامان سلامت - @PageTitle</PageTitle>
+
+
+<div class="container-fluid">
+<div class="row">
+    <div class="col-12">
+        <div class="col-lg-12 col-md-12 col-sm-12">
+            <div class="card shadow">
+                <div class="card-body">
+
+                    <div class="border-bottom mt-4">
+
+                        <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain" Title="سامان سلامت">
+
+                            <TitleTemplate>
+                                <h6 class="title">جستجو فرد</h6>
+                            </TitleTemplate>
+
+                            <Items>
+                                <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-encsearch" Tooltip="جستجو فرد" Click="@DoSchSearch"/>
+                            </Items>
+                        </DxToolbar>
+                    </div>
+
+                    <div class="">
+                        <div class="row">
+                            <!-- تاریخ از -->
+                            <div class="col-md-2 col-sm-6 mt-2">
+                                <label class="control-label">تاریخ از</label>
+                                <UI.Components.Shared.UC.UcDate @bind-SDateTime="@_Date1"/>
+                            </div>
+
+                            @*تاریخ تا*@
+                            <div class="col-md-2 col-sm-6 mt-2">
+                                <label class="control-label">تاریخ</label>
+                                <UI.Components.Shared.UC.UcDate @bind-SDateTime="@_Date2"/>
+                            </div>
+
+                            @*پزشک*@
+                            <div class="col-md-2 col-sm-6 mt-2">
+                                <label class="control-label">پزشک</label>
+                                <DxComboBox Data="@_DrList"
+                                            ListRenderMode="ListRenderMode.Entire"
+                                            FilteringMode="DataGridFilteringMode.Contains"
+                                            TextFieldName="Name"
+                                            @bind-Value="@_dr"/>
+                            </div>
+
+                            @*بخش*@
+                            <div class="col-md-2 col-sm-6 mt-2">
+                                <label class="control-label">بخش</label>
+                                <DxComboBox Data="@_DepList"
+                                            ListRenderMode="ListRenderMode.Entire"
+                                            FilteringMode="DataGridFilteringMode.Contains"
+                                            TextFieldName="Name"
+                                            @bind-Value="@_dep"/>
+                            </div>
+
+                            @*جستجو*@
+                            <div class="col-md-2 col-sm-6 mt-2">
+                                <label class="control-label"></label>
+                                <ul class="m-0 p-0 nav">
+                                    <li class="m-0 p-0 nav-item">
+                                        <a class="tb-icon tb-icon-search fs-24 ms-2 nav-link" role="button" title="جستجو نوبت" @onclick="@SchDefSearch"></a>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<div class="row ">
+    <div class="col-12">
+        <div class="row pt-3" style="height: 350px; overflow-y: scroll;">
+
+            @foreach (var itemSchDef in _SchDefList)
+            {
+                var per = Convert.ToDouble(itemSchDef.SchCount) / Convert.ToDouble(itemSchDef.Capacity) * 100;
+                string progbg = null;
+                var sdId = itemSchDef.SchDefID;
+
+                switch (per)
+                {
+                    case > 0 and <= 40:
+                        progbg = "bg-info";
+                        break;
+                    case > 60 and <= 99:
+                        progbg = "bg-warning";
+                        break;
+                    case > 99:
+                        progbg = "bg-danger";
+                        break;
+                }
+
+                <div class="col-12 col-lg-2 col-md-2 col-sm-6 p-2">
+                    <div class="card shadow p-3">
+                        <div class="d-flex justify-content-between">
+                            <p class="text-primary" title="انتخاب" role="button" @onclick="@(e => SchListLoad(sdId, false))">
+                                <small>@itemSchDef.Date</small>
+                            </p>
+                            <p>
+                                <small>@itemSchDef.WeekDayName</small>
+                            </p>
+                        </div>
+                        <p>
+                            <small>@itemSchDef.DepName</small>
+                        </p>
+                        <p>
+                            <small>@itemSchDef.DrName</small>
+                        </p>
+
+                        <div>
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <p class="text-muted">
+                                    <small>@itemSchDef.StartTime - @itemSchDef.EndTime</small>
+                                </p>
+                                <p class="text-muted">
+                                    <small>@itemSchDef.SchCount/@itemSchDef.Capacity</small>
+                                </p>
+                            </div>
+                            <div class="progress">
+                                <div class="progress-bar @progbg" role="progressbar" style="width: @per%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        @if (_IsShowSchToolbar)
+        {
+            <div class="col-lg-12 col-md-12 col-sm-12 pt-3">
+                <div class="card bg-linkedin shadow">
+
+                    <div class="d-flex justify-content-between p-1">
+
+                        <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain" Title="سامان سلامت">
+
+                            <TitleTemplate>
+                                <h4 class="text-white mt-2 px-2" style="font-size: 1rem;">@_SchListTitle</h4>
+                            </TitleTemplate>
+
+
+                            <Items>
+                                <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true">
+                                    <DxCheckBox CssClass="text-white"
+                                                Checked="@_IsSelectAll"
+                                                CheckedChanged="@((bool value) => CheckedIsSelectedAllChanged(value))">
+                                        <small class="pe-2">همگی</small>
+                                    </DxCheckBox>
+                                </DxToolbarItem>
+
+                                <DxToolbarItem>
+                                    <DxCheckBox CssClass="pe-2 text-white"
+                                                Checked="@_IsCancelShow"
+                                                CheckedChanged="@((bool value) => CheckedCancelShow(value))">
+                                        <small class="pe-2">نمایش کنسلی ها</small>
+                                    </DxCheckBox>
+                                </DxToolbarItem>
+
+                                <DxToolbarItem IconCssClass="tb-icon tb-icon-printer text-white" Tooltip="پرینت"/>
+                                <DxToolbarItem IconCssClass="tb-icon tb-icon-paste text-white" Tooltip="Past" Click="@DoSchPaste"/>
+                                <DxToolbarItem IconCssClass="tb-icon tb-icon-copy text-white" Tooltip="Copy" Click="@DoSchCopy"/>
+                                <DxToolbarItem IconCssClass="tb-icon tb-icon-cut text-white" Tooltip="Cut" Click="@DoSchCut"/>
+                                <DxToolbarItem IconCssClass="tb-icon tb-icon-cancel-time text-white" Tooltip="کنسل کردن وقت" Click="@DoSchCancel"/>
+                                <DxToolbarItem IconCssClass="tb-icon tb-icon-delete-time text-white" Tooltip="حذف نوبت" Click="@DoSchDel"/>
+                                <DxToolbarItem IconCssClass="tb-icon tb-icon-unconfirm text-white" Tooltip="لغو نوبت" Click="@DoSchUnConfirm"/>
+                                <DxToolbarItem IconCssClass="tb-icon tb-icon-confirm text-white" Tooltip="تائید نوبت" Click="@DoSchConfirm"/>
+
+                            </Items>
+                        </DxToolbar>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="row pt-3">
+            @foreach (var sch in _SchList)
+            {
+                var SchIDCss = "";
+                var recNOCss = "";
+                var sId = sch.SchID;
+                var recNo = sch.RecNo;
+                var encId = "";
+                var schDateTime = "";
+
+                if (sch.IsConfirm)
+                    SchIDCss = "badge rounded-pill bg-primary";
+
+                if (sch.RecNo >= 0 && !sch.IsConfirm)
+                    recNOCss = "badge rounded-pill bg-info";
+
+                if (sch.RecNo < 0)
+                    recNOCss = "badge rounded-pill bg-danger";
+
+                if (sch.EncID > 0)
+                    encId = " / " + sch.EncID;
+
+                //if (sch.SchID > 0)
+                schDateTime = sch.Date + "  " + sch.SchTime;
+
+                <div class="col-12  col-lg-4  col-md-4 col-sm-12 stretch-card p-2">
+                    <div class="card shadow p-3">
+                        <div class="d-flex justify-content-between">
+                            <div class="d-flex justify-content-between">
+                                <p role="button" title="نوبت جدید" class="mt-1 @recNOCss @SchIDCss" @onclick="@(e => DoSch(sch))">
+                                    <small>@sch.RecNo</small>
+                                </p>
+                                <p class="text-primary px-2" role="button" title="پذیرش"
+                                   @onclick="@(e => DoEnc(sch))">
+                                    <small>@sch.FullName @encId</small>
+                                </p>
+                            </div>
+
+                            <div class="ltr d-flex justify-content-between">
+                                <DxCheckBox Checked="@sch.IsSelected"
+                                            CheckedChanged="@((bool value) => CheckedChanged(value, sId, recNo))">
+                                    <small class="pe-2">@schDateTime</small>
+                                </DxCheckBox>
+                            </div>
+                        </div>
+                        <p>
+                            <small>@sch.Explain</small>
+                        </p>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<DxPopup Width="60%"
+         @bind-Visible="@_PopupSchDataVisible"
+         ShowFooter="true"
+         HeaderText="وقت دهی"
+         ShowCloseButton="true"
+         CloseOnEscape="true"
+         FooterCssClass="d-flex justify-content-center"
+         Closed="@PopupSchClosed">
+
+<BodyTemplate>
+<div class="row flex-grow">
+<div class="col-12 grid-margin stretch-card">
+<div class="card card-rounded">
+<div class="card-body">
+<div class="row">
+<div class="col-12">
+
+<div class="row pt-0">
+@if (uiNationalCodeVisible)
+{
+    <div class="col-md-3 col-sm-12 mt-2">
+        <label class="@RequiredErrorNationalCode control-label">کد ملی</label>
+        <DxMaskedInput @bind-Value="@_sch.NationalCode"
+                       @onkeydown="@NaionalCode_OnKeyDown"
+                       @onfocusout="@PatientSearchByNationalCode"
+                       Mask="@MaskValid.MaskNationalCode"
+                       MaskMode="@MaskMode.RegEx"
+                       BindValueMode="BindValueMode.OnInput">
+            <DxRegExMaskProperties PlaceholdersVisible="false"/>
+        </DxMaskedInput>
+    </div>
+}
+
+
+@if (uiFirstNameVisible)
+{
+    <div class="col-md-3 col-sm-12 mt-2">
+        <label class="@RequiredErrorFirstName control-label">نام</label>
+        <DxMaskedInput @bind-Value="@_sch.FirstName"
+                       Mask="@MaskValid.MaskPersian"
+                       MaskMode="@MaskMode.RegEx">
+            <DxRegExMaskProperties PlaceholdersVisible="false"/>
+        </DxMaskedInput>
+    </div>
+}
+
+@if (uiLastNameVisible)
+{
+    <div class="col-md-3 col-sm-12 mt-2">
+        <label class="@RequiredErrorLastName control-label">نام خانوادگی</label>
+        <DxMaskedInput @bind-Value="@_sch.LastName"
+                       Mask="@MaskValid.MaskPersian"
+                       MaskMode="@MaskMode.RegEx">
+            <DxRegExMaskProperties PlaceholdersVisible="false"/>
+        </DxMaskedInput>
+    </div>
+}
+
+@if (uiFatherNameVisible)
+{
+    <div class="col-md-3 col-sm-12 mt-2">
+        <label class="@RequiredErrorFatherName control-label">نام پدر</label>
+        <DxMaskedInput @bind-Value="@_sch.FatherName"
+                       @onkeydown="@FatherName_OnKeyDown"
+                       @onfocusout="@PatientSearchByName"
+                       Mask="@MaskValid.MaskPersian"
+                       MaskMode="@MaskMode.RegEx">
+            <DxRegExMaskProperties PlaceholdersVisible="false"/>
+        </DxMaskedInput>
+    </div>
+}
+
+@if (uiCountryVisible)
+{
+    <div class="col-md-3 col-sm-12 mt-2">
+        <label class="@RequiredErrorCountry control-label">ملیت</label>
+        <DxComboBox Data="@AdrCountryList"
+                    @bind-Value="@_sch.Country"
+                    ListRenderMode="ListRenderMode.Entire"
+                    FilteringMode="DataGridFilteringMode.Contains"
+                    TextFieldName="Name"
+                    ValueFieldName="ID"
+                    DropDownWidthMode="DropDownWidthMode.EditorWidth"/>
+
+    </div>
+}
+
+@if (uiGenderVisible)
+{
+    <div class="col-md-3 col-sm-12 mt-2">
+        <label class="@RequiredErrorGender control-label">جنسیت</label>
+        <DxComboBox Data="@AdrGenderList"
+                    @bind-Value="@_sch.Gender"
+                    ListRenderMode="ListRenderMode.Entire"
+                    FilteringMode="DataGridFilteringMode.Contains"
+                    TextFieldName="Name"
+                    ValueFieldName="ID"
+                    DropDownWidthMode="DropDownWidthMode.EditorWidth"/>
+    </div>
+}
+
+
+@if (uiEncChiefComplaintVisible)
+{
+    <div class="col-md-3 col-sm-12 mt-2">
+        <label class="@RequiredErrorEncChiefComplaint control-label">علت مراجعه</label>
+        <DxComboBox Data="@AdrChiefComplaintList"
+                    @bind-Value="@_sch.ChiefComplaint"
+                    ListRenderMode="ListRenderMode.Entire"
+                    FilteringMode="DataGridFilteringMode.Contains"
+                    TextFieldName="Name"
+                    ValueFieldName="ID"
+                    DropDownWidthMode="DropDownWidthMode.EditorWidth"/>
+    </div>
+}
+
+@if (uiEncUnderlyingDiseaseVisible)
+{
+    <div class="col-md-3 col-sm-12 mt-2">
+        <label class="@RequiredErrorEncUnderlyingDisease control-label">@uiEncUnderlyingDiseaseCaption</label>
+        <DxComboBox Data="@AdrEncUnderlyingDiseaseList"
+                    @bind-Value="@_sch.UnderlyingDisease"
+                    ListRenderMode="ListRenderMode.Entire"
+                    FilteringMode="DataGridFilteringMode.Contains"
+                    TextFieldName="Name"
+                    ValueFieldName="ID"
+                    DropDownWidthMode="DropDownWidthMode.EditorWidth"/>
+    </div>
+}
+
+@if (uiEncServiceVisible)
+{
+    <div class="col-md-3 col-sm-12 mt-2">
+        <label class="@RequiredErrorEncService control-label">سرویس</label>
+        <DxComboBox Data="@AdrServiceList"
+                    @bind-Value="@_sch.EncService"
+                    ListRenderMode="ListRenderMode.Entire"
+                    FilteringMode="DataGridFilteringMode.Contains"
+                    TextFieldName="Name"
+                    ValueFieldName="ID"
+                    DropDownWidthMode="DropDownWidthMode.EditorWidth"/>
+    </div>
+}
+
+@if (uiEncRefDrIDVisible)
+{
+    <div class="col-md-3 col-sm-12 mt-2">
+        <label class="control-label">ارجاع دهنده</label>
+        <DxComboBox Data="@AdrRefDRList"
+                    AllowUserInput="true"
+                    @oninput="@AdrRefTextChanged"
+                    @bind-Value="@_sch.RefDrID"
+                    TextFieldName="Name"
+                    ValueFieldName="ID"
+                    ListRenderMode="ListRenderMode.Virtual"/>
+    </div>
+}
+
+
+@if (uiCityVisible)
+{
+    <div class="col-md-3 col-sm-12 mt-2">
+        <label class="@RequiredErrorCity control-label">شهر</label>
+        <DxComboBox Data="@AdrCityList"
+                    @bind-Value="@_sch.City"
+                    ListRenderMode="ListRenderMode.Entire"
+                    FilteringMode="DataGridFilteringMode.Contains"
+                    TextFieldName="Name"
+                    ValueFieldName="ID"
+                    DropDownWidthMode="DropDownWidthMode.EditorWidth"/>
+    </div>
+}
+
+@if (uiInsuranceVisible)
+{
+    <div class="col-md-3 col-sm-12 mt-2">
+        <label class="control-label">بیمه</label>
+        <DxComboBox Data="@InsuranceList"
+                    @bind-Value="@_sch.Insurance"
+                    ListRenderMode="ListRenderMode.Entire"
+                    FilteringMode="DataGridFilteringMode.Contains"
+                    TextFieldName="Name"
+                    ValueFieldName="InsuranceID"
+                    DropDownWidthMode="DropDownWidthMode.EditorWidth"/>
+    </div>
+}
+
+@if (uiBirthDateVisible)
+{
+    <div class="col-md-3 col-sm-12 mt-2">
+        <label class="@RequiredErrorBirthDate control-label">تاریخ تولد</label>
+        <UI.Components.Shared.UC.UcDate @bind-SDateTime="@_sch.BirthDate"/>
+    </div>
+}
+
+@if (uiAgeVisible)
+{
+    <div class="col-md-3 col-sm-12 mt-2">
+        <label class="control-label">سن</label>
+        <DxMaskedInput @bind-Value="@_sch.Age"
+                       Mask="@MaskValid.MaskNum"
+                       MaskMode="@MaskMode.RegEx">
+            <DxRegExMaskProperties PlaceholdersVisible="false"/>
+        </DxMaskedInput>
+    </div>
+}
+
+@if (uiMobileVisible)
+{
+    <div class="col-md-3 col-sm-12 mt-2">
+        <label class="@RequiredErrorMobile control-label">موبایل</label>
+        <DxMaskedInput @bind-Value="@_sch.Mobile"
+                       Mask="@MaskValid.MaskMobile"
+                       MaskMode="@MaskMode.RegEx">
+            <DxRegExMaskProperties PlaceholdersVisible="false"/>
+        </DxMaskedInput>
+    </div>
+}
+
+
+@if (uiTelVisible)
+{
+    <div class="col-md-3 col-sm-12 mt-2">
+        <label class="@RequiredErrorTel control-label">تلفن</label>
+        <DxMaskedInput @bind-Value="@_sch.Tel"
+                       Mask="@MaskValid.MaskNum"
+                       MaskMode="@MaskMode.RegEx">
+            <DxRegExMaskProperties PlaceholdersVisible="false"/>
+        </DxMaskedInput>
+    </div>
+}
+
+@if (uiDescriptionVisible)
+{
+    <div class="col-md-3 col-sm-12 mt-2">
+        <label class="control-label">یادداشت</label>
+        <DxTextBox @bind-Text="@_sch.Description">
+        </DxTextBox>
+    </div>
+}
+
+@if (uiWeightVisible)
+{
+    <div class="col-md-3 col-sm-12 mt-2">
+        <label class="control-label">وزن</label>
+        <DxMaskedInput @bind-Value="@_sch.Weight"
+                       Mask="@MaskValid.MaskNum"
+                       MaskMode="@MaskMode.RegEx">
+            <DxRegExMaskProperties PlaceholdersVisible="false"/>
+        </DxMaskedInput>
+    </div>
+}
+
+@if (uiHeightVisible)
+{
+    <div class="col-md-3 col-sm-12 mt-2">
+        <label class="control-label">قد</label>
+        <DxMaskedInput @bind-Value="@_sch.Height"
+                       Mask="@MaskValid.MaskNum"
+                       MaskMode="@MaskMode.RegEx">
+            <DxRegExMaskProperties PlaceholdersVisible="false"/>
+        </DxMaskedInput>
+    </div>
+}
+
+@if (uiSchDrugDoseVisible)
+{
+    <div class="col-md-3 col-sm-12 mt-2">
+        <label class="control-label">دوز تجویز</label>
+        <DxMaskedInput @bind-Value="@_sch.F1"
+                       Mask="@MaskValid.MaskNum"
+                       MaskMode="@MaskMode.RegEx">
+            <DxRegExMaskProperties PlaceholdersVisible="false"/>
+        </DxMaskedInput>
+    </div>
+}
+
+@if (uiSchAnesVisible)
+{
+    <div class="col-md-3 col-sm-12 mt-2">
+        <label class="control-label"></label>
+        <DxCheckBox @bind-Checked="@_sch.Anes" CssClass="mb-1 col">
+            بیهوشی
+        </DxCheckBox>
+    </div>
+}
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+</BodyTemplate>
+
+<FooterContentTemplate>
+    <DxButton CssClass="popup-button" RenderStyle="ButtonRenderStyle.Primary" Text="تائید" Click="@DoSave"/>
+    <DxButton CssClass="popup-button" RenderStyle="ButtonRenderStyle.Secondary" Text="انصراف" Click="@DoCancel"/>
+</FooterContentTemplate>
+
+</DxPopup>
+
+
+<UI.Components.Shared.UC.MassagePopup.MassagePopup PopupVisible="@_PopupDialogVisible"
+                                                   PopupHeaderText="@_PopupHeaderText"
+                                                   PopupMessage="@_PopupBodyMassage"
+                                                   @bind-PopupResult="@_PopupResult"
+                                                   PopupClosed="@PopupClosed"
+                                                   ButtonText1="@_ButtonText1"
+                                                   ButtonText2="@_ButtonText2"
+                                                   IsWarningMessage="@_IsWarningMessage">
+
+</UI.Components.Shared.UC.MassagePopup.MassagePopup>
+
+<DxPopup Width="35%"
+         @bind-Visible="@_PopupSchSearchVisible"
+         ShowFooter="true"
+         FooterCssClass="d-flex justify-content-center"
+         HeaderText="جستجوی وقت">
+    <BodyTemplate>
+        <div class="col-lg-12 col-md-12 col-sm-12 grid-margin stretch-card">
+            <div class="card">
+                <div class="card-body">
+
+                    <div class="row">
+
+                        <div class="col-6">
+                            <!-- تاریخ از -->
+                            <div class="col-md-12 col-sm-12 mt-2">
+                                <label class="control-label">تاریخ از</label>
+                                <UI.Components.Shared.UC.UcDate @bind-SDateTime="@_SchSearchDate1"/>
+                            </div>
+
+                            @*تاریخ تا*@
+                            <div class="col-md-12 col-sm-12 mt-2">
+                                <label class="control-label">تاریخ</label>
+                                <UI.Components.Shared.UC.UcDate @bind-SDateTime="@_SchSearchDate2"/>
+                            </div>
+
+                            @*پزشک*@
+                            <div class="col-md-12 col-sm-12 mt-2">
+                                <label class="control-label">پزشک</label>
+                                <DxComboBox Data="@_DrList"
+                                            ListRenderMode="ListRenderMode.Entire"
+                                            FilteringMode="DataGridFilteringMode.Contains"
+                                            TextFieldName="Name"
+                                            @bind-Value="@_drSchSearch"/>
+                            </div>
+
+                            @*بخش*@
+                            <div class="col-md-12 col-sm-12 mt-2">
+                                <label class="control-label">بخش</label>
+                                <DxComboBox Data="@_DepList"
+                                            ListRenderMode="ListRenderMode.Entire"
+                                            FilteringMode="DataGridFilteringMode.Contains"
+                                            TextFieldName="Name"
+                                            @bind-Value="@_depSchSearch"/>
+                            </div>
+
+                        </div>
+
+                        <div class="col-6">
+                            <div class="col-md-12 col-sm-12 mt-2">
+                                <label class="control-label">کدملی</label>
+                                <input class="k-textbox k-input p-1 form-control form-control-sm"
+                                       type="number"
+                                       @bind-value="@_NationalCode"/>
+                            </div>
+
+                            <div class="col-md-12 col-sm-12 mt-2">
+                                <label class="control-label">موبایل</label>
+                                <input class="k-textbox k-input p-1 form-control form-control-sm"
+                                       type="number"
+                                       @bind-value="@_Mobile"/>
+                            </div>
+
+                            <div class="col-md-12 col-sm-12 mt-2">
+                                <label class="control-label">نام</label>
+                                <input class="k-textbox k-input p-1 form-control form-control-sm"
+                                       @bind-value="@_Name"/>
+                            </div>
+
+                            <div class="col-md-12 col-sm-12 mt-2">
+                                <label class="control-label">نام خانوادگی</label>
+                                <input class="k-textbox k-input p-1 form-control form-control-sm"
+                                       @bind-value="@_Family"/>
+                            </div>
+                        </div>
+
+
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </BodyTemplate>
+    <FooterContentTemplate>
+        <DxButton CssClass="popup-button" RenderStyle="ButtonRenderStyle.Primary" Text="جستجو" Click="@(e => SchSearch(true))"/>
+        <DxButton CssClass="popup-button" RenderStyle="ButtonRenderStyle.Secondary" Text="انصراف" Click="@(e => SchSearch(false))"/>
+    </FooterContentTemplate>
+</DxPopup>
+
+<DxPopup @bind-Visible="@PopupPatientSearchVisible"
+         ShowFooter="true"
+         HeaderText="پرونده ها"
+         Closed="@PopupPatientSearchClosed">
+    <BodyTemplate>
+        <UI.Components.Shared.UC.Enc.PatientSearch _EncList="EncList"
+                                                   OnPatientSearchPopupClose="PatientSearchPopupClose"
+                                                   @bind-SelectedPatientID="_SelectedEncID">
+
+        </UI.Components.Shared.UC.Enc.PatientSearch>
+    </BodyTemplate>
+
+</DxPopup>
+
+</div>

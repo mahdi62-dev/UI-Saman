@@ -1,0 +1,357 @@
+﻿@page "/HFFollowup"
+@layout LayoutLogin
+
+<DxPopup Width="70%"
+         @bind-Visible="@_PopupDialogVisible"
+         ShowFooter="false"
+         ShowCloseButton="true"
+         CloseOnEscape="true"
+         FooterCssClass="d-flex justify-content-center"
+         Closed="@PopupDialogClose"
+         Context="authContext">
+
+<BodyTemplate>
+<div class="col-12 stretch-card">
+    <div class="card ">
+        <div class="card-body">
+
+            <div dir="ltr" class="border-bottom mt-2">
+                <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain">
+                    <Items>
+                        @* <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره" Click="@AsyncSave" /> *@
+
+                        <DxToolbarItem Alignment="ToolbarItemAlignment.Right">
+                            <h6 class="title rtl">@Title1</h6>
+                        </DxToolbarItem>
+                    </Items>
+                </DxToolbar>
+            </div>
+
+            <div class="row">
+                <div class="table-responsive" style="font-family: IRANSansXEnNum !important;">
+                    <table class="table table-bordered">
+                        <thead class="bg-facebook text-white">
+                        <tr>
+                            <th class="text-center" style="width: 10%">
+                                مطابق دستور
+                            </th>
+                            <th class="text-end" style="width: 80%">
+                                شرح - درصورت تطابق مصرف، تائید نمایید
+                            </th>
+                            <th class="text-end" style="width: 10%">
+                                تاریخ ثبت
+                            </th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        @foreach (var item in _HeartFailureFollowupHistoryItemList)
+                        {
+                            <tr>
+                                <td class="text-center">
+                                    <DxCheckBox @bind-Checked="@item.IsConfirm" Alignment="CheckBoxContentAlignment.Center"></DxCheckBox>
+                                </td>
+                                <td class="text-end">
+                                    @item.ItemName
+                                </td>
+                                <td class="text-end">
+                                    @item.Date
+                                </td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-center gap-2">
+                <DxButton RenderStyle="ButtonRenderStyle.Primary"
+                          IconPosition="ButtonIconPosition.BeforeText"
+                          Click="@AsyncSave"
+                          IconCssClass="tb-icon tb-icon-plus m-1"
+                          Text="ثبت"
+                          SizeMode="SizeMode.Medium"
+                          CssClass="dx-btn-width-100"
+                          Enabled="@_IsSaveEnable">
+                </DxButton>
+
+                <DxButton RenderStyle="ButtonRenderStyle.Danger"
+                          IconPosition="ButtonIconPosition.BeforeText"
+                          Click="@AsyncSave"
+                          IconCssClass="tb-icon tb-icon-plus m-1"
+                          Text="حذف"
+                          SizeMode="SizeMode.Medium"
+                          CssClass="dx-btn-width-100"
+                          Enabled="@_IsSaveEnable">
+                </DxButton>
+            </div>
+
+            <h6 class="title rtl">@_TitleInfo</h6>
+
+        </div>
+    </div>
+</div>
+
+<div class="ltr col-lg-12 col-md-12 col-sm-12 pt-2">
+<div class="card shadow">
+<div class="card-body">
+<h6 class="card-title" title="تمامی مدارک بیمار">HF Followup History</h6>
+
+<div class="row">
+    <div class="rtl col-md-12 col-sm-12">
+
+        <DxGrid @ref="MyGrid"
+                Data="@_HeartFailureFollowupHistoryItemList1"
+                KeyFieldName="DrPrescItemID"
+                SizeMode="SizeMode.Small"
+                ColumnCaptionAlignment="GridTextAlignment.Right"
+                ShowFilterRow="true">
+            <Columns>
+                <DxGridDataColumn FieldName="IsConfirm" Caption="مطابق دستور" Width="10%" TextAlignment="GridTextAlignment.Center"/>
+                <DxGridDataColumn FieldName="ItemName" Caption="شرح" Width="80%" TextAlignment="GridTextAlignment.Right"/>
+                <DxGridDataColumn FieldName="Date" Caption="تاریخ" Width="10%" TextAlignment="GridTextAlignment.Right"/>
+            </Columns>
+
+        </DxGrid>
+    </div>
+</div>
+
+
+<div class="border-bottom mt-2">
+    <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain">
+        <Items>
+            <DxToolbarItem IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره" Click="@AsyncSaveForm" Enabled="_EnableSave"/>
+
+            <DxToolbarItem BeginGroup="true" IconCssClass="tb-icon tb-icon-userprofile" Alignment="ToolbarItemAlignment.Right" Text="@_AppDataState.Oper.OperPersName">
+                <div class="d-flex ltr">
+                    <h6 class="title">HF Followup Report</h6>
+                </div>
+            </DxToolbarItem>
+
+        </Items>
+    </DxToolbar>
+</div>
+
+<div class="row  text-right rtl pt-2">
+    <div class="col-md-5 col-sm-12 mt-2 text-right">
+        <label class="control-label d-block text-primary">حال عمومی‌تون بعد از مراجعه به کلینیک چطوره؟</label>
+        <DxRadioGroup Items="@AdrQ1"
+                      @bind-Value="@_HFFormFollowup.Result1"
+                      ValueFieldName="ID"
+                      TextFieldName="Name"
+                      Layout="RadioGroupLayout.Horizontal"
+                      CssClass="dx-demo-radio-group"/>
+    </div>
+
+    <div class="col-md-7 col-sm-12 mt-2 text-right">
+        <div class="d-flex align-items-center gap-2 mt-2 justify-content-end">
+            <label class="control-label mb-0">شرح</label>
+            <DxTextBox @bind-Text="@_HFFormFollowup.Note1"
+                       BindValueMode="BindValueMode.OnInput"
+                       CssClass="flex-grow-1">
+            </DxTextBox>
+        </div>
+    </div>
+</div>
+
+<div class="row  text-right rtl pt-2">
+    <div class="col-md-5 col-sm-12 mt-2 text-right">
+        <label class="control-label d-block text-primary">آیا هنوز علائم یا مشکلی دارید؟</label>
+        <DxRadioGroup Items="@AdrQ2"
+                      @bind-Value="@_HFFormFollowup.Result2"
+                      ValueFieldName="ID"
+                      TextFieldName="Name"
+                      Layout="RadioGroupLayout.Horizontal"
+                      CssClass="dx-demo-radio-group"/>
+    </div>
+
+    <div class="col-md-7 col-sm-12 mt-2 text-right">
+        <div class="d-flex align-items-center gap-2 mt-2 justify-content-end">
+            <label class="control-label mb-0">شرح</label>
+            <DxTextBox @bind-Text="@_HFFormFollowup.Note2"
+                       BindValueMode="BindValueMode.OnInput"
+                       CssClass="flex-grow-1">
+            </DxTextBox>
+        </div>
+    </div>
+</div>
+
+<div class="row  text-right rtl pt-2">
+    <div class="col-md-5 col-sm-12 mt-2 text-right">
+        <label class="control-label d-block text-primary">آیا داروهای تجویزشده رو به‌درستی و به‌موقع مصرف کردید؟</label>
+        <DxRadioGroup Items="@AdrQ3"
+                      @bind-Value="@_HFFormFollowup.Result3"
+                      ValueFieldName="ID"
+                      TextFieldName="Name"
+                      Layout="RadioGroupLayout.Horizontal"
+                      CssClass="dx-demo-radio-group"/>
+    </div>
+
+    <div class="col-md-7 col-sm-12 mt-2 text-right">
+        <div class="d-flex align-items-center gap-2 mt-2 justify-content-end">
+
+            <div class="col-md-3 col-sm-12 mt-2 text-right">
+                <label class="control-label mb-0">دلیل عدم مصرف یا قطع دارو</label>
+
+            </div>
+
+            <div class="col-md-9 col-sm-12 mt-2 text-right">
+                <DxTextBox @bind-Text="@_HFFormFollowup.Note3"
+                           BindValueMode="BindValueMode.OnInput"
+                           CssClass="flex-grow-1">
+                </DxTextBox>
+            </div>
+
+
+        </div>
+    </div>
+</div>
+
+<div class="row  text-right rtl pt-2">
+    <div class="col-md-5 col-sm-12 mt-2 text-right">
+        <label class="control-label d-block text-primary">آیا عارضه جانبی یا مشکلی از داروها داشتید؟</label>
+        <DxRadioGroup Items="@AdrQ4"
+                      @bind-Value="@_HFFormFollowup.Result4"
+                      ValueFieldName="ID"
+                      TextFieldName="Name"
+                      Layout="RadioGroupLayout.Horizontal"
+                      CssClass="dx-demo-radio-group"/>
+    </div>
+
+    <div class="col-md-7 col-sm-12 mt-2 text-right">
+        <div class="d-flex align-items-center gap-2 mt-2 justify-content-end">
+            <label class="control-label mb-0">شرح</label>
+            <DxTextBox @bind-Text="@_HFFormFollowup.Note4"
+                       BindValueMode="BindValueMode.OnInput"
+                       CssClass="flex-grow-1">
+            </DxTextBox>
+        </div>
+    </div>
+</div>
+
+<div class="row  text-right rtl pt-2">
+    <div class="col-md-5 col-sm-12 mt-2 text-right">
+        <label class="control-label d-block text-primary">آیا سرفه خشک دارید یا اخیراً تجربه کردید؟</label>
+        <DxRadioGroup Items="@AdrQ5"
+                      @bind-Value="@_HFFormFollowup.Result5"
+                      ValueFieldName="ID"
+                      TextFieldName="Name"
+                      Layout="RadioGroupLayout.Horizontal"
+                      CssClass="dx-demo-radio-group"/>
+    </div>
+
+    <div class="col-md-7 col-sm-12 mt-2 text-right">
+        <div class="d-flex align-items-center gap-2 mt-2 justify-content-end">
+            <label class="control-label mb-0">شرح</label>
+            <DxTextBox @bind-Text="@_HFFormFollowup.Note5"
+                       BindValueMode="BindValueMode.OnInput"
+                       CssClass="flex-grow-1">
+            </DxTextBox>
+        </div>
+    </div>
+</div>
+
+<div class="row  text-right rtl pt-2">
+    <div class="col-md-5 col-sm-12 mt-2 text-right">
+        <label class="control-label d-block text-primary">آیا دچار تنگی نفس هستید؟</label>
+        <DxRadioGroup Items="@AdrQ6"
+                      @bind-Value="@_HFFormFollowup.Result6"
+                      ValueFieldName="ID"
+                      TextFieldName="Name"
+                      Layout="RadioGroupLayout.Horizontal"
+                      CssClass="dx-demo-radio-group"/>
+    </div>
+
+    <div class="col-md-7 col-sm-12 mt-2 text-right">
+        <div class="d-flex align-items-center gap-2 mt-2 justify-content-end">
+            <label class="control-label mb-0">شرح</label>
+            <DxTextBox @bind-Text="@_HFFormFollowup.Note6"
+                       BindValueMode="BindValueMode.OnInput"
+                       CssClass="flex-grow-1">
+            </DxTextBox>
+        </div>
+    </div>
+</div>
+
+<div class="row  text-right rtl pt-2">
+    <div class="col-md-5 col-sm-12 mt-2 text-right">
+        <label class="control-label d-block text-primary">آیا طی هفته‌های اخیر کاهش یا افزایش وزن غیرعادی داشتید؟</label>
+        <DxRadioGroup Items="@AdrQ7"
+                      @bind-Value="@_HFFormFollowup.Result7"
+                      ValueFieldName="ID"
+                      TextFieldName="Name"
+                      Layout="RadioGroupLayout.Horizontal"
+                      CssClass="dx-demo-radio-group"/>
+    </div>
+
+    <div class="col-md-7 col-sm-12 mt-2 text-right">
+        <div class="d-flex align-items-center gap-2 mt-2 justify-content-end">
+
+            <div class="col-md-3 col-sm-12 mt-2 text-right">
+                <label class="control-label mb-0">کاهش / افزایش - کیلو</label>
+
+            </div>
+
+            <div class="col-md-9 col-sm-12 mt-2 text-right">
+                <DxTextBox @bind-Text="@_HFFormFollowup.Note7"
+                           BindValueMode="BindValueMode.OnInput"
+                           CssClass="flex-grow-1">
+                </DxTextBox>
+            </div>
+
+
+        </div>
+    </div>
+</div>
+
+<div class="row  text-right rtl pt-2">
+    <div class="col-md-5 col-sm-12 mt-2 text-right">
+        <label class="control-label d-block text-primary">نکته یا درخواست خاص دیگر؟</label>
+        <DxRadioGroup Items="@AdrQ8"
+                      @bind-Value="@_HFFormFollowup.Result8"
+                      ValueFieldName="ID"
+                      TextFieldName="Name"
+                      Layout="RadioGroupLayout.Horizontal"
+                      CssClass="dx-demo-radio-group"/>
+    </div>
+
+    <div class="col-md-7 col-sm-12 mt-2 text-right">
+        <div class="d-flex align-items-center gap-2 mt-2 justify-content-end">
+            <label class="control-label mb-0">شرح</label>
+            <DxTextBox @bind-Text="@_HFFormFollowup.Note8"
+                       BindValueMode="BindValueMode.OnInput"
+                       CssClass="flex-grow-1">
+            </DxTextBox>
+        </div>
+    </div>
+</div>
+
+@* 	<div dir="rtl" class="border-top mt-2">
+						<DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain" CssClass="mt-2">
+							<Items>
+								<DxToolbarItem IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره" Click="@AsyncSaveForm" Enabled="_EnableSave" />
+								<DxToolbarItem BeginGroup="true" IconCssClass="tb-icon tb-icon-userprofile" Alignment="ToolbarItemAlignment.Right" Text="@_AppDataState.Oper.OperPersName">
+									<div class="d-flex ltr">
+										<h6 class="title">HF Followup Report</h6>
+									</div>
+								</DxToolbarItem>
+							</Items>
+						</DxToolbar>
+					</div> *@
+
+</div>
+</div>
+</div>
+
+</BodyTemplate>
+</DxPopup>
+
+<Toast @ref="MyToast"/>
+
+
+<UI.Components.Shared.UC.MassagePopup.MassagePopup PopupVisible="@_PopMsgVisible"
+                                                   PopupHeaderText="@_PopMsgHeaderText"
+                                                   PopupMessage="@_PopMsgBodyMessage"
+                                                   PopupClosed="@PopMsgClosed"
+                                                   ButtonText1="@_ButtonText1"
+                                                   IsWarningMessage="@_IsWarningMessage">
+</UI.Components.Shared.UC.MassagePopup.MassagePopup>

@@ -1,0 +1,414 @@
+﻿@page "/SFOkProc"
+@layout LayoutLogin
+
+<PageTitle>Page Title</PageTitle>
+
+<div class="ltr" style="font-family: IRANSansXEnNum !important;">
+<div class="card  shadow">
+<div class="card-body">
+<div dir="rtl" class="border-bottom mt-2">
+    <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain">
+        <Items>
+            <DxToolbarItem BeginGroup="true" Name="Center" IconCssClass="tb-icon tb-icon-close" Tooltip="ذخیره" Click="@DoCancel"/>
+            <DxToolbarItem IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره" Click="@AsyncSave" Enabled="_EnableSave"/>
+            <DxToolbarItem IconCssClass="tb-icon tb-icon-printer" Tooltip="پرینت" Click="@AsyncPrint"/>
+
+            <DxToolbarItem BeginGroup="true" IconCssClass="tb-icon tb-icon-userprofile" Alignment="ToolbarItemAlignment.Right" Text="@_AppDataState.Oper.OperPersName">
+                <div class="d-flex ltr">
+                    <h6 class="title">Proc OK Form</h6>
+                    @if (_form.ID > 0)
+                    {
+                        <h6 class="ps-4 pe-2">ID:@_form.ID</h6>
+                        <p class="tb-icon tb-icon-check-circle" style="color: green" title="ذخیره گردید"></p>
+                    }
+                </div>
+            </DxToolbarItem>
+        </Items>
+    </DxToolbar>
+</div>
+
+
+<div class="row mt-3">
+    <div class="col-md-2 col-sm-6">
+        <label class="control-label">Name</label>
+        <label class="p-1 control-label">@_AppDataState.EncCur.FirstName @_AppDataState.EncCur.LastName</label>
+    </div>
+
+    <div class="col-md-2 col-sm-6">
+        <label class="control-label">Age</label>
+        <label class="p-1 control-label">@_AppDataState.EncCur.Age </label>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-4 col-sm-12">
+        <label class="control-label">ProcType</label>
+        @*  <DxComboBox Data="@AdrProcTypeList"
+                    ListRenderMode="ListRenderMode.Entire"
+                    FilteringMode="DataGridFilteringMode.Contains"
+                    TextFieldName="Name"
+                    ValueFieldName="ID"
+                    @bind-Value="@_okproc.ProcType" /> *@
+
+        <input class="p-1 form-control form-control-sm"
+               @bind-value="@_okproc.ProcType"/>
+    </div>
+
+    <div class="col-md-4 col-sm-12">
+        <label class="control-label">Dr Name</label>
+        <input class="p-1 form-control form-control-sm"
+               @bind-value="@_okproc.DrName"/>
+    </div>
+
+</div>
+
+<div class="row">
+    <h6 class="mt-3 mb-1">Cardiac Risk Factor</h6>
+    <div class="col-md-2 col-sm-6">
+        <DxCheckBox @bind-Checked="@_okproc.HTN">HTN</DxCheckBox>
+    </div>
+
+    <div class="col-md-2 col-sm-6">
+        <DxCheckBox @bind-Checked="@_okproc.DM">DM</DxCheckBox>
+    </div>
+
+    <div class="col-md-2 col-sm-6">
+        <DxCheckBox @bind-Checked="@_okproc.DLP">DLP</DxCheckBox>
+    </div>
+
+    <div class="col-md-2 col-sm-6">
+        <DxCheckBox @bind-Checked="@_okproc.CS">CS</DxCheckBox>
+    </div>
+
+    <div class="col-md-2 col-sm-6">
+        <DxCheckBox @bind-Checked="@_okproc.FH">FH</DxCheckBox>
+    </div>
+
+</div>
+
+<div class="row">
+    <h6 class="mt-3 mb-1">Hx of</h6>
+    <div class="col-md-2 col-sm-6">
+        <DxCheckBox @bind-Checked="@_okproc.DMInsulin">DM (Insulin)</DxCheckBox>
+    </div>
+
+    <div class="col-md-2 col-sm-6">
+        <DxCheckBox @bind-Checked="@_okproc.CAD">CAD</DxCheckBox>
+    </div>
+
+    <div class="col-md-2 col-sm-6">
+        <DxCheckBox @bind-Checked="@_okproc.Thyroid">Thyroid</DxCheckBox>
+    </div>
+
+    <div class="col-md-2 col-sm-6">
+        <DxCheckBox @bind-Checked="@_okproc.CHF">CHF</DxCheckBox>
+    </div>
+
+    <div class="col-md-2 col-sm-6">
+        <DxCheckBox @bind-Checked="@_okproc.Cr">Cr: High (>2.5)</DxCheckBox>
+    </div>
+</div>
+
+<div class="row">
+    <h6 class="mt-3 mb-1">PH/E:</h6>
+
+    <div class="col-md-2 col-sm-6">
+        <label class="control-label">BP:</label>
+        <input class="p-1 form-control form-control-sm"
+               @bind-value="@_okproc.BP"/>
+    </div>
+
+    <div class="col-md-2 col-sm-6">
+        <label class="control-label">HR:</label>
+        <input class="p-1 form-control form-control-sm"
+               @bind-value="@_okproc.HR"/>
+    </div>
+
+    <div class="col-md-2 col-sm-6">
+        <label class="control-label">HR:</label>
+        <input class="p-1 form-control form-control-sm"
+               @bind-value="@_okproc.HR"/>
+    </div>
+</div>
+
+<div class="row">
+    <h6 class="mt-3 mb-1">Past Cardiac HX</h6>
+    <div class="col-md-2 col-sm-6">
+        <DxCheckBox @bind-Checked="@_okproc.PCI">PCI</DxCheckBox>
+    </div>
+
+    <div class="col-md-2 col-sm-6">
+        <DxCheckBox @bind-Checked="@_okproc.CABG">CABG</DxCheckBox>
+    </div>
+
+    <div class="col-md-2 col-sm-6">
+        <DxCheckBox @bind-Checked="@_okproc.Valvular">Valvular</DxCheckBox>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-12 col-md-12 col-sm-12 mt-2">
+        <label class="control-label">DH:</label>
+        <input class="p-1 form-control form-control-sm"
+               @bind-value="@_okproc.DH"/>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-12 col-md-12 col-sm-12 mt-2">
+        <label class="control-label">Echo</label>
+        <textarea class="p-1 form-control form-control-sm"
+                              @bind="@_okproc.Echo"
+                              style="height: 100px;" />
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-12 col-md-12 col-sm-12 mt-2">
+        <label class="control-label">ECG</label>
+        <input class="p-1 form-control form-control-sm"
+               @bind-value="@_okproc.ECG"/>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-12 col-md-12 col-sm-12 mt-2">
+        <label class="control-label">EST</label>
+        <input class="p-1 form-control form-control-sm"
+               @bind-value="@_okproc.EST"/>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-12 col-md-12 col-sm-12 mt-2">
+        <label class="control-label">CAG</label>
+        <input class="p-1 form-control form-control-sm"
+               @bind-value="@_okproc.CAG"/>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-12 col-md-12 col-sm-12 mt-2">
+        <label class="control-label">MPI</label>
+        <input class="p-1 form-control form-control-sm"
+               @bind-value="@_okproc.MPI"/>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-12 col-md-12 col-sm-12 mt-2">
+        <label class="control-label">CCTA</label>
+        <input class="p-1 form-control form-control-sm"
+               @bind-value="@_okproc.CCTA"/>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-12 col-md-12 col-sm-12 mt-2">
+        <label class="control-label">FC</label>
+        <input class="p-1 form-control form-control-sm"
+               @bind-value="@_okproc.FC"/>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-2 col-sm-12">
+        <label class="control-label">RCRI</label>
+        <DxComboBox Data="@AdrNumberList"
+                    ListRenderMode="ListRenderMode.Entire"
+                    FilteringMode="DataGridFilteringMode.Contains"
+                    TextFieldName="Name"
+                    ValueFieldName="ID"
+                    @bind-Value="@_okproc.RCRI"/>
+    </div>
+</div>
+
+
+</div>
+</div>
+
+<div class="card shadow">
+    <div class="card-body">
+        <div class="row">
+            <h6 class="text-left">Risk</h6>
+            <div class="col-md-3 col-sm-12 mt-2 text-left">
+                <label class="control-label d-block">ProcRisk</label>
+                <DxRadioGroup Items="@AdrProcRisk"
+                              @bind-Value="@_okproc.ProcRisk"
+                              ValueFieldName="ID"
+                              TextFieldName="Name"
+                              Layout="RadioGroupLayout.Horizontal"
+                              CssClass="dx-demo-radio-group"/>
+            </div>
+            <div class="col-md-3 col-sm-12 mt-2 text-left">
+                <label class="control-label d-block">ProcStatus</label>
+                <DxRadioGroup Items="@AdrYN"
+                              @bind-Value="@_okproc.ProcStatus"
+                              ValueFieldName="ID"
+                              TextFieldName="Name2"
+                              Layout="RadioGroupLayout.Horizontal"
+                              CssClass="dx-demo-radio-group"/>
+            </div>
+        </div>
+
+        <div class="col-lg-12 col-md-12 col-sm-12 mt-2">
+            <h6 class="mt-3 mb-1">Recommendation</h6>
+            <DxGrid Data="@AdProcRec"
+                    KeyboardNavigationEnabled="true"
+                    ShowFilterRow="true"
+                    KeyFieldName="ID"
+                    SelectionMode="GridSelectionMode.Multiple"
+                    AllowSelectRowByClick="true"
+                    SizeMode="SizeMode.Small"
+                    @bind-SelectedDataItems="SelectProcRec"
+                    CssClass="my-class"
+                    ShowAllRows="true">
+                <Columns>
+                    <DxGridDataColumn Caption="نام" FieldName="Name" TextAlignment="GridTextAlignment.Right" CaptionAlignment="GridTextAlignment.Right"/>
+                    <DxGridSelectionColumn Width="10%"/>
+                </Columns>
+            </DxGrid>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow">
+    <div class="card-body">
+        <div class="row">
+
+            <div class="col-lg-12 col-md-12 col-sm-12 mt-2">
+                <label class="control-label">Note</label>
+                <input class="p-1 form-control form-control-sm"
+                       @bind-value="@_okproc.Note"/>
+            </div>
+
+            <div class="col-lg-12 col-md-12 col-sm-12 mt-2">
+                <label class="control-label">Drug Recommendation</label>
+
+                <DxGrid @ref="MyGrid"
+                        Data="_ListDrug"
+                        PageSize="12"
+                        KeyFieldName="DrugID"
+                        ValidationEnabled="false"
+                        CustomizeEditModel="Grid_CustomizeEditModel"
+                        EditModelSaving="Grid_EditModelSaving"
+                        DataItemDeleting="Grid_DataItemDeleting"
+                        EditMode="GridEditMode.EditRow"
+                        ColumnResizeMode="GridColumnResizeMode.NextColumn"
+                        TextWrapEnabled="false"
+                        HighlightRowOnHover="true">
+                    <Columns>
+                        <DxGridCommandColumn Width="160px">
+
+                            <HeaderTemplate>
+                                <a class="oi oi-plus" role="button" title="New" @onclick="@(() => MyGrid.StartEditNewRowAsync())"></a>
+                            </HeaderTemplate>
+
+                            <CellDisplayTemplate>
+                                <a class="oi oi-pencil pe-2" title="Edit" @onclick="@(() => MyGrid.StartEditRowAsync(context.VisibleIndex))" style="text-decoration: none;" href="javascript:void(0);"></a>
+                                <a class="oi oi-x ps-2" title="Delete" @onclick="@(() => Grid_DataItemDeleting(context.DataItem))" style="text-decoration: none;" href="javascript:void(0);"></a>
+                            </CellDisplayTemplate>
+
+                            <CellEditTemplate>
+                                <a class="oi oi-arrow-thick-bottom pe-2" title="Save" @onclick="@(() => MyGrid.SaveChangesAsync())" style="text-decoration: none;" href="javascript:void(0);"></a>
+                                <a class="oi oi-x ps-2" title="Cancel" @onclick="@(() => MyGrid.CancelEditAsync())" style="text-decoration: none;" href="javascript:void(0);"></a>
+                            </CellEditTemplate>
+                        </DxGridCommandColumn>
+
+
+                        <DxGridDataColumn Caption="ردیف" FieldName="RecNO" Width="5%" DataRowEditorVisible="false"/>
+
+                        <DxGridDataColumn Caption="دارو" FieldName="DrugName" Width="50%">
+                            <CellEditTemplate>
+                                @{
+                                    var item = (DrugItem)context.EditModel;
+                                }
+                                <DxComboBox Data="@DrugList"
+                                            ListRenderMode="ListRenderMode.Entire"
+                                            FilteringMode="DataGridFilteringMode.Contains"
+                                            TextFieldName="Name"
+                                            ValueFieldName="ID"
+                                            @bind-Value="@item.DrugID"/>
+
+                            </CellEditTemplate>
+                        </DxGridDataColumn>
+
+                        <DxGridDataColumn Caption="روز" FieldName="PeriodName" Width="45%">
+                            <CellEditTemplate>
+                                @{
+                                    var item = (DrugItem)context.EditModel;
+                                }
+                                <DxComboBox Data="@AdrNumberList1"
+                                            ListRenderMode="ListRenderMode.Entire"
+                                            FilteringMode="DataGridFilteringMode.Contains"
+                                            TextFieldName="Name"
+                                            ValueFieldName="ID"
+                                            @bind-Value="@item.PeriodID"/>
+
+                            </CellEditTemplate>
+                        </DxGridDataColumn>
+
+                    </Columns>
+                </DxGrid>
+
+                <div dir="rtl" class="border-top mt-2">
+                    <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain" CssClass="mt-2">
+                        <Items>
+                            <DxToolbarItem BeginGroup="true" Name="Center" IconCssClass="tb-icon tb-icon-close" Tooltip="ذخیره" Click="@DoCancel"/>
+                            <DxToolbarItem IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره" Click="@AsyncSave" Enabled="_EnableSave"/>
+                            <DxToolbarItem IconCssClass="tb-icon tb-icon-printer" Tooltip="پرینت" Click="@AsyncPrint"/>
+
+                            <DxToolbarItem BeginGroup="true" IconCssClass="tb-icon tb-icon-userprofile" Alignment="ToolbarItemAlignment.Right" Text="@_AppDataState.Oper.OperPersName">
+                                <div class="ltr d-flex pt-2">
+                                    <h6 class="title">OkProc Form</h6>
+                                    @if (_form.ID > 0)
+                                    {
+                                        <h6 class="ps-4 pe-2">ID:@_form.ID</h6>
+                                        <p class="tb-icon tb-icon-check-circle" style="color: green" title="ذخیره گردید"></p>
+                                    }
+                                </div>
+                            </DxToolbarItem>
+                        </Items>
+                    </DxToolbar>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+</div>
+
+@if (_PopupReportDialogVisible)
+{
+    <UI.Components.Shared.UC.MassagePopup.MassagePopupReport PopupVisible="@_PopupReportDialogVisible"
+                                                             PopupHeaderText="@_PopupReportHeaderText"
+                                                             PopupClosed="@PopupReportClosed"
+                                                             RepID="@_RepID"
+                                                             Var1="@_var1"
+                                                             Connstr="@_Connstr"
+                                                             Dir="ltr">
+    </UI.Components.Shared.UC.MassagePopup.MassagePopupReport>
+    _PopupReportDialogVisible = false;
+}
+
+
+<UI.Components.Shared.UC.MassagePopup.MassagePopup PopupVisible="@_PopupDialogVisible"
+                                                   PopupHeaderText="@_PopupHeaderText"
+                                                   PopupMessage="@_PopupBodyMassage"
+                                                   PopupClosed="@PopupClosed"
+                                                   @bind-PopupResult="@_PopupResult"
+                                                   ButtonText1="@_ButtonText1"
+                                                   ButtonText2="@_ButtonText2"
+                                                   IsWarningMessage="@_IsWarningMessage">
+
+</UI.Components.Shared.UC.MassagePopup.MassagePopup>
+
+<DxLoadingPanel @bind-Visible="PanelVisible"
+                IsContentBlocked="true"
+                ApplyBackgroundShading="true"
+                IndicatorAreaVisible="true"
+                Text="@LoadingPanelText"
+                PositionTarget="body"
+                TextAlignment="LoadingPanelTextAlignment.Left"/>
+
+<Toast @ref="MyToast"/>

@@ -1,0 +1,63 @@
+﻿<div class="card shadow">
+    <div class="card-body stretch-card">
+        @for (var i = 0; i < _dtDrReportList.Rows.Count; i++)
+        {
+            ResultSet(i);
+            var rId = _ReportID;
+            var srid = _SRID;
+            <div class="d-flex align-items-center justify-content-between py-2 border-bottom">
+                <div class="d-flex">
+                    <p class="tb-icon tb-icon-report"></p>
+                    <label @onclick="@(e => SelectDrReport(rId, srid))" class="d-block text-primary fw-bold me-2" role="button">
+                        @ReportName
+                    </label>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+
+    string ReportName, ReportName3;
+    int _ReportID, _SRID;
+
+    [Parameter] public DataTable _dtDrReportList { get; set; }
+
+    [Parameter] public string SelectedDrReport { get; set; }
+
+    [Parameter] public EventCallback<string> SelectedDrReportListChanged { get; set; }
+
+    [Inject] protected AppDataState _AppDataState { get; set; }
+
+    private Task DrReportListChanged()
+    {
+        return SelectedDrReportListChanged.InvokeAsync(SelectedDrReport);
+    }
+
+    private void SelectDrReport(int rId, int srid)
+    {
+        //SelectedDrReport = Name3;
+
+        _AppDataState.DrState.DrReportID = rId;
+        _AppDataState.DrState.SRID = srid;
+        DrReportListChanged();
+        DrReportListPopupClose();
+    }
+
+    [Parameter] public EventCallback OnDrReportListPopupClose { get; set; }
+
+    private async Task DrReportListPopupClose()
+    {
+        await OnDrReportListPopupClose.InvokeAsync();
+    }
+
+    private void ResultSet(int rowNum)
+    {
+        _ReportID = Convert.ToInt32(_dtDrReportList.Rows[rowNum]["ID"]);
+        ReportName = _dtDrReportList.Rows[rowNum]["Name"].ToString();
+        ReportName3 = _dtDrReportList.Rows[rowNum]["Name3"].ToString();
+        _SRID = Convert.ToInt32(_dtDrReportList.Rows[rowNum]["SRID"]);
+    }
+
+}

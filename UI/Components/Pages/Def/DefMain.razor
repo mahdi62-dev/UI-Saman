@@ -1,0 +1,51 @@
+﻿@page "/DefMain"
+
+@layout MainLayout
+
+@inject NavigationManager UriHelper
+<PageTitle>سامان سلامت - @PageTitle</PageTitle>
+
+
+<div class="container-fluid h-99">
+    <div class="row h-99">
+        <div class="col-md-3 col-sm-12 stretch-card">
+            <div class="card shadow h-99">
+                <div class="card-body shadow">
+                    <div class="col-md-12 text-center">
+                        <h5 class="card-title">لیست تنظیمات</h5>
+
+                        <DxTreeView @ref="@treeDefList"
+                                    Data="@AdrDefineList"
+                                    AnimationType="LayoutAnimationType.Slide"
+                                    FilterMinLength="2"
+                                    ShowFilterPanel="true"
+                                    Target="_blank"
+                                    FilterMode="NavigationFilterMode.EntireBranch"
+                                    AllowSelectNodes="true"
+                                    SelectionChanged="@DefTreeSelectChanged"
+                                    CssClass="rtl"
+                                    NodeExpandCollapseAction="TreeViewNodeExpandCollapseAction.NodeClick"
+                                    CollapseButtonIconCssClass="oi oi-minus"
+                                    ExpandButtonIconCssClass="oi oi-plus">
+                            <DataMappings>
+                                <DxTreeViewDataMapping Text="Name"
+                                                       Key="ID"
+                                                       ParentKey="ParentID"
+                                                       Target="SelectedGroup"/>
+                            </DataMappings>
+                        </DxTreeView>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+        <div class="col-md-9 col-sm-12 stretch-card">
+            @if (selectedType is not null)
+            {
+                <DynamicComponent Type="selectedType"/>
+            }
+        </div>
+    </div>
+</div>

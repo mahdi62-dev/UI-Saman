@@ -1,0 +1,1169 @@
+﻿@page "/SFHearthEcho"
+@using APP
+@layout LayoutLogin
+
+<PageTitle>Page Title</PageTitle>
+
+
+<div class="ltr" style="font-family: IRANSansXEnNum !important;">
+<div class="col-lg-12 col-md-12 col-sm-12 stretch-card">
+
+<div class="card shadow">
+    <div class="card-body text-left">
+        <div dir="rtl" class="border-bottom mt-2">
+            <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain">
+                <Items>
+                    <DxToolbarItem BeginGroup="true" Name="Center" IconCssClass="tb-icon tb-icon-close" Tooltip="ذخیره" Click="@DoCancel"/>
+                    <DxToolbarItem IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره" Click="@AsyncSave" Enabled="_EnableSave"/>
+                    <DxToolbarItem IconCssClass="tb-icon tb-icon-printer" Tooltip="پرینت" Click="@AsyncPrint"/>
+
+                    <DxToolbarItem BeginGroup="true" IconCssClass="tb-icon tb-icon-userprofile" Alignment="ToolbarItemAlignment.Right" Text="@_AppDataState.Oper.OperPersName">
+                        <div class="d-flex ltr">
+                            <h6 class="title">HearthEcho Report</h6>
+                            @if (_echo.SFHeartEchoID > 0)
+                            {
+                                <h6 class="ps-4 pe-2">ID:@_echo.SFHeartEchoID - @_echoDate</h6>
+                                <p class="tb-icon tb-icon-check-circle" style="color: green" title="ذخیره گردید"></p>
+                            }
+                        </div>
+                    </DxToolbarItem>
+                </Items>
+            </DxToolbar>
+        </div>
+
+        <div class="row text-left">
+            <div class="col-md-2 col-sm-12 mt-2">
+                <label class="control-label">LA Size</label>
+                <DxComboBox Data="@AdrSFEchoLASizeList"
+                            ListRenderMode="ListRenderMode.Entire"
+                            FilteringMode="DataGridFilteringMode.Contains"
+                            TextFieldName="Name"
+                            ValueFieldName="ID"
+                            @bind-Value="@_echo.AtriumLASize"/>
+            </div>
+
+            <div class="col-md-2 col-sm-12 mt-2 text-left">
+                <label class="control-label">LA Diameter (mm)</label>
+                <input class="p-1 form-control form-control-sm"
+                       @bind-value="@_echo.AtriumLADiameter"/>
+            </div>
+
+            <div class="col-md-2 col-sm-12 mt-2 text-left">
+                <label class="control-label">LA Area (cm2)</label>
+                <input class="p-1 form-control form-control-sm"
+                       @bind-value="@_echo.AtriumLAArea"/>
+            </div>
+
+        </div>
+        <div class="row text-left">
+            <div class="col-md-2 col-sm-12 mt-2 text-left">
+                <label class="control-label">RA Size</label>
+                <DxComboBox Data="@AdrSFEchoRASizeList"
+                            ListRenderMode="ListRenderMode.Entire"
+                            FilteringMode="DataGridFilteringMode.Contains"
+                            TextFieldName="Name"
+                            ValueFieldName="ID"
+                            @bind-Value="@_echo.AtriumRASize"/>
+            </div>
+
+            <div class="col-md-2 col-sm-6 mt-2 text-left">
+                <label class="control-label">RA Diameter (mm)</label>
+                <input class="p-1 form-control form-control-sm"
+                       @bind-value="@_echo.AtriumRADiameter"/>
+            </div>
+
+            <div class="col-md-2 col-sm-6 mt-2 text-left">
+                <label class="control-label">RA Area (cm2)</label>
+                <input class="p-1 form-control form-control-sm"
+                       @bind-value="@_echo.AtriumRAArea"/>
+            </div>
+
+            <div class="col-md-2 col-sm-6 mt-2 text-left">
+                <label class="control-label">IAS</label>
+                <input class="p-1 form-control form-control-sm"
+                       @bind-value="@_echo.ArtiumIAS"/>
+            </div>
+
+            <div class="col-md-1 col-sm-6 mt-2 text-left">
+                <label class="control-label"></label>
+                <DxCheckBox @bind-Checked="@_echo.ArtiumIntact">Intact</DxCheckBox>
+            </div>
+
+
+            <div class="col-md-1 col-sm-6 mt-2 text-left">
+                <label class="control-label"></label>
+                <DxCheckBox @bind-Checked="@_echo.ArtiumASD">ASD</DxCheckBox>
+            </div>
+
+            <div class="col-md-1 col-sm-6 mt-2 text-left">
+                <label class="control-label"></label>
+                <DxCheckBox @bind-Checked="@_echo.ArtiumPFO">PFO</DxCheckBox>
+            </div>
+
+            <div class="col-lg-12 col-md-12 col-sm-12 mt-2 text-left">
+                <label class="control-label">Note</label>
+                <input class="p-1 form-control form-control-sm"
+                       @bind-value="@_echo.ArtiumNote"/>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow">
+    <div class="card-body text-left">
+        <div class="row text-left">
+            <h6 class="">Left Ventricle</h6>
+            <div class="col-md-2 col-sm-12 mt-2">
+                <label class="control-label">LV Size</label>
+                <DxComboBox Data="@AdrSFEchoLVSizeList"
+                            ListRenderMode="ListRenderMode.Entire"
+                            FilteringMode="DataGridFilteringMode.Contains"
+                            TextFieldName="Name"
+                            ValueFieldName="ID"
+                            @bind-Value="@_echo.LVSize"/>
+            </div>
+
+            <div class="col-md-2 col-sm-12 mt-2 text-left">
+                <label class="control-label">LV Function</label>
+                <DxComboBox Data="@AdrSFEchoLVFunctionList"
+                            ListRenderMode="ListRenderMode.Entire"
+                            FilteringMode="DataGridFilteringMode.Contains"
+                            TextFieldName="Name"
+                            ValueFieldName="ID"
+                            @bind-Value="@_echo.LVFunction"/>
+            </div>
+
+            <div class="col-md-2 col-sm-12 mt-2 text-left">
+                <label class="control-label">LV Thickness</label>
+                <DxComboBox Data="@AdrSFEchoLVThicknessList"
+                            ListRenderMode="ListRenderMode.Entire"
+                            FilteringMode="DataGridFilteringMode.Contains"
+                            TextFieldName="Name"
+                            ValueFieldName="ID"
+                            @bind-Value="@_echo.LVThickness"/>
+            </div>
+
+            <div class="col-md-2 col-sm-12 mt-2 text-left">
+                <label class="control-label">Diastolic Function</label>
+                <DxComboBox Data="@AdrSFEchoDiastolicFunctionList"
+                            ListRenderMode="ListRenderMode.Entire"
+                            FilteringMode="DataGridFilteringMode.Contains"
+                            TextFieldName="Name"
+                            ValueFieldName="ID"
+                            @bind-Value="@_echo.LVDiastolicFunction"/>
+            </div>
+            <div class="col-md-2 col-sm-12 mt-2 text-left">
+                <label class="control-label">EDD (mm)</label>
+                <input class="p-1 form-control form-control-sm"
+                       @bind-value="@_echo.LVEDD"/>
+            </div>
+
+            <div class="col-md-2 col-sm-12 mt-2 text-left">
+                <label class="control-label">ESD (mm)</label>
+                <input class="p-1 form-control form-control-sm"
+                       @bind-value="@_echo.LVESD"/>
+            </div>
+
+            <div class="col-md-2 col-sm-12 mt-2 text-left">
+                <label class="control-label">DIVS (mm)</label>
+                <input class="p-1 form-control form-control-sm"
+                       @bind-value="@_echo.LVDIVS"/>
+            </div>
+
+            <div class="col-md-2 col-sm-12 mt-2 text-left">
+                <label class="control-label">DPW (mm)</label>
+                <input class="p-1 form-control form-control-sm"
+                       @bind-value="@_echo.LVDPW"/>
+            </div>
+
+
+            <div class="col-md-2 col-sm-12 mt-2 text-left">
+                <label class="control-label">Simpsons %</label>
+                <input class="p-1 form-control form-control-sm"
+                       @bind-value="@_echo.LvSimpsons"/>
+            </div>
+
+            <div class="col-md-2 col-sm-12 mt-2 text-left">
+                <label class="control-label">IVS</label>
+                <input class="p-1 form-control form-control-sm"
+                       @bind-value="@_echo.LVIVS"/>
+            </div>
+
+            <div class="col-md-1 col-sm-6 mt-2 text-left">
+                <label class="control-label"></label>
+                <DxCheckBox @bind-Checked="@_echo.LVIntact">Intact</DxCheckBox>
+            </div>
+
+            <div class="col-md-1 col-sm-6 mt-2 text-left">
+                <label class="control-label"></label>
+                <DxCheckBox @bind-Checked="@_echo.LVDefect">Defect</DxCheckBox>
+            </div>
+
+            <div class="row">
+                <div class="col-md-2 col-sm-12 mt-2 text-left">
+                    <label class="control-label fw-bold">2D LVEF %</label>
+                    <DxMaskedInput @bind-Value="@_echo.LVEF"
+                                   Mask="@MaskValid.MaskNumNegative"
+                                   MaskMode="@MaskMode.RegEx">
+                        <DxRegExMaskProperties PlaceholdersVisible="false"/>
+                    </DxMaskedInput>
+                </div>
+            </div>
+
+
+            <div class="col-lg-12 col-md-12 col-sm-12 mt-2 text-left">
+                <label class="control-label">Note</label>
+                <input class="p-1 form-control form-control-sm"
+                       @bind-value="@_echo.LVNote"/>
+            </div>
+
+        </div>
+
+
+    </div>
+</div>
+
+<div class="card shadow">
+    <div class="card-body">
+        <div class="row pt-3">
+            <div class="table-responsive">
+                <table class="table table-striped">
+                    <thead>
+                    <tr>
+                        <th>Wall-Motion Abnormalities</th>
+                        <th>Hypokinesia</th>
+                        <th>Akinesia</th>
+                        <th>Dyskinesia</th>
+                        <th>Aneurysm</th>
+                        <th>Basal</th>
+                        <th>Mid</th>
+                        <th>Apical</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr>
+                        <td>Anterior</td>
+                        <td>
+                            <DxCheckBox @bind-Checked="@_echo.WMAnteriorHypokinesia"></DxCheckBox>
+                        </td>
+                        <td>
+                            <DxCheckBox @bind-Checked="@_echo.WMAnteriorAkinesia"></DxCheckBox>
+                        </td>
+                        <td>
+                            <DxCheckBox @bind-Checked="@_echo.WMAnteriorDyskinesia"></DxCheckBox>
+                        </td>
+                        <td>
+                            <DxCheckBox @bind-Checked="@_echo.WMAnteriorAneurysm"></DxCheckBox>
+                        </td>
+                        <td>
+                            <DxCheckBox @bind-Checked="@_echo.WMAnteriorBasal"></DxCheckBox>
+                        </td>
+                        <td>
+                            <DxCheckBox @bind-Checked="@_echo.WMAnteriorMid"></DxCheckBox>
+                        </td>
+                        <td>
+                            <DxCheckBox @bind-Checked="@_echo.WMAnteriorApical"></DxCheckBox>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>Septal</td>
+                        <td>
+                            <DxCheckBox @bind-Checked="@_echo.WMSeptalHypokinesia"></DxCheckBox>
+                        </td>
+                        <td>
+                            <DxCheckBox @bind-Checked="@_echo.WMSeptalAkinesia"></DxCheckBox>
+                        </td>
+                        <td>
+                            <DxCheckBox @bind-Checked="@_echo.WMSeptalDyskinesia"></DxCheckBox>
+                        </td>
+                        <td>
+                            <DxCheckBox @bind-Checked="@_echo.WMSeptalAneurysm"></DxCheckBox>
+                        </td>
+                        <td>
+                            <DxCheckBox @bind-Checked="@_echo.WMSeptalBasal"></DxCheckBox>
+                        </td>
+                        <td>
+                            <DxCheckBox @bind-Checked="@_echo.WMSeptalMid"></DxCheckBox>
+                        </td>
+                        <td>
+                            <DxCheckBox @bind-Checked="@_echo.WMSeptalApical"></DxCheckBox>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>Leteral</td>
+                        <td>
+                            <DxCheckBox @bind-Checked="@_echo.WMLeteralHypokinesia"></DxCheckBox>
+                        </td>
+                        <td>
+                            <DxCheckBox @bind-Checked="@_echo.WMLeteralAkinesia"></DxCheckBox>
+                        </td>
+                        <td>
+                            <DxCheckBox @bind-Checked="@_echo.WMLeteralDyskinesia"></DxCheckBox>
+                        </td>
+                        <td>
+                            <DxCheckBox @bind-Checked="@_echo.WMLeteralAneurysm"></DxCheckBox>
+                        </td>
+                        <td>
+                            <DxCheckBox @bind-Checked="@_echo.WMLeteralBasal"></DxCheckBox>
+                        </td>
+                        <td>
+                            <DxCheckBox @bind-Checked="@_echo.WMLeteralMid"></DxCheckBox>
+                        </td>
+                        <td>
+                            <DxCheckBox @bind-Checked="@_echo.WMLeteralApical"></DxCheckBox>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>Inferior</td>
+                        <td>
+                            <DxCheckBox @bind-Checked="@_echo.WMInferiorHypokinesia"></DxCheckBox>
+                        </td>
+                        <td>
+                            <DxCheckBox @bind-Checked="@_echo.WMInferiorAkinesia"></DxCheckBox>
+                        </td>
+                        <td>
+                            <DxCheckBox @bind-Checked="@_echo.WMInferiorDyskinesia"></DxCheckBox>
+                        </td>
+                        <td>
+                            <DxCheckBox @bind-Checked="@_echo.WMInferiorAneurysm"></DxCheckBox>
+                        </td>
+                        <td>
+                            <DxCheckBox @bind-Checked="@_echo.WMInferiorBasal"></DxCheckBox>
+                        </td>
+                        <td>
+                            <DxCheckBox @bind-Checked="@_echo.WMInferiorMid"></DxCheckBox>
+                        </td>
+                        <td>
+                            <DxCheckBox @bind-Checked="@_echo.WMInferiorApical"></DxCheckBox>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>Posterior</td>
+                        <td>
+                            <DxCheckBox @bind-Checked="@_echo.WMPosteriorHypokinesia"></DxCheckBox>
+                        </td>
+                        <td>
+                            <DxCheckBox @bind-Checked="@_echo.WMPosteriorAkinesia"></DxCheckBox>
+                        </td>
+                        <td>
+                            <DxCheckBox @bind-Checked="@_echo.WMPosteriorDyskinesia"></DxCheckBox>
+                        </td>
+                        <td>
+                            <DxCheckBox @bind-Checked="@_echo.WMPosteriorAneurysm"></DxCheckBox>
+                        </td>
+                        <td>
+                            <DxCheckBox @bind-Checked="@_echo.WMPosteriorBasal"></DxCheckBox>
+                        </td>
+                        <td>
+                            <DxCheckBox @bind-Checked="@_echo.WMPosteriorMid"></DxCheckBox>
+                        </td>
+                        <td>
+                            <DxCheckBox @bind-Checked="@_echo.WMPosteriorApical"></DxCheckBox>
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <td>Apical</td>
+                        <td>
+                            <DxCheckBox @bind-Checked="@_echo.WMApicalHypokinesia"></DxCheckBox>
+                        </td>
+                        <td>
+                            <DxCheckBox @bind-Checked="@_echo.WMApicalAkinesia"></DxCheckBox>
+                        </td>
+                        <td>
+                            <DxCheckBox @bind-Checked="@_echo.WMApicalDyskinesia"></DxCheckBox>
+                        </td>
+                        <td>
+                            <DxCheckBox @bind-Checked="@_echo.WMApicalAneurysm"></DxCheckBox>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow">
+    <div class="card-body">
+        <div class="row">
+            <h6 class="text-left">Right Ventricle</h6>
+            <div class="col-md-2 col-sm-12 mt-2 text-left">
+                <label class="control-label">RV Size</label>
+                <DxComboBox Data="@AdrSFEchoRVSizeList"
+                            ListRenderMode="ListRenderMode.Entire"
+                            FilteringMode="DataGridFilteringMode.Contains"
+                            TextFieldName="Name"
+                            ValueFieldName="ID"
+                            @bind-Value="@_echo.RVSize"/>
+
+            </div>
+
+            <div class="col-md-2 col-sm-12 mt-2 text-left">
+                <label class="control-label">RV Function</label>
+                <DxComboBox Data="@AdrSFEchoRVFunctionList"
+                            ListRenderMode="ListRenderMode.Entire"
+                            FilteringMode="DataGridFilteringMode.Contains"
+                            TextFieldName="Name"
+                            ValueFieldName="ID"
+                            @bind-Value="@_echo.RVFunction"/>
+
+            </div>
+
+            <div class="col-md-2 col-sm-12 mt-2 text-left">
+                <label class="control-label">Tapse (mm)</label>
+                <input class="p-1 form-control form-control-sm"
+                       @bind-value="@_echo.RVTapse"/>
+            </div>
+
+            <div class="col-md-2 col-sm-12 mt-2 text-left">
+                <label class="control-label">RVDD (mm)</label>
+                <input class="p-1 form-control form-control-sm"
+                       @bind-value="@_echo.RVDD"/>
+            </div>
+
+            <div class="col-md-2 col-sm-12 mt-2 text-left">
+                <label class="control-label">RV Tickness (mm)</label>
+                <input class="p-1 form-control form-control-sm"
+                       @bind-value="@_echo.RVTickness"/>
+            </div>
+
+            <div class="col-md-2 col-sm-12 mt-2 text-left">
+                <label class="control-label">RVSM (mm)</label>
+                <input class="p-1 form-control form-control-sm"
+                       @bind-value="@_echo.RVSM"/>
+            </div>
+
+            <div class="col-md-2 col-sm-12 mt-2 text-left">
+                <label class="control-label">RVOT Diameter (mm)</label>
+                <input class="p-1 form-control form-control-sm"
+                       @bind-value="@_echo.RVOTDiameter"/>
+            </div>
+
+            <div class="col-md-12 col-sm-12 mt-2 text-left">
+                <label class="control-label">Note</label>
+                <input class="p-1 form-control form-control-sm"
+                       @bind-value="@_echo.RVNote"/>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<div class="card shadow">
+    <div class="card-body">
+        <div class="row">
+            <h6 class="text-left">Mitral Valve</h6>
+            <div class="row">
+                <div class="col-md-2 col-sm-6 mt-2 text-left">
+                    <label class="control-label"></label>
+                    <DxCheckBox @bind-Checked="@_echo.MitralThick">Thick</DxCheckBox>
+                </div>
+
+                <div class="col-md-2 col-sm-6 mt-2 text-left">
+                    <label class="control-label"></label>
+                    <DxCheckBox @bind-Checked="@_echo.MitralCalcified">Calcified</DxCheckBox>
+                </div>
+
+                <div class="col-md-2 col-sm-6 mt-2 text-left">
+                    <label class="control-label"></label>
+                    <DxCheckBox @bind-Checked="@_echo.MitralDomeShape">DomeShape</DxCheckBox>
+                </div>
+
+                <div class="col-md-2 col-sm-6 mt-2 text-left">
+                    <label class="control-label"></label>
+                    <DxCheckBox @bind-Checked="@_echo.MitralMyxomatous">Myxomatous</DxCheckBox>
+                </div>
+
+                <div class="col-md-2 col-sm-6 mt-2 text-left">
+                    <label class="control-label"></label>
+                    <DxCheckBox @bind-Checked="@_echo.MitralBioProsthetic">Bio Prosthetic</DxCheckBox>
+                </div>
+
+                <div class="col-md-2 col-sm-6 mt-2 text-left">
+                    <label class="control-label"></label>
+                    <DxCheckBox @bind-Checked="@_echo.MitralMAC">MAC</DxCheckBox>
+                </div>
+
+                <div class="col-md-2 col-sm-6 mt-2 text-left">
+                    <label class="control-label"></label>
+                    <DxCheckBox @bind-Checked="@_echo.MitralMechanicalProsthetic">Mechanical Prosthetic</DxCheckBox>
+                </div>
+
+                <div class="col-md-2 col-sm-6 mt-2 text-left">
+                    <label class="control-label"></label>
+                    <DxCheckBox @bind-Checked="@_echo.Mitralprolaptic">prolaptic</DxCheckBox>
+                </div>
+
+                <div class="col-md-2 col-sm-12 mt-2 text-left">
+                    <label class="control-label">prolaptic Note</label>
+                    <input class="p-1 form-control form-control-sm"
+                           @bind-value="@_echo.MitralprolapticNote"/>
+                </div>
+
+                <div class="col-md-2 col-sm-12 mt-2 text-left">
+                    <label class="control-label">Regurgitation Severity</label>
+                    <DxComboBox Data="@AdrSFEchoRegurgitationSeverityList"
+                                ListRenderMode="ListRenderMode.Entire"
+                                FilteringMode="DataGridFilteringMode.Contains"
+                                TextFieldName="Name"
+                                ValueFieldName="ID"
+                                @bind-Value="@_echo.MitralRegurgitationSeverity"/>
+                </div>
+
+                <div class="col-md-2 col-sm-12 mt-2 text-left">
+                    <label class="control-label">Stenosis Type</label>
+                    <DxComboBox Data="@AdrSFEchoStenosisTypeList"
+                                ListRenderMode="ListRenderMode.Entire"
+                                FilteringMode="DataGridFilteringMode.Contains"
+                                TextFieldName="Name"
+                                ValueFieldName="ID"
+                                @bind-Value="@_echo.MitralStenosisType"/>
+                </div>
+                <div class="col-md-2 col-sm-12 mt-2 text-left">
+                    <label class="control-label">Peak (mmHg)</label>
+                    <input class="p-1 form-control form-control-sm"
+                           @bind-value="@_echo.MitralPeak"/>
+                </div>
+
+                <div class="col-md-2 col-sm-12 mt-2 text-left">
+                    <label class="control-label">Mean (mmHg)</label>
+                    <input class="p-1 form-control form-control-sm"
+                           @bind-value="@_echo.MitralMean"/>
+                </div>
+
+                <div class="col-md-2 col-sm-12 mt-2 text-left">
+                    <label class="control-label">MVA</label>
+                    <input class="p-1 form-control form-control-sm"
+                           @bind-value="@_echo.MVA"/>
+                </div>
+
+                <div class="col-md-2 col-sm-12 mt-2 text-left">
+                    <label class="control-label">Planimetery (cm2)</label>
+                    <input class="p-1 form-control form-control-sm"
+                           @bind-value="@_echo.MitralPlanimetery"/>
+                </div>
+
+                <div class="col-md-2 col-sm-12 mt-2 text-left">
+                    <label class="control-label">PHT (ms)</label>
+                    <input class="p-1 form-control form-control-sm"
+                           @bind-value="@_echo.MitralPHT"/>
+                </div>
+
+                <div class="col-md-2 col-sm-12 mt-2 text-left">
+                    <label class="control-label">DT (ms)</label>
+                    <input class="p-1 form-control form-control-sm"
+                           @bind-value="@_echo.Dt"/>
+                </div>
+
+                <div class="col-md-2 col-sm-12 mt-2 text-left">
+                    <label class="control-label">IVRT</label>
+                    <input class="p-1 form-control form-control-sm"
+                           @bind-value="@_echo.IVRT"/>
+                </div>
+
+                <div class="col-md-2 col-sm-12 mt-2 text-left">
+                    <label class="control-label">E/A Ratio</label>
+                    <input class="p-1 form-control form-control-sm"
+                           @bind-value="@_echo.EARatio"/>
+                </div>
+
+                <div class="col-md-2 col-sm-12 mt-2 text-left">
+                    <label class="control-label">A sep</label>
+                    <input class="p-1 form-control form-control-sm"
+                           @bind-value="@_echo.Asep"/>
+                </div>
+
+                <div class="col-md-2 col-sm-12 mt-2 text-left">
+                    <label class="control-label">EF Slope</label>
+                    <input class="p-1 form-control form-control-sm"
+                           @bind-value="@_echo.EFSlope"/>
+                </div>
+
+                <div class="col-md-2 col-sm-12 mt-2 text-left">
+                    <label class="control-label">EPSS</label>
+                    <input class="p-1 form-control form-control-sm"
+                           @bind-value="@_echo.EPSS"/>
+                </div>
+
+                <div class="col-md-2 col-sm-12 mt-2 text-left">
+                    <label class="control-label">E'Sep</label>
+                    <input class="p-1 form-control form-control-sm"
+                           @bind-value="@_echo.ESep"/>
+                </div>
+
+                <div class="col-md-2 col-sm-12 mt-2 text-left">
+                    <label class="control-label">E'Lat</label>
+                    <input class="p-1 form-control form-control-sm"
+                           @bind-value="@_echo.ELat"/>
+                </div>
+
+                <div class="col-md-2 col-sm-12 mt-2 text-left">
+                    <label class="control-label">E/E'</label>
+                    <input class="p-1 form-control form-control-sm"
+                           @bind-value="@_echo.EE"/>
+                </div>
+
+                <div class="col-md-12 col-sm-12 mt-2 text-left">
+                    <label class="control-label">Note</label>
+                    <input class="p-1 form-control form-control-sm"
+                           @bind-value="@_echo.MitralNote"/>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow">
+    <div class="card-body">
+
+        <div class="row">
+            <h6 class="text-left">Aortic Valve</h6>
+
+            <div class="col-md-2 col-sm-6 mt-2 text-left">
+                <label class="control-label"></label>
+                <DxCheckBox @bind-Checked="@_echo.AortThick">Thick</DxCheckBox>
+            </div>
+
+            <div class="col-md-2 col-sm-6 mt-2 text-left">
+                <label class="control-label"></label>
+                <DxCheckBox @bind-Checked="@_echo.AortCalcified">Calcified</DxCheckBox>
+            </div>
+
+            <div class="col-md-2 col-sm-6 mt-2 text-left">
+                <label class="control-label"></label>
+                <DxCheckBox @bind-Checked="@_echo.AortDomeShape">DomeShape</DxCheckBox>
+            </div>
+
+            <div class="col-md-2 col-sm-6 mt-2 text-left">
+                <label class="control-label"></label>
+                <DxCheckBox @bind-Checked="@_echo.AortMyxomatous">Myxomatous</DxCheckBox>
+            </div>
+
+            <div class="col-md-2 col-sm-6 mt-2 text-left">
+                <label class="control-label"></label>
+                <DxCheckBox @bind-Checked="@_echo.AortBioProsthetic">Bio Prosthetic</DxCheckBox>
+            </div>
+
+            <div class="col-md-2 col-sm-6 mt-2 text-left">
+                <label class="control-label"></label>
+                <DxCheckBox @bind-Checked="@_echo.AortMechanicalProsthetic">Mechanical Prosthetic</DxCheckBox>
+            </div>
+
+            <div class="col-md-2 col-sm-6 mt-2 text-left">
+                <label class="control-label"></label>
+                <DxCheckBox @bind-Checked="@_echo.Aortprolaptic">prolaptic</DxCheckBox>
+            </div>
+
+            <div class="col-md-4 col-sm-12 mt-2 text-left">
+                <label class="control-label">prolaptic Note</label>
+                <input class="p-1 form-control form-control-sm"
+                       @bind-value="@_echo.AortprolapticNote"/>
+            </div>
+
+            <div class="col-md-2 col-sm-12 mt-2 text-left">
+                <label class="control-label">Regurgitation Severity</label>
+                <DxComboBox Data="@AdrSFEchoRegurgitationSeverityList"
+                            ListRenderMode="ListRenderMode.Entire"
+                            FilteringMode="DataGridFilteringMode.Contains"
+                            TextFieldName="Name"
+                            ValueFieldName="ID"
+                            @bind-Value="@_echo.AortRegurgitationSeverity"/>
+
+            </div>
+
+            <div class="col-md-2 col-sm-12 mt-2 text-left">
+                <label class="control-label">Stenosis Type</label>
+                <DxComboBox Data="@AdrSFEchoStenosisTypeList"
+                            ListRenderMode="ListRenderMode.Entire"
+                            FilteringMode="DataGridFilteringMode.Contains"
+                            TextFieldName="Name"
+                            ValueFieldName="ID"
+                            @bind-Value="@_echo.AortStenosisType"/>
+
+            </div>
+            <div class="col-md-2 col-sm-12 mt-2 text-left">
+                <label class="control-label">Aera (cm2)</label>
+                <input class="p-1 form-control form-control-sm"
+                       @bind-value="@_echo.AortAera"/>
+            </div>
+
+
+            <div class="col-md-2 col-sm-12 mt-2 text-left">
+                <label class="control-label">PHT (ms)</label>
+                <input class="p-1 form-control form-control-sm"
+                       @bind-value="@_echo.AortPHT"/>
+            </div>
+
+            <div class="col-md-2 col-sm-12 mt-2 text-left">
+                <label class="control-label">AV VTI (cm)</label>
+                <input class="p-1 form-control form-control-sm"
+                       @bind-value="@_echo.AortAVVTI"/>
+            </div>
+
+            <div class="col-md-2 col-sm-12 mt-2 text-left">
+                <label class="control-label">AVA (cm2)</label>
+                <input class="p-1 form-control form-control-sm"
+                       @bind-value="@_echo.AortAVA"/>
+            </div>
+
+            <div class="col-md-2 col-sm-12 mt-2 text-left">
+                <label class="control-label">Peak (mmHg)</label>
+                <input class="p-1 form-control form-control-sm"
+                       @bind-value="@_echo.AortPeak"/>
+            </div>
+
+            <div class="col-md-2 col-sm-12 mt-2 text-left">
+                <label class="control-label">Mean (mmHg)</label>
+                <input class="p-1 form-control form-control-sm"
+                       @bind-value="@_echo.AortMean"/>
+            </div>
+
+            <div class="col-md-2 col-sm-12 mt-2 text-left">
+                <label class="control-label">LVOT Diameter (mm)</label>
+                <input class="p-1 form-control form-control-sm"
+                       @bind-value="@_echo.AortLVOTDiameter"/>
+            </div>
+
+            <div class="col-md-2 col-sm-12 mt-2 text-left">
+                <label class="control-label">LVOT PG (mmHg)</label>
+                <input class="p-1 form-control form-control-sm"
+                       @bind-value="@_echo.AortLVOTPG"/>
+            </div>
+
+            <div class="col-md-2 col-sm-12 mt-2 text-left">
+                <label class="control-label">LVOT MG (mmHg)</label>
+                <input class="p-1 form-control form-control-sm"
+                       @bind-value="@_echo.AortLVOTMG"/>
+            </div>
+
+            <div class="col-md-2 col-sm-12 mt-2 text-left">
+                <label class="control-label">LVOT VTI (cm)</label>
+                <input class="p-1 form-control form-control-sm"
+                       @bind-value="@_echo.AortLVOTVTI"/>
+            </div>
+
+            <div class="col-md-2 col-sm-12 mt-2 text-left">
+                <label class="control-label">Thoracic Aort</label>
+                <DxComboBox Data="@AdrSFEchoThoracicAortList"
+                            ListRenderMode="ListRenderMode.Entire"
+                            FilteringMode="DataGridFilteringMode.Contains"
+                            TextFieldName="Name"
+                            ValueFieldName="ID"
+                            @bind-Value="@_echo.AortThoracicAort"/>
+
+            </div>
+            <div class="col-md-2 col-sm-12 mt-2 text-left">
+                <label class="control-label">Thoracic Aort Dia(mm)</label>
+                <input class="p-1 form-control form-control-sm"
+                       @bind-value="@_echo.AortThoracicAortDiameter"/>
+            </div>
+
+            <div class="col-md-2 col-sm-12 mt-2 text-left">
+                <label class="control-label">Aortic Root Size</label>
+                <DxComboBox Data="@AdrSFEchoAorticRootSizeList"
+                            ListRenderMode="ListRenderMode.Entire"
+                            FilteringMode="DataGridFilteringMode.Contains"
+                            TextFieldName="Name"
+                            ValueFieldName="ID"
+                            @bind-Value="@_echo.AtriumAorticRootSize"/>
+            </div>
+
+            <div class="col-md-2 col-sm-12 mt-2 text-left">
+                <label class="control-label">Root Diameter(mm)</label>
+                <input class="p-1 form-control form-control-sm"
+                       @bind-value="@_echo.AtriumAorticRootDiameter"/>
+            </div>
+
+            <div class="col-md-12 col-sm-12 mt-2 text-left">
+                <label class="control-label">Note</label>
+                <input class="p-1 form-control form-control-sm"
+                       @bind-value="@_echo.AortNote"/>
+
+            </div>
+
+        </div>
+
+
+    </div>
+</div>
+
+<div class="card shadow">
+    <div class="card-body">
+        <div class="row">
+            <h6 class="text-left">Tricuspid Valve</h6>
+
+            <div class="col-md-2 col-sm-12 mt-2 text-left">
+                <label class="control-label">Regurgitation Severity</label>
+                <DxComboBox Data="@AdrSFEchoRegurgitationSeverityList"
+                            ListRenderMode="ListRenderMode.Entire"
+                            FilteringMode="DataGridFilteringMode.Contains"
+                            TextFieldName="Name"
+                            ValueFieldName="ID"
+                            @bind-Value="@_echo.TricRegurgitationSeverity"/>
+
+            </div>
+
+            <div class="col-md-2 col-sm-12 mt-2 text-left">
+                <label class="control-label">Stenosis Type</label>
+                <DxComboBox Data="@AdrSFEchoStenosisTypeList"
+                            ListRenderMode="ListRenderMode.Entire"
+                            FilteringMode="DataGridFilteringMode.Contains"
+                            TextFieldName="Name"
+                            ValueFieldName="ID"
+                            @bind-Value="@_echo.TricStenosisType"/>
+
+            </div>
+            <div class="col-md-2 col-sm-12 mt-2 text-left">
+                <label class="control-label">Aera (cm2)</label>
+                <input class="p-1 form-control form-control-sm"
+                       @bind-value="@_echo.TricAera"/>
+            </div>
+
+            <div class="col-md-2 col-sm-12 mt-2 text-left">
+                <label class="control-label">PHT (ms)</label>
+                <input class="p-1 form-control form-control-sm"
+                       @bind-value="@_echo.TricPHT"/>
+            </div>
+
+            <div class="col-md-2 col-sm-12 mt-2 text-left">
+                <label class="control-label">TR Pvel (mmHg)</label>
+                <input class="p-1 form-control form-control-sm"
+                       @bind-value="@_echo.TricTRPvel"/>
+            </div>
+
+            <div class="col-md-2 col-sm-12 mt-2 text-left">
+                <label class="control-label">SPAP (mmHg)</label>
+                <input class="p-1 form-control form-control-sm"
+                       @bind-value="@_echo.TricSPAP"/>
+            </div>
+
+            <div class="col-md-2 col-sm-12 mt-2 text-left">
+                <label class="control-label">SPAP Severity</label>
+                <DxComboBox Data="@AdrSFEchoSPAPSeverityList"
+                            ListRenderMode="ListRenderMode.Entire"
+                            FilteringMode="DataGridFilteringMode.Contains"
+                            TextFieldName="Name"
+                            ValueFieldName="ID"
+                            @bind-Value="@_echo.TricSPAPSeverity"/>
+            </div>
+
+            <div class="col-md-2 col-sm-12 mt-2 text-left">
+                <label class="control-label">Planimetery (cm2)</label>
+                <input class="p-1 form-control form-control-sm"
+                       @bind-value="@_echo.TricPlanimetery"/>
+            </div>
+
+            <div class="col-md-2 col-sm-12 mt-2 text-left">
+                <label class="control-label">Peak (mmHg)</label>
+                <input class="p-1 form-control form-control-sm"
+                       @bind-value="@_echo.TricPeak"/>
+            </div>
+
+            <div class="col-md-2 col-sm-12 mt-2 text-left">
+                <label class="control-label">Mean (mmHg)</label>
+                <input class="p-1 form-control form-control-sm"
+                       @bind-value="@_echo.TricMean"/>
+            </div>
+
+            <div class="col-md-12 col-sm-12 mt-2 text-left">
+                <label class="control-label">Note</label>
+                <input class="p-1 form-control form-control-sm"
+                       @bind-value="@_echo.TricNote"/>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<div class="card shadow">
+    <div class="card-body">
+
+        <div class="row">
+            <h6 class="text-left">Plumonary Valve</h6>
+
+            <div class="col-md-2 col-sm-12 mt-2 text-left">
+                <label class="control-label">Regurgitation Severity</label>
+                <DxComboBox Data="@AdrSFEchoRegurgitationSeverityList"
+                            ListRenderMode="ListRenderMode.Entire"
+                            FilteringMode="DataGridFilteringMode.Contains"
+                            TextFieldName="Name"
+                            ValueFieldName="ID"
+                            @bind-Value="@_echo.PlumRegurgitationSeverity"/>
+
+            </div>
+
+            <div class="col-md-2 col-sm-12 mt-2 text-left">
+                <label class="control-label">Stenosis Type</label>
+                <DxComboBox Data="@AdrSFEchoStenosisTypeList"
+                            ListRenderMode="ListRenderMode.Entire"
+                            FilteringMode="DataGridFilteringMode.Contains"
+                            TextFieldName="Name"
+                            ValueFieldName="ID"
+                            @bind-Value="@_echo.PlumStenosisType"/>
+
+            </div>
+            <div class="col-md-2 col-sm-12 mt-2 text-left">
+                <label class="control-label">PHT (ms)</label>
+                <input class="p-1 form-control form-control-sm"
+                       @bind-value="@_echo.PlumPHT"/>
+            </div>
+
+            <div class="col-md-2 col-sm-12 mt-2 text-left">
+                <label class="control-label">ACT (ms)</label>
+                <input class="p-1 form-control form-control-sm"
+                       @bind-value="@_echo.PlumACT"/>
+            </div>
+
+            <div class="col-md-2 col-sm-12 mt-2 text-left">
+                <label class="control-label">Peak (mmHg)</label>
+                <input class="p-1 form-control form-control-sm"
+                       @bind-value="@_echo.PlumPeak"/>
+            </div>
+
+            <div class="col-md-2 col-sm-12 mt-2 text-left">
+                <label class="control-label">Mean (mmHg) </label>
+                <input class="p-1 form-control form-control-sm"
+                       @bind-value="@_echo.PlumMean"/>
+            </div>
+
+            <div class="col-md-12 col-sm-12 mt-2 text-left">
+                <label class="control-label">Note</label>
+                <input class="p-1 form-control form-control-sm"
+                       @bind-value="@_echo.PlumNote"/>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<div class="card shadow">
+    <div class="card-body">
+
+        <div class="row">
+            <h6 class="text-left">Inferior Vena Cava</h6>
+
+            <div class="col-md-2 col-sm-12 mt-2 text-left">
+                <label class="control-label">IVC</label>
+                <DxComboBox Data="@AdrSFEchoIVCStatus"
+                            ListRenderMode="ListRenderMode.Entire"
+                            FilteringMode="DataGridFilteringMode.Contains"
+                            TextFieldName="Name"
+                            ValueFieldName="ID"
+                            @bind-Value="@_echo.IVCStatus"/>
+
+            </div>
+
+            <div class="col-md-2 col-sm-12 mt-2 text-left">
+                <label class="control-label">Size (mm)</label>
+                <input class="p-1 form-control form-control-sm"
+                       @bind-value="@_echo.IVCSize"/>
+            </div>
+
+            <div class="col-md-2 col-sm-12 mt-2 text-left">
+                <label class="control-label">Respiratory Collapse</label>
+                <DxComboBox Data="@AdrSFEchoIVCRespiratoryCollapse"
+                            ListRenderMode="ListRenderMode.Entire"
+                            FilteringMode="DataGridFilteringMode.Contains"
+                            TextFieldName="Name"
+                            ValueFieldName="ID"
+                            @bind-Value="@_echo.IVCRespiratoryCollapse"/>
+
+            </div>
+
+        </div>
+
+    </div>
+</div>
+
+<div class="card shadow">
+    <div class="card-body">
+        <div class="row pt-2">
+            <div class="col-md-12 col-sm-12 stretch-card mt-2">
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                        <tr>
+                            <th>Pericardium</th>
+                            <th>Chamber</th>
+                            <th>Diameter (mm)</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr>
+                            <td>Anterior</td>
+                            <td>
+                                <DxComboBox Data="@AdrSFEchoChamberList"
+                                            ListRenderMode="ListRenderMode.Entire"
+                                            FilteringMode="DataGridFilteringMode.Contains"
+                                            TextFieldName="Name"
+                                            ValueFieldName="ID"
+                                            @bind-Value="@_echo.PericardiumAnteriorChamber"/>
+
+                            </td>
+                            <td>
+                                <input class="p-1 form-control form-control-sm"
+                                       @bind-value="@_echo.PericardiumAnteriorDiameter"/>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Inferior</td>
+                            <td>
+                                <DxComboBox Data="@AdrSFEchoChamberList"
+                                            ListRenderMode="ListRenderMode.Entire"
+                                            FilteringMode="DataGridFilteringMode.Contains"
+                                            TextFieldName="Name"
+                                            ValueFieldName="ID"
+                                            @bind-Value="@_echo.PericardiumInferiorChamber"/>
+
+                            </td>
+                            <td>
+                                <input class="p-1 form-control form-control-sm"
+                                       @bind-value="@_echo.PericardiumInferiorDiameter"/>
+                            </td>
+
+                        </tr>
+                        <tr>
+                            <td>Posterior</td>
+                            <td>
+                                <DxComboBox Data="@AdrSFEchoChamberList"
+                                            ListRenderMode="ListRenderMode.Entire"
+                                            FilteringMode="DataGridFilteringMode.Contains"
+                                            TextFieldName="Name"
+                                            ValueFieldName="ID"
+                                            @bind-Value="@_echo.PericardiumPosteriorChamber"/>
+
+                            </td>
+                            <td>
+                                <input class="p-1 form-control form-control-sm"
+                                       @bind-value="@_echo.PericardiumPosteriorDiameter"/>
+                            </td>
+
+                        </tr>
+                        <tr>
+                            <td>Leteral</td>
+                            <td>
+                                <DxComboBox Data="@AdrSFEchoChamberList"
+                                            ListRenderMode="ListRenderMode.Entire"
+                                            FilteringMode="DataGridFilteringMode.Contains"
+                                            TextFieldName="Name"
+                                            ValueFieldName="ID"
+                                            @bind-Value="@_echo.PericardiumLeteralChamber"/>
+
+                            </td>
+                            <td>
+                                <input class="p-1 form-control form-control-sm"
+                                       @bind-value="@_echo.PericardiumLeteralDiameter"/>
+                            </td>
+
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="col-md-2 col-sm-6 mt-2 text-left">
+                <label class="control-label">Pericardium</label>
+                <DxComboBox Data="@AdrSFEchoPericardiumList"
+                            ListRenderMode="ListRenderMode.Entire"
+                            FilteringMode="DataGridFilteringMode.Contains"
+                            TextFieldName="Name"
+                            ValueFieldName="ID"
+                            @bind-Value="@_echo.Pericardium"/>
+            </div>
+
+            <div class="col-md-2 col-sm-6 mt-2 text-left">
+                <label class="control-label">PE Grade</label>
+                <DxComboBox Data="@AdrSFEchoPEGradeList"
+                            ListRenderMode="ListRenderMode.Entire"
+                            FilteringMode="DataGridFilteringMode.Contains"
+                            TextFieldName="Name"
+                            ValueFieldName="ID"
+                            @bind-Value="@_echo.PEGrade"/>
+
+            </div>
+            <div class="col-md-8 col-sm-12 mt-2 text-left">
+                <label class="control-label">Note</label>
+                <input class="p-1 form-control form-control-sm"
+                       @bind-value="@_echo.PericardiumNote"/>
+            </div>
+
+        </div>
+
+        <div class="row">
+            <div class="col-md-12 col-sm-12 mt-2 text-left">
+                <label class="control-label">Recomendation</label>
+                <input class="p-1 form-control form-control-sm"
+                       @bind-value="@_echo.Recomendation"/>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-12 col-sm-12 mt-2 text-left">
+                <label class="control-label">RecomendationNote</label>
+                <input class="p-1 form-control form-control-sm"
+                       @bind-value="@_echo.RecomendationNote"/>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-12 col-sm-12 mt-2 text-left">
+                <label class="control-label">Conclusion</label>
+                <p style="white-space: pre-wrap; word-break: break-all;">
+                    @_echo.Conclusion.Replace("<br>", "\n")
+                </p>
+            </div>
+
+            <div dir="rtl" class="border-top mt-2">
+                <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain" CssClass="mt-2">
+                    <Items>
+                        <DxToolbarItem BeginGroup="true" Name="Center" IconCssClass="tb-icon tb-icon-close" Tooltip="ذخیره" Click="@DoCancel"/>
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره" Click="@AsyncSave" Enabled="_EnableSave"/>
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-printer" Tooltip="پرینت" Click="@AsyncPrint"/>
+
+                        <DxToolbarItem BeginGroup="true" IconCssClass="tb-icon tb-icon-userprofile" Alignment="ToolbarItemAlignment.Right" Text="@_AppDataState.Oper.OperPersName">
+                            <div class="d-flex ltr">
+                                <h6 class="title">HearthEcho Report</h6>
+                                @if (_echo.SFHeartEchoID > 0)
+                                {
+                                    <h6 class="ps-4 pe-2">ID:@_echo.SFHeartEchoID - @_echoDate</h6>
+                                    <p class="tb-icon tb-icon-check-circle" style="color: green" title="ذخیره گردید"></p>
+                                }
+                            </div>
+                        </DxToolbarItem>
+                    </Items>
+                </DxToolbar>
+
+            </div>
+
+        </div>
+    </div>
+</div>
+</div>
+
+</div>
+
+<DxLoadingPanel @bind-Visible="PanelVisible"
+                IsContentBlocked="true"
+                ApplyBackgroundShading="true"
+                IndicatorAreaVisible="true"
+                Text="@LoadingPanelText"
+                PositionTarget="body"
+                TextAlignment="LoadingPanelTextAlignment.Left"/>
+
+<Toast @ref="MyToast"/>
+
+
+@if (_PopupReportDialogVisible)
+{
+    <UI.Components.Shared.UC.MassagePopup.MassagePopupReport PopupVisible="@_PopupReportDialogVisible"
+                                                             PopupHeaderText="@_PopupReportHeaderText"
+                                                             PopupClosed="@PopupReportClosed"
+                                                             RepID="@_RepID"
+                                                             Var1="@_var1"
+                                                             Connstr="@_Connstr"
+                                                             Dir="ltr">
+    </UI.Components.Shared.UC.MassagePopup.MassagePopupReport>
+    _PopupReportDialogVisible = false;
+}

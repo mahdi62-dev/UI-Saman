@@ -1,0 +1,462 @@
+﻿@page "/SFHeartMedicalHistory"
+@using ADR = BLL.Models.ADR
+@layout LayoutLogin
+
+<style>
+    .my-class { max-height: 220px; }
+</style>
+
+<div class="ltr" style="font-family: IRANSansXEnNum !important;">
+
+<div class="card  shadow text-left">
+<div class="card-body  text-left">
+<div dir="rtl" class="border-bottom mt-2">
+    <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain">
+        <Items>
+            <DxToolbarItem BeginGroup="true" Name="Center" IconCssClass="tb-icon tb-icon-close" Tooltip="ذخیره" Click="@DoCancel"/>
+            <DxToolbarItem IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره" Click="@AsyncSave" Enabled="_EnableSave"/>
+            <DxToolbarItem IconCssClass="tb-icon tb-icon-printer" Tooltip="پرینت"/>
+
+            <DxToolbarItem BeginGroup="true" IconCssClass="tb-icon tb-icon-userprofile" Alignment="ToolbarItemAlignment.Right" Text="@_AppDataState.Oper.OperPersName">
+                <div class="d-flex ltr">
+                    <h6 class="title">MedicalHistory Report</h6>
+                    @if (_md.SFHeartMDID > 0)
+                    {
+                        <h6 class="ps-4 pe-2">ID:@_md.SFHeartMDID</h6>
+                        <p class="tb-icon tb-icon-check-circle" style="color: green" title="ذخیره گردید"></p>
+                    }
+                </div>
+            </DxToolbarItem>
+        </Items>
+    </DxToolbar>
+</div>
+
+
+<div class="row text-left ltr">
+<div class="col-md-6 col-sm-12">
+
+<div class="pt-2 mb-2">
+    <div class="col-12 col-sm-12">
+        <label class="control-label">Note</label>
+        <input class="p-1 form-control form-control-sm"
+               @bind-value="@_md.PMHNote"/>
+    </div>
+</div>
+
+<div class="col-md-6 col-sm-12 d-block d-md-flex mb-1 p-2">
+
+    <div class="col-md-4 col-sm-6">
+        <DxCheckBox @bind-Checked="@_md.V1"
+                    CssClass="control-label">
+            IDDM
+        </DxCheckBox>
+    </div>
+    <div class="col-md-4 col-sm-6 ">
+        <DxCheckBox @bind-Checked="@_md.V13"
+                    CssClass="control-label">
+            NIDDM
+        </DxCheckBox>
+    </div>
+    <div class="col-md-4 col-sm-6">
+        <DxCheckBox @bind-Checked="@_md.V2"
+                    CssClass="control-label">
+            HTN
+        </DxCheckBox>
+    </div>
+    <div class="col-md-4 col-sm-6 ">
+        <DxCheckBox @bind-Checked="@_md.V14"
+                    CssClass="control-label">
+            DLP
+        </DxCheckBox>
+    </div>
+    <div class="col-md-4 col-sm-6 ">
+        <DxCheckBox @bind-Checked="@_md.V4"
+                    CssClass="control-label">
+            CUR-CS
+        </DxCheckBox>
+    </div>
+    <div class="col-md-4 col-sm-6 ">
+        <DxCheckBox @bind-Checked="@_md.V16"
+                    CssClass="control-label">
+            For-CS
+        </DxCheckBox>
+    </div>
+</div>
+
+<div class="col-md-6 col-sm-12 d-block d-md-flex border-bottom p-2">
+
+    <div class="col-md-4 col-sm-6">
+        <DxCheckBox @bind-Checked="@_md.V15"
+                    CssClass="control-label">
+            Opium
+        </DxCheckBox>
+    </div>
+    <div class="col-md-4 col-sm-6">
+        <DxCheckBox @bind-Checked="@_md.V18"
+                    CssClass="control-label">
+            Alcohol
+        </DxCheckBox>
+    </div>
+    <div class="col-md-4 col-sm-6">
+        <DxCheckBox @bind-Checked="@_md.V3"
+                    CssClass="control-label">
+            FH
+        </DxCheckBox>
+    </div>
+    <div class="col-md-4 col-sm-6 ">
+        <DxCheckBox @bind-Checked="@_md.V5"
+                    CssClass="control-label">
+            CAG
+        </DxCheckBox>
+    </div>
+    <div class="col-md-4 col-sm-6 ">
+        <DxCheckBox @bind-Checked="@_md.V6"
+                    CssClass="control-label">
+            CABG
+        </DxCheckBox>
+    </div>
+    <div class="col-md-4 col-sm-6 ">
+        <DxCheckBox @bind-Checked="@_md.V17"
+                    CssClass="control-label">
+            PCI
+        </DxCheckBox>
+    </div>
+</div>
+
+
+<div class="col-md-6 col-sm-12 d-block d-md-flex border-bottom p-2">
+
+    <div class="col-md-4 col-sm-6 ">
+        <DxCheckBox @bind-Checked="@_md.V21"
+                    CssClass="control-label">
+            MVR
+        </DxCheckBox>
+    </div>
+    <div class="col-md-4 col-sm-6 ">
+        <DxCheckBox @bind-Checked="@_md.V9"
+                    CssClass="control-label">
+            AVR
+        </DxCheckBox>
+    </div>
+    <div class="col-md-4 col-sm-6 ">
+        <DxCheckBox @bind-Checked="@_md.V12"
+                    CssClass="control-label">
+            PVR
+        </DxCheckBox>
+    </div>
+    <div class="col-md-4 col-sm-6 ">
+        <DxCheckBox @bind-Checked="@_md.V24"
+                    CssClass="control-label">
+            TVR
+        </DxCheckBox>
+    </div>
+    <div class="col-md-4 col-sm-6 ">
+        <DxCheckBox @bind-Checked="@_md.V25"
+                    CssClass="control-label">
+            MVr
+        </DxCheckBox>
+    </div>
+    <div class="col-md-4 col-sm-6 ">
+        <DxCheckBox @bind-Checked="@_md.V26"
+                    CssClass="control-label">
+            TVr
+        </DxCheckBox>
+    </div>
+</div>
+
+<div class="col-md-6 col-sm-12 d-block d-md-flex border-bottom p-2">
+
+    <div class="col-md-4 col-sm-6 ">
+        <DxCheckBox @bind-Checked="@_md.V23"
+                    CssClass="control-label">
+            PPM
+        </DxCheckBox>
+    </div>
+    <div class="col-md-4 col-sm-6 ">
+        <DxCheckBox @bind-Checked="@_md.V10"
+                    CssClass="control-label">
+            ICD
+        </DxCheckBox>
+    </div>
+    <div class="col-md-4 col-sm-6 ">
+        <DxCheckBox @bind-Checked="@_md.V22"
+                    CssClass="control-label">
+            CRT
+        </DxCheckBox>
+    </div>
+    <div class="col-md-4 col-sm-6 ">
+        <DxCheckBox @bind-Checked="@_md.V11"
+                    CssClass="control-label">
+            AF
+        </DxCheckBox>
+    </div>
+
+    <div class="col-md-4 col-sm-6 ">
+        <DxCheckBox @bind-Checked="@_md.V27"
+                    CssClass="control-label">
+            CVA
+        </DxCheckBox>
+    </div>
+
+    <div class="col-md-4 col-sm-6 ">
+        <DxCheckBox @bind-Checked="@_md.V28"
+                    CssClass="control-label">
+            HF
+        </DxCheckBox>
+    </div>
+</div>
+
+<div class="col-md-6 col-sm-12 d-block d-md-flex border-bottom p-2">
+    <div class="col-md-4 col-sm-6 ">
+        <DxCheckBox @bind-Checked="@_md.V8"
+                    CssClass="control-label">
+            Hypo Thyroid
+        </DxCheckBox>
+    </div>
+    <div class="col-md-4 col-sm-6 ">
+        <DxCheckBox @bind-Checked="@_md.V20"
+                    CssClass="control-label">
+            Hyper Thyroid
+        </DxCheckBox>
+    </div>
+    <div class="col-md-4 col-sm-6 ">
+        <DxCheckBox @bind-Checked="@_md.V19"
+                    CssClass="control-label">
+            CKD
+        </DxCheckBox>
+    </div>
+    <div class="col-md-4 col-sm-6 ">
+        <DxCheckBox @bind-Checked="@_md.V7"
+                    CssClass="control-label">
+            ESRD
+        </DxCheckBox>
+    </div>
+    <div class="col-md-4 col-sm-6 ">
+        <DxCheckBox @bind-Checked="@_md.V29"
+                    CssClass="control-label">
+            Hookah
+        </DxCheckBox>
+    </div>
+</div>
+
+<div class="row col-md-12 col-sm-12">
+
+    <div class="col-md-6 col-sm-12 mt-2 text-left">
+        <label class="control-label">Height(cm)</label>
+        <input class="p-1 form-control form-control-sm"
+               @bind-value="@_md.Height"/>
+    </div>
+
+    <div class="col-md-6 col-sm-12 mt-2 text-left">
+        <label class="control-label">Weight(kg)</label>
+        <input class="p-1 form-control form-control-sm" onfocusout="@CalcBMI"
+               @bind-value="@_md.Weight"/>
+    </div>
+</div>
+
+<div class="row col-md-12 col-sm-12 text-left pt-2">
+    <div class="col-md-6 col-sm-12 d-inline">
+        <div class="d-inline @_BMICss">BMI @_md.BMI</div>
+        <div class="d-inline @_BMICss">@_md.BMIText</div>
+    </div>
+
+    <div class="col-md-6 col-sm-12 d-inline">
+        <div class="d-inline text-primary">@_BMIText1</div>
+    </div>
+</div>
+
+<div class="row col-md-12 col-sm-12">
+    <div class="@_BMICss">@_BMIText2</div>
+</div>
+
+<div class="row col-md-12 col-sm-12">
+
+    <div class="col-md-6 col-sm-12 mt-2 text-left">
+        <label class="control-label">SpO2</label>
+        <input class="p-1 form-control form-control-sm"
+               @bind-value="@_md.SpO2"/>
+    </div>
+
+    <div class="col-md-6 col-sm-12 mt-2 text-left">
+        <label class="control-label">HeartRate</label>
+        <input class="p-1 form-control form-control-sm"
+               @bind-value="@_md.HeartRate"/>
+    </div>
+</div>
+
+<div class="col-md-12 col-sm-12 mt-2 text-left">
+
+    <div class="d-flex">
+        <a class="pe-2">
+            <p class="tb-icon tb-icon-pills"></p>
+        </a>
+        <label class="control-label">Medication:</label>
+    </div>
+    <p style="white-space: pre-wrap; word-break: break-all;">
+        <small>@_md.PrescHistoryTxtDrg</small>
+    </p>
+
+    <label class="control-label">
+        <div class="d-flex">
+            <a class="pe-2" role="button" @onclick="() => ShowCompareLabResultsPopup = true">
+                <p class="tb-icon tb-icon-analytics" title="مقایسه آزمایشات"></p>
+            </a>
+            Laboratory:
+
+            @if (!string.IsNullOrEmpty(_md.PrescHistoryTxtLabDate))
+            {
+                @_md.PrescHistoryTxtLabDate.Substring(0, 10)
+            }
+        </div>
+    </label>
+    <p style="white-space: pre-wrap; word-break: break-all;">
+        <small>@_md.PrescHistoryTxtLab</small>
+    </p>
+</div>
+
+</div>
+
+<div class="col-md-6 col-sm-12">
+    <div class="col-md-12 col-sm-12 mt-2">
+
+        <div class="d-flex justify-content-between">
+
+            <div class="d-flex align-items-center">
+                <label class="control-label">ChiefComplaint</label>
+                <p class="tb-icon tb-icon-edit text-primary ms-2" role="button" title="اضافه کردن علت مراجعه" @onclick="() => ShowAdrPopup = true"></p>
+            </div>
+
+            <div>
+                @if (SelectedDataItems != null)
+                {
+                    @foreach (var item in SelectedDataItems)
+                    {
+                        var n = (ADR)item;
+                        <h7>@n.Name &nbsp; &nbsp;</h7>
+                    }
+                }
+            </div>
+        </div>
+
+        <DxGrid Data="@AdrSFHeartChiefComplaint"
+                KeyboardNavigationEnabled="true"
+                ShowFilterRow="true"
+                KeyFieldName="ID"
+                SelectionMode="GridSelectionMode.Multiple"
+                AllowSelectRowByClick="true"
+                SizeMode="SizeMode.Small"
+                @bind-SelectedDataItems="SelectedDataItems"
+                CssClass="my-class"
+                ShowAllRows="true">
+            <Columns>
+                <DxGridDataColumn Caption="نام" FieldName="Name" TextAlignment="GridTextAlignment.Right" CaptionAlignment="GridTextAlignment.Right"/>
+                <DxGridSelectionColumn Width="10%"/>
+            </Columns>
+        </DxGrid>
+    </div>
+
+    <div class="col-md-12 col-sm-12 mt-2 pt-2">
+        <label class="control-label">ChiefComplaintNote</label>
+        <textarea class="p-1 form-control form-control-sm"
+                                  @bind="@_md.ChiefComplaintNote"
+                                  style="height: 100px;" />
+    </div>
+
+    <div class="row col-md-12 col-sm-12">
+        <div class="col-md-6 col-sm-12">
+            <label class="control-label">Left Blood Pressure</label>
+            <div class="input-group">
+
+                <input class="p-1 me-1 form-control form-control-sm @CaptionCssBPDl"
+                       @bind-value="@_md.LeftBPDiastolic" onfocusout="@CaptionCssLeft"/>
+                /
+                <input class="p-1 ms-1 form-control form-control-sm @CaptionCssBPSl"
+                       @bind-value="@_md.LeftBPSystolic" onfocusout="@CaptionCssLeft"/>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-sm-12">
+            <label class="control-label">Right Blood Pressure</label>
+            <div class="input-group">
+                <input class="p-1 me-1 form-control form-control-sm @CaptionCssBPDr"
+                       @bind-value="@_md.RightBPDiastolic" onfocusout="@CaptionCssRight"/>
+                /
+                <input class="p-1 ms-1 form-control form-control-sm @CaptionCssBPSr"
+                       @bind-value="@_md.RightBPSystolic" onfocusout="@CaptionCssRight"/>
+            </div>
+        </div>
+    </div>
+    <div class="mb-3">
+        <div class="col-12 col-sm-12">
+            <label class="control-label">Note</label>
+            <input class="p-1 form-control form-control-sm"
+                   @bind-value="@_md.Note"/>
+        </div>
+    </div>
+
+</div>
+</div>
+
+<div dir="rtl" class="border-top mt-2">
+    <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain" CssClass="mt-2">
+        <Items>
+            <DxToolbarItem BeginGroup="true" Name="Center" IconCssClass="tb-icon tb-icon-close" Tooltip="ذخیره" Click="@DoCancel"/>
+            <DxToolbarItem IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره" Click="@AsyncSave" Enabled="_EnableSave"/>
+            <DxToolbarItem IconCssClass="tb-icon tb-icon-printer" Tooltip="پرینت"/>
+
+            <DxToolbarItem BeginGroup="true" IconCssClass="tb-icon tb-icon-userprofile" Alignment="ToolbarItemAlignment.Right" Text="@_AppDataState.Oper.OperPersName">
+                <div class="d-flex ltr">
+                    <h6 class="title">MedicalHistory Report</h6>
+                    @if (_md.SFHeartMDID > 0)
+                    {
+                        <h6 class="ps-4 pe-2">ID:@_md.SFHeartMDID</h6>
+                        <p class="tb-icon tb-icon-check-circle" style="color: green" title="ذخیره گردید"></p>
+                    }
+                </div>
+            </DxToolbarItem>
+        </Items>
+    </DxToolbar>
+
+</div>
+
+
+</div>
+
+</div>
+
+</div>
+
+<DxPopup @bind-Visible="@ShowAdrPopup"
+         ShowFooter="true"
+         HeaderText="لیست تعاریف"
+         Closed="@PopupAdrClosed"
+         HorizontalAlignment="HorizontalAlignment.Center"
+         VerticalAlignment="VerticalAlignment.Center"
+         AllowDrag="true"
+         CssClass="rtl"
+         Width="auto"
+         Height="auto">
+
+    <BodyTemplate>
+        <UI.Components.Shared.UC.Def.ADR ADID="12">
+        </UI.Components.Shared.UC.Def.ADR>
+    </BodyTemplate>
+</DxPopup>
+
+@if (ShowCompareLabResultsPopup)
+{
+    <UI.Components.Shared.UC.CompareLabResults.CompareLabResults _PopupVisible="ShowCompareLabResultsPopup"
+                                                                 _PatientID="_AppDataState.EncCur.PatientID">
+    </UI.Components.Shared.UC.CompareLabResults.CompareLabResults>
+    ShowCompareLabResultsPopup = false;
+}
+
+<DxLoadingPanel @bind-Visible="PanelVisible"
+                IsContentBlocked="true"
+                ApplyBackgroundShading="true"
+                IndicatorAreaVisible="true"
+                Text="@LoadingPanelText"
+                PositionTarget="body"
+                TextAlignment="LoadingPanelTextAlignment.Left"/>
+
+<Toast @ref="MyToast"/>

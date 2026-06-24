@@ -1,0 +1,230 @@
+﻿@page "/Drug"
+@using APP
+@using BLL.Models
+
+@layout MainLayout
+
+@*<UI.Components.Shared.UC.SAC.SAC />*@
+<PageTitle>سامان سلامت - @PageTitle</PageTitle>
+
+<div class="container-fluid">
+<div class="row">
+<div class="col-md-3 col-sm-12">
+    <UI.Components.Shared.UC.Enc.EncSidebar @ref="_encSidebar" IsPage="true" @bind-Page="_page" PageDataChanged="OnPageChanged"></UI.Components.Shared.UC.Enc.EncSidebar>
+</div>
+
+<div class="col-md-9 col-sm-12 stretch-card">
+<div class="row">
+    <div class="col-lg-12 col-md-12 col-sm-12 stretch-card">
+        <div class="card shadow">
+            <div class="card-body">
+
+                <div class="border-bottom mt-4">
+                    <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain">
+                        <Items>
+                            <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon tb-icon-new" Tooltip="برگه جدید" Click="@DoPageNew"/>
+                            <DxToolbarItem IconCssClass="tb-icon tb-icon-document" Tooltip="جوابدهی" Click="@DoReport"/>
+                        </Items>
+                    </DxToolbar>
+                </div>
+
+                <div class="row border-bottom pb-4">
+
+                    <!-- سرویس -->
+                    <div class="col-lg-three5ths col-md-4 col-sm-12 mt-2">
+                        <label class="@CaptionServiceCss control-label">سرویس</label>
+                        <DxComboBox Data="@_ServiceList"
+                                    TextFieldName="@nameof(_selService.Name)"
+                                    AllowUserInput="true"
+                                    @oninput="@ServiceListTextChanged"
+                                    ListRenderMode="ListRenderMode.Virtual"
+                                    @bind-Value="@_selService"
+                                    SelectedItemChanged="@((Service s) => SelectServiceChanged(s))">
+
+                            <DxListEditorColumn FieldName="@nameof(_selService.ServiceCode)"
+                                                Caption="کد"
+                                                Width="70px"/>
+                            <DxListEditorColumn FieldName="@nameof(_selService.Name)"
+                                                Caption="شرح"/>
+                        </DxComboBox>
+                    </div>
+
+                    <!-- تعداد -->
+                    <div class="col-lg-5ths  col-md-4 col-sm-12 mt-2 ">
+                        <label class="control-label">تعداد</label>
+                        <DxMaskedInput @bind-Value="@_serviceReg.Num"
+                                       Mask="@MaskValid.MaskNum"
+                                       MaskMode="@MaskMode.RegEx">
+                            <DxRegExMaskProperties PlaceholdersVisible="false"/>
+
+                        </DxMaskedInput>
+                    </div>
+
+                    <!-- تعرفه -->
+                    <div class="col-lg-5ths  col-md-4 col-sm-12 mt-2">
+                        <label class="control-label">تعرفه-ریال</label>
+                        <DxMaskedInput @bind-Value="@_serviceReg.TotalPrice"
+                                       Enabled="@IsNotManualPriceInput"
+                                       Mask="n0">
+                        </DxMaskedInput>
+
+                    </div>
+
+                </div>
+
+                <div class="row mt-4">
+                    <div class="d-block d-md-flex justify-content-between mt-4 mt-md-0">
+                        <div class="text-center mt-4 mt-md-0">
+
+                            <DxButton RenderStyle="ButtonRenderStyle.Primary"
+                                      IconPosition="ButtonIconPosition.BeforeText"
+                                      Click="@DoAdd"
+                                      IconCssClass="tb-icon tb-icon-plus m-1"
+                                      Text="ثبت"
+                                      Visible="@(!_page.IsReadOnly)"
+                                      SizeMode="SizeMode.Medium">
+                            </DxButton>
+
+                            <DxButton RenderStyle="ButtonRenderStyle.Danger"
+                                      IconPosition="ButtonIconPosition.BeforeText"
+                                      Click="@DoDel"
+                                      IconCssClass="tb-icon tb-icon-minus m-1"
+                                      Text="حذف"
+                                      Visible="@(!_page.IsReadOnly)"
+                                      SizeMode="SizeMode.Medium">
+                            </DxButton>
+
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row pt-2">
+    <div class="col-lg-12 col-md-12 col-sm-12 stretch-card">
+        <div class="card shadow">
+            <div class="card-body">
+                <div class="col-12">
+                    <div class="row">
+
+                        <DxGrid @ref="@MyGrid"
+                                Data="@_ServiceRegList"
+                                PageSize="10"
+                                ShowFilterRow="true"
+                                ValidationEnabled="false"
+                                KeyFieldName="RecNO"
+                                SelectionMode="GridSelectionMode.Multiple"
+                                AllowSelectRowByClick="true"
+                                @bind-SelectedDataItems="@SelectedGridRows"
+                                CssClass="p-0"
+                                SizeMode="SizeMode.Small">
+
+                            <Columns>
+                                <DxGridSelectionColumn/>
+                                <DxGridDataColumn Caption="ردیف" FieldName="RecNO" Width="5%"/>
+                                <DxGridDataColumn Caption="کد سرویس" FieldName="ServiceCode" Width="10%"/>
+                                <DxGridDataColumn Caption="سرویس" FieldName="ServiceName" Width="40%"/>
+                                <DxGridDataColumn Caption="تعداد" FieldName="Num" Width="5%"/>
+                                <DxGridDataColumn Caption="فی" FieldName="TotalPrice" Width="10%"/>
+                                <DxGridDataColumn Caption="مبلغ کل" FieldName="TotalAmount" Width="15%"/>
+
+                            </Columns>
+
+                            <TotalSummary>
+                                <DxGridSummaryItem SummaryType="GridSummaryItemType.Sum"
+                                                   FieldName="TotalAmount"/>
+                            </TotalSummary>
+
+                        </DxGrid>
+
+                    </div>
+
+                    <div class="row mt-4">
+                        <div class="ltr border-bottom d-block d-md-flex justify-content-between mt-4 mt-md-0">
+                            <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain">
+                                <Items>
+                                    <DxToolbarItem BeginGroup="true" IconCssClass="tb-icon tb-icon tb-icon-new" Tooltip="برگه جدید" Click="@DoPageNew"/>
+                                    <DxToolbarItem IconCssClass="tb-icon tb-icon-document" Tooltip="جوابدهی" Click="@DoReport"/>
+                                </Items>
+                            </DxToolbar>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row pt-2">
+    <div class="col-lg-12 col-md-12 col-sm-12 stretch-card">
+        <div class="card  shadow bg-linkedin">
+            <div class="card-body">
+                <div class="ltr border-bottom d-block d-md-flex justify-content-between mt-4 mt-md-0">
+
+                    <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain">
+                        <Items>
+                            @if (!_AppDataState.PageCur.IsReadOnly || _page.RemainAmount > 0)
+                            {
+                                <DxToolbarItem Alignment="ToolbarItemAlignment.Left" BeginGroup="true" IconCssClass="tb-icon tb-icon tb-icon-get-money text-white" Tooltip="دریافت" Click="@DoCash"/>
+                            }
+                            <DxToolbarItem Alignment="ToolbarItemAlignment.Left" BeginGroup="true" IconCssClass="tb-icon tb-icon-discount text-white" Tooltip="تخفیف" Click="@DoDiscount"/>
+                            <DxToolbarItem Alignment="ToolbarItemAlignment.Left" BeginGroup="true" IconCssClass="tb-icon tb-icon-print text-white" Tooltip="پرینت" Click="@DoCashPrint"/>
+                        </Items>
+                    </DxToolbar>
+
+                </div>
+
+                <div class="row">
+
+                    <div class="col d-flex flex-row align-items-start">
+                        <p class="tb-icon-3 tb-icon-money text-white"></p>
+                        <div class="pe-3">
+                            <h7 class="text-white">جمع کل</h7>
+                            <h6 class="text-white card-text">@_page.TotalAmount.ToString("n0")</h6>
+                        </div>
+                    </div>
+
+                    <div class="col">
+                        <h7 class="text-white">سهم بیمه</h7>
+                        <h6 class="text-white">@_page.InsuranceAmount.ToString("n0")</h6>
+                    </div>
+
+                    <div class="col">
+                        <h7 class="text-white">سهم بیمه تکمیلی</h7>
+                        <h6 class="text-white">@_page.InsuranceAmount2.ToString("n0")</h6>
+                    </div>
+
+                    <div class="col">
+                        <h7 class="text-white">سهم بیمار</h7>
+                        <h6 class="text-white">@_page.PatientAmount.ToString("n0")</h6>
+                    </div>
+
+                    <div class="col" style="color: red">
+                        <h7 class="text-white">تخفیف</h7>
+                        <h6 class="text-white">@_page.DiscountAmount.ToString("n0")</h6>
+                    </div>
+
+                    <div class="col">
+                        <h7 class="text-white">قابل پرداخت</h7>
+                        <h6 class="text-white">@_page.ResultAmount.ToString("n0")</h6>
+                    </div>
+
+                    <div class="col">
+                        <h7 class="text-white">پرداخت شده</h7>
+                        <h6 class="text-white">@_page.PayAmount.ToString("n0")</h6>
+                    </div>
+
+                    <div class="col">
+                        <h7 class="text-white">مانده</h7>
+                        <h6 class="text-white">@_page.RemainAmount.ToString("n0")</h6>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+</div>
+</div>

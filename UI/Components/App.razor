@@ -1,0 +1,78 @@
+@using Microsoft.AspNetCore.Mvc.ViewFeatures
+@inject IFileVersionProvider FileVersionProvider
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <base href="/"/>
+
+    <title>سامان نوین سلامت</title>
+    <link rel="icon" href="images/favicon.png">
+    <link rel="apple-touch-icon" href="images/favicon-apple-touch-icon.png">
+
+    <link href="_content/Bit.BlazorUI/styles/bit.blazorui.css" rel="stylesheet"/>
+    <script src="_content/Bit.BlazorUI/scripts/bit.blazorui.js"></script>
+
+    <link href=@AppendVersion("lib/blazor-ui/styles/bootstrap-main.css") rel="stylesheet"/>
+    <link href=@AppendVersion("css/bootstrap/bootstrap.css") rel="stylesheet"/>
+    <link href=@AppendVersion("_content/DevExpress.Blazor.Themes/bootstrap-external.bs5.min.css") rel="stylesheet" asp-append-version="true"/>
+    <link href=@AppendVersion("css/switcher-resources/themes/default/bootstrap.min.css") rel="stylesheet"/>
+    <link href=@AppendVersion("_content/DevExpress.Blazor.Reporting.Viewer/css/dx-blazor-reporting-components.css") rel="stylesheet">
+
+    @DxResourceManager.RegisterScripts()
+
+    <link href=@AppendVersion("css/dxstyle.css") rel="stylesheet"/>
+    <link href=@AppendVersion("css/fontiran.css") rel="stylesheet"/>
+    <link href=@AppendVersion("css/site.css") rel="stylesheet"/>
+    <link href=@AppendVersion("css/SamanStyle.css") rel="stylesheet"/>
+    <link href=@AppendVersion("UI.styles.css") rel="stylesheet"/>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <HeadOutlet @rendermode="new InteractiveServerRenderMode(false)"/>
+</head>
+<body>
+    <Routes @rendermode="new InteractiveServerRenderMode(false)"/>
+
+
+    <script src="_framework/blazor.web.js" autostart="false"></script>
+
+    <script>
+        // ─── Blazor 8 Web App Reconnect Configuration ───
+        // در blazor.web.js از "circuit" به عنوان key استفاده می‌شود
+        Blazor.start({
+            circuit: {
+                reconnectionOptions: {
+                    maxRetries: 10,
+                    retryIntervalMilliseconds: [
+                        0,      // تلاش ۱: بلافاصله
+                        2000,   // تلاش ۲: ۲ ثانیه
+                        4000,   // تلاش ۳: ۴ ثانیه
+                        8000,   // تلاش ۴: ۸ ثانیه
+                        15000,  // تلاش ۵: ۱۵ ثانیه
+                        20000,  // تلاش ۶: ۲۰ ثانیه
+                        25000,  // تلاش ۷: ۲۵ ثانیه
+                        30000,  // تلاش ۸: ۳۰ ثانیه
+                        30000,  // تلاش ۹: ۳۰ ثانیه
+                        30000   // تلاش ۱۰: ۳۰ ثانیه
+                    ]
+                },
+                configureSignalR: function (builder) {
+                    builder.configureLogging(
+                        window.location.hostname === 'localhost' ? 1 : 6
+                    );
+                }
+            }
+        });
+    </script>
+
+    <script src=@AppendVersion("js/reconnect.js")></script>
+</body>
+</html>
+
+@code {
+    private string AppendVersion(string path)
+        => FileVersionProvider.AddFileVersionToPath("/", path);
+}
