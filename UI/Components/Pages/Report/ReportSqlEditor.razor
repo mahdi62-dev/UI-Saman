@@ -1,0 +1,373 @@
+﻿@page "/ReportSqlEditor"
+@layout MainLayout
+@using System.Data
+@using DevExpress.Blazor
+
+<PageTitle>سامان سلامت - ویرایش SQL گزارشات</PageTitle>
+
+<div class="report-sql-editor-page rtl">
+    <div class="card shadow report-sql-editor-card">
+        <div class="card-body report-sql-editor-body">
+            <div class="border-bottom report-sql-editor-toolbar">
+                <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain">
+                    <TitleTemplate>
+                        <div>
+                            <h6 class="title mb-0">محیط ویرایش و تست SQL گزارشات</h6>
+                            <small class="text-muted">SamanReport.dbo.Report</small>
+                        </div>
+                    </TitleTemplate>
+                    <Items>
+                        <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-refresh" Tooltip="بارگذاری مجدد" Click="@Load" />
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-new" Tooltip="گزارش جدید" Click="@NewReport" />
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره در جدول Report" Click="@SaveReport" />
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-report-list" Tooltip="رفتن به اجرای گزارشات" Click="@GoReportRun" />
+                    </Items>
+                </DxToolbar>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(_message))
+            {
+                <div class="alert @(_messageIsError ? "alert-danger" : "alert-success") py-2 my-2">
+                    @_message
+                </div>
+            }
+
+            <div class="report-sql-editor-layout mt-2">
+                <div class="report-sql-editor-list">
+                    <div class="card h-100">
+                        <div class="card-body report-sql-editor-list-body">
+                            <h6 class="border-bottom pb-2 mb-2">لیست گزارشات</h6>
+                            <DxGrid Data="@_reportList"
+                                    KeyFieldName="RepID"
+                                    ShowFilterRow="true"
+                                    PageSize="20"
+                                    PageSizeSelectorVisible="true"
+                                    PageSizeSelectorAllRowsItemVisible="false"
+                                    PagerPosition="GridPagerPosition.Bottom"
+                                    AllowSelectRowByClick="true"
+                                    RowClick="@ReportRowClick"
+                                    CssClass="report-sql-editor-grid"
+                                    TextWrapEnabled="true">
+                                <Columns>
+                                    <DxGridDataColumn FieldName="RepID" Caption="ID" Width="18%" />
+                                    <DxGridDataColumn FieldName="Name" Caption="نام" Width="54%" />
+                                    <DxGridDataColumn FieldName="RepCode" Caption="کد" Width="16%" />
+                                    <DxGridDataColumn FieldName="IsRep" Caption="گزارش" Width="12%" />
+                                </Columns>
+                            </DxGrid>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="report-sql-editor-main">
+                    <div class="report-sql-editor-meta card">
+                        <div class="card-body py-2">
+                            <div class="row g-2 align-items-end">
+                                <div class="col-lg-1 col-md-2 col-sm-12">
+                                    <label class="control-label">RepID</label>
+                                    <DxSpinEdit @bind-Value="@_report.RepID" MinValue="0" />
+                                </div>
+                                <div class="col-lg-3 col-md-4 col-sm-12">
+                                    <label class="control-label">نام گزارش</label>
+                                    <DxTextBox @bind-Text="@_report.Name" />
+                                </div>
+                                <div class="col-lg-1 col-md-2 col-sm-12">
+                                    <label class="control-label">RepType</label>
+                                    <DxSpinEdit @bind-Value="@_report.RepType" MinValue="0" />
+                                </div>
+                                <div class="col-lg-1 col-md-2 col-sm-12">
+                                    <label class="control-label">ParentID</label>
+                                    <DxSpinEdit @bind-Value="@_report.ParentID" MinValue="0" />
+                                </div>
+                                <div class="col-lg-1 col-md-2 col-sm-12">
+                                    <label class="control-label">RepCode</label>
+                                    <DxTextBox @bind-Text="@_report.RepCode" />
+                                </div>
+                                <div class="col-lg-1 col-md-2 col-sm-12">
+                                    <label class="control-label">Paper</label>
+                                    <DxTextBox @bind-Text="@_report.PaperSize" />
+                                </div>
+                                <div class="col-lg-1 col-md-2 col-sm-12 d-flex align-items-center pt-4">
+                                    <DxCheckBox @bind-Checked="@_report.IsRep">IsRep</DxCheckBox>
+                                </div>
+                                <div class="col-lg-1 col-md-2 col-sm-12 d-flex align-items-center pt-4">
+                                    <DxCheckBox @bind-Checked="@_report.IsLandscape">Landscape</DxCheckBox>
+                                </div>
+                            </div>
+                            <div class="row g-2 align-items-end mt-1">
+                                <div class="col-lg-6 col-md-12 col-sm-12">
+                                    <div class="report-sql-date-row">
+                                        <div>
+                                            <label class="control-label">از تاریخ</label>
+                                            <UI.Components.Shared.UC.UcDateTime @bind-SDateTime="@_date1" />
+                                        </div>
+                                        <div>
+                                            <label class="control-label">تا تاریخ</label>
+                                            <UI.Components.Shared.UC.UcDateTime @bind-SDateTime="@_date2" DefaultTime="@(new TimeSpan(23, 59, 0))" />
+                                        </div>
+                                        <div>
+                                            <label class="control-label">سال</label>
+                                            <DxSpinEdit @bind-Value="@_year" MinValue="0" />
+                                        </div>
+                                        <div>
+                                            <label class="control-label">ماه</label>
+                                            <DxSpinEdit @bind-Value="@_mon" MinValue="0" MaxValue="12" />
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="report-sql-editor-sql card">
+                        <div class="card-header py-2 d-flex justify-content-between align-items-center gap-2">
+                            <div class="d-flex align-items-center gap-2">
+                                <span>SQL گزارش</span>
+                                <DxButton Text="اجرا" RenderStyle="ButtonRenderStyle.Primary" CssClass="report-sql-run-btn" Click="@RunSql" />
+                            </div>
+                            <small class="text-muted ltr">--filter-- ، @@Date1 ، @@Date2 ، @@Year ، @@Mon پشتیبانی می‌شود</small>
+                        </div>
+                        <div class="card-body p-0">
+                            <DxMemo @bind-Text="@_report.TSQL"
+                                    BindValueMode="BindValueMode.OnInput"
+                                    Rows="14"
+                                    CssClass="report-sql-editor-memo ltr" />
+                        </div>
+                    </div>
+
+                    <div class="report-sql-editor-params card">
+                        <div class="card-header py-2 d-flex justify-content-between align-items-center">
+                            <div class="d-flex align-items-center gap-2">
+                                <span>متغیرهای تست SQL</span>
+                                <DxButton Text="?" RenderStyle="ButtonRenderStyle.Secondary" CssClass="report-sql-help-btn" Click="@(() => _helpPopupVisible = true)" />
+                            </div>
+                            <small class="text-muted ltr">مثال: @@PatientID ، @@NationalCode ، @@DepID</small>
+                        </div>
+                        <div class="card-body py-2">
+                            <div class="report-sql-param-add-row mb-2">
+                                <div>
+                                    <label class="control-label">نام متغیر بدون @@</label>
+                                    <DxTextBox @bind-Text="@_newParamName" />
+                                </div>
+                                <div>
+                                    <label class="control-label">نوع</label>
+                                    <DxComboBox Data="@_sqlParamTypeList" @bind-Value="@_newParamType" />
+                                </div>
+                                <div>
+                                    <label class="control-label">مقدار تست</label>
+                                    <DxTextBox @bind-Text="@_newParamValue" CssClass="ltr" />
+                                </div>
+                                <DxButton Text="افزودن دستی" RenderStyle="ButtonRenderStyle.Secondary" Click="@AddSqlParam" />
+                                <DxButton Text="شناسایی از SQL" RenderStyle="ButtonRenderStyle.Primary" Click="@(() => DetectSqlParams(true))" />
+                            </div>
+                            @if (_sqlParamList.Count > 0)
+                            {
+                                <div class="report-sql-param-list">
+                                    @foreach (var p in _sqlParamList)
+                                    {
+                                        <div class="report-sql-param-item">
+                                            <span class="badge bg-info-subtle text-info ltr">@($"@{p.Name}")</span>
+                                            <DxComboBox Data="@_sqlParamTypeList" @bind-Value="@p.ParamType" CssClass="report-sql-param-type" />
+                                            <DxTextBox @bind-Text="@p.Value" CssClass="report-sql-param-value ltr" />
+                                            <DxButton Text="حذف" RenderStyle="ButtonRenderStyle.Danger" Click="@(() => RemoveSqlParam(p.Name))" />
+                                        </div>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="report-sql-editor-output card">
+                        <div class="card-header py-2 d-flex justify-content-between align-items-center">
+                            <span>خروجی تست</span>
+                            <span class="badge bg-secondary">@_resultCaption</span>
+                        </div>
+                        <div class="card-body p-0 report-sql-editor-output-body">
+                            @if (_outputIsError)
+                            {
+                                <pre class="report-sql-error-box report-sql-error-inline">@_errorText</pre>
+                            }
+                            else if (_resultTable.Columns.Count > 0)
+                            {
+                                <DxGrid Data="@_resultTable"
+                                        ShowFilterRow="true"
+                                        PageSize="20"
+                                        PageSizeSelectorVisible="true"
+                                        PageSizeSelectorAllRowsItemVisible="false"
+                                        PagerPosition="GridPagerPosition.Bottom"
+                                        CssClass="report-sql-result-grid"
+                                        SizeMode="SizeMode.Small"
+                                        TextWrapEnabled="true">
+                                    <Columns>
+                                        @foreach (DataColumn col in _resultTable.Columns)
+                                        {
+                                            <DxGridDataColumn FieldName="@col.ColumnName" Caption="@col.ColumnName" />
+                                        }
+                                    </Columns>
+                                </DxGrid>
+                            }
+                            else
+                            {
+                                <div class="text-muted p-3">هنوز خروجی اجرا نشده است.</div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<DxPopup @bind-Visible="@_helpPopupVisible"
+         HeaderText="راهنمای ساده نوشتن SQL و متغیرها"
+         Width="720px"
+         Height="auto"
+         ShowFooter="true"
+         CloseOnOutsideClick="true"
+         CssClass="rtl report-sql-help-popup">
+    <BodyContentTemplate>
+        <div class="report-sql-help-content">
+            <p><b>۱)</b> متن SQL گزارش را در کادر SQL بنویس. برای شرط‌های تاریخ می‌توانی از <span class="ltr-inline">@@Date1</span> و <span class="ltr-inline">@@Date2</span> استفاده کنی.</p>
+            <p><b>۲)</b> هر متغیر دلخواه را با علامت <span class="ltr-inline">@@</span> داخل SQL بنویس؛ مثل <span class="ltr-inline">@@PatientID</span> یا <span class="ltr-inline">@@NationalCode</span>.</p>
+            <p><b>۳)</b> دکمه <b>شناسایی از SQL</b> را بزن تا متغیرها پایین صفحه ساخته شوند، بعد برای هرکدام مقدار تست بده.</p>
+            <p><b>۴)</b> دکمه <b>افزودن دستی</b> فقط یک متغیر تست می‌سازد؛ برای اثر کردن در اجرا باید همان نام را داخل SQL با <span class="ltr-inline">@@</span> بنویسی، مثل <span class="ltr-inline">@@PatientID</span>.</p>
+            <p><b>۵)</b> اگر متغیری شناسایی نشده بود یعنی داخل SQL متغیر اضافه‌ای ننوشته‌ای. متغیرهای ثابت <span class="ltr-inline">@@Date1</span>، <span class="ltr-inline">@@Date2</span>، <span class="ltr-inline">@@Year</span> و <span class="ltr-inline">@@Mon</span> از فیلدهای بالای صفحه مقدار می‌گیرند.</p>
+            <p><b>۶)</b> نوع متغیر مهم است: برای عدد <b>Number</b>، برای متن/کدملی <b>Text</b>، برای تاریخ <b>Date</b> و برای عبارت خام SQL از <b>Raw</b> استفاده کن.</p>
+            <p><b>۷)</b> موقع تست، برنامه فقط برای اجرا متغیرها را با مقدار تست جایگزین می‌کند؛ متن اصلی SQL تغییر نمی‌کند و همان را می‌توانی ذخیره کنی.</p>
+            <hr />
+            <pre class="report-sql-help-code">SELECT TOP 100 *
+FROM SamanHIS.dbo.Enc e
+WHERE 1 = 1
+AND e.PatientID = @@PatientID
+AND e.NationalCode = @@NationalCode
+AND e.StartDate BETWEEN @@Date1 AND @@Date2</pre>
+        </div>
+    </BodyContentTemplate>
+    <FooterContentTemplate>
+        <DxButton Text="متوجه شدم" RenderStyle="ButtonRenderStyle.Primary" Click="@(() => _helpPopupVisible = false)" />
+    </FooterContentTemplate>
+</DxPopup>
+
+<style>
+    .report-sql-editor-page { height: calc(100vh - 60px); overflow: hidden; padding: .75rem; background: #f8f9fa; }
+    .report-sql-editor-card, .report-sql-editor-body { height: 100%; min-height: 0; overflow: hidden; }
+    .report-sql-editor-body { display: flex; flex-direction: column; padding: .75rem 1rem; }
+    .report-sql-editor-toolbar { flex: 0 0 auto; }
+    .report-sql-editor-layout { flex: 1; min-height: 0; display: flex; gap: .75rem; overflow: hidden; }
+    .report-sql-editor-list { width: 360px; min-width: 360px; height: 100%; overflow: hidden; }
+    .report-sql-editor-list-body { height: 100%; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+    .report-sql-editor-grid { flex: 1; min-height: 0; }
+    .report-sql-editor-main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: .5rem; overflow-y: auto; overflow-x: hidden; padding-inline-end: .25rem; }
+    .report-sql-editor-meta { flex: 0 0 auto; }
+    .report-sql-editor-sql { flex: 0 0 auto; overflow: hidden; }
+    .report-sql-editor-params { flex: 0 0 auto; overflow: hidden; }
+    .report-sql-editor-output { flex: 1 0 320px; min-height: 320px; overflow: hidden; }
+    .report-sql-editor-output-body { height: 100%; min-height: 0; overflow: auto; }
+    .report-sql-result-grid { height: 100%; }
+    .report-sql-date-row {
+        display: grid;
+        grid-template-columns: minmax(130px, 1fr) minmax(130px, 1fr) 90px 80px;
+        gap: .35rem;
+        align-items: end;
+    }
+    .report-sql-date-row .control-label {
+        display: block;
+        margin-bottom: .15rem;
+        font-size: .78rem;
+    }
+    .report-sql-date-row .dxbl-spin-edit,
+    .report-sql-date-row .dxbl-text-edit {
+        min-width: 0 !important;
+    }
+    .report-sql-run-btn {
+        min-width: 64px !important;
+        height: 28px !important;
+        min-height: 28px !important;
+        padding: 0 .85rem !important;
+        font-weight: 700;
+    }
+    .report-sql-help-btn {
+        min-width: 24px !important;
+        width: 24px !important;
+        height: 24px !important;
+        min-height: 24px !important;
+        border-radius: 50% !important;
+        padding: 0 !important;
+        font-weight: 700;
+    }
+    .report-sql-param-add-row {
+        display: grid;
+        grid-template-columns: minmax(170px, 220px) 125px minmax(180px, 1fr) auto auto;
+        gap: .5rem;
+        align-items: end;
+        width: 100%;
+    }
+    .report-sql-param-list {
+        max-height: 132px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: .35rem;
+        padding-inline-end: .25rem;
+    }
+    .report-sql-param-item {
+        display: grid;
+        grid-template-columns: 160px 130px minmax(180px, 1fr) auto;
+        gap: .45rem;
+        align-items: center;
+    }
+    .report-sql-param-type, .report-sql-param-value { min-width: 0; }
+    .report-sql-editor-memo textarea, .report-sql-editor-memo .dxbl-text-edit-input {
+        direction: ltr !important;
+        text-align: left !important;
+        font-family: Consolas, 'Courier New', monospace !important;
+        font-size: .86rem;
+        line-height: 1.5;
+    }
+    .report-sql-error-box {
+        direction: ltr;
+        text-align: left;
+        white-space: pre-wrap;
+        overflow: auto;
+        height: 100%;
+        min-height: 45vh;
+        background: #1e1e1e;
+        color: #ffdddd;
+        border-radius: 8px;
+        padding: 12px;
+        font-family: Consolas, 'Courier New', monospace;
+        font-size: .85rem;
+    }
+    .report-sql-error-inline {
+        margin: 0;
+        border-radius: 0;
+        height: 100%;
+        min-height: 100%;
+    }
+    .report-sql-help-content {
+        direction: rtl;
+        text-align: right;
+        line-height: 2;
+        padding: .5rem;
+    }
+    .report-sql-help-code {
+        direction: ltr;
+        text-align: left;
+        white-space: pre-wrap;
+        background: #1e1e1e;
+        color: #d7f7d7;
+        border-radius: 8px;
+        padding: 12px;
+        font-family: Consolas, 'Courier New', monospace;
+    }
+    .ltr-inline {
+        direction: ltr;
+        display: inline-block;
+        font-family: Consolas, 'Courier New', monospace;
+        background: #f1f5f9;
+        padding: 0 .25rem;
+        border-radius: 4px;
+    }
+    .ltr { direction: ltr; text-align: left; }
+    .rtl { direction: rtl; text-align: right; }
+</style>

@@ -1,4 +1,4 @@
-using System.Data;
+﻿using System.Data;
 using BLL.Models;
 
 namespace UI.APK;
@@ -19,6 +19,7 @@ public class AppDataState
     public bool IsDevMode     { get; set; } = false;
     public bool IsLoggedIn    { get; set; } = false;
     public bool IsMobileLayout{ get; set; } = false;
+    public bool IsPageUnlockedForEdit { get; set; } = false;
 
     // ───── موجودیت‌های اصلی ─────
     public Oper   Oper       { get; set; } = new();
@@ -62,10 +63,40 @@ public class AppDataState
     public void NotifyStateChanged() => OnChange?.Invoke();
 
     // ───── بررسی دسترسی کاربر ─────
-    public bool HasPermission(int permID)
+    public bool HasPermission(int actionID)
     {
+        if (Oper.OperPersID == 1) return true;
         if (dtSACUserPermission.Rows.Count == 0) return false;
-        var rows = dtSACUserPermission.Select($"PermID = {permID}");
+        if (!dtSACUserPermission.Columns.Contains("ActionID")) return false;
+
+        var rows = dtSACUserPermission.Select($"ActionID = {actionID}");
         return rows.Length > 0;
     }
+
+    public bool HasPermission(int modID, int actionID)
+    {
+        if (Oper.OperPersID == 1) return true;
+        if (dtSACUserPermission.Rows.Count == 0) return false;
+        if (!dtSACUserPermission.Columns.Contains("ModID") || !dtSACUserPermission.Columns.Contains("ActionID")) return false;
+
+        var rows = dtSACUserPermission.Select($"ModID = {modID} AND ActionID = {actionID}");
+        return rows.Length > 0;
+    }
+
+    public bool HasPermission(string actionNameEn)
+    {
+        if (Oper.OperPersID == 1) return true;
+        if (string.IsNullOrWhiteSpace(actionNameEn)) return false;
+        if (dtSACUserPermission.Rows.Count == 0) return false;
+        if (!dtSACUserPermission.Columns.Contains("ActionNameEn")) return false;
+
+        var safeKey = actionNameEn.Replace("'", "''");
+        var rows = dtSACUserPermission.Select($"ActionNameEn = '{safeKey}'");
+        return rows.Length > 0;
+    }
+
+    public bool HasPageDepAccess(int depID) => depID <= 0 || HasPermission($"DepAccess.Page.{depID}");
+
+    public bool HasEncDepAccess(int depID) => depID <= 0 || HasPermission($"DepAccess.Enc.{depID}");
 }
+

@@ -1,4 +1,4 @@
-﻿using System.Data;
+using System.Data;
 using System.Text.RegularExpressions;
 using APP;
 using BLL;
@@ -40,6 +40,8 @@ public partial class PersonNew : ComponentBase
     private List<BLL.Models.Dep> DepList = new();
     protected string errorLClassLabel = "badge bg-danger";
     protected string PageTitle = "/ پذیرش بیمار";
+    protected string _PersonMessage = "";
+    protected bool _PersonMessageIsError;
     private IGrid MyGrid { get; set; }
     private IReadOnlyList<object> SelectedGridRows { get; set; }
 
@@ -66,6 +68,7 @@ public partial class PersonNew : ComponentBase
 
     private void OnRowClick(GridRowClickEventArgs e)
     {
+        ClearPersonMessage();
         _Pers.PersID = (int)e.Grid.GetRowValue(e.VisibleIndex, "PersID");
 
         if (_Pers is null || _Pers.PersID == 0) return;
@@ -78,13 +81,55 @@ public partial class PersonNew : ComponentBase
 
     protected void DoNew()
     {
+        ClearPersonMessage();
         _Pers = new BLL.Models.Personnel();
         _PersList = _bllPersonnel.GetPersListAll("PersID>0", "PersID");
         _IsEnabled = true;
     }
 
+
+    protected void NationalCodeChanged(string value)
+    {
+        _Pers.NationalCode = value;
+
+        if (!_IsEnabled) return;
+        if (_Pers.PersID > 0) return;
+        if (string.IsNullOrWhiteSpace(value) || value.Trim().Length < 10) return;
+
+        LoadDuplicateNationalCode(value.Trim());
+    }
+
+    private bool LoadDuplicateNationalCode(string nationalCode)
+    {
+        var duplicate = _bllPersonnel.GetPersByNationalCode(nationalCode, _Pers.PersID);
+        if (duplicate == null || duplicate.PersID == 0)
+            return false;
+
+        _Pers = duplicate;
+        _IsEnabled = true;
+        _PersonMessageIsError = true;
+        _PersonMessage = "کد ملی تکراری در سیستم موجود می‌باشد. اطلاعات فرد موجود بارگذاری شد.";
+
+        if (MyGrid != null)
+        {
+            MyGrid.ClearSelection();
+            MyGrid.Reload();
+        }
+
+        return true;
+    }
+
+    private void ClearPersonMessage()
+    {
+        _PersonMessage = "";
+        _PersonMessageIsError = false;
+    }
+
     protected void DoSave()
     {
+        if (_Pers.PersID == 0 && !string.IsNullOrWhiteSpace(_Pers.NationalCode))
+            if (LoadDuplicateNationalCode(_Pers.NationalCode.Trim())) return;
+
         if (!CheckValidation()) return;
 
         if (_Pers.PersID > 0 || _Pers.PersID == -1000)
@@ -521,7 +566,9 @@ public partial class PersonNew : ComponentBase
             UiRequired = Convert.ToBoolean(row["IsRequired"]);
             UiVisible = Convert.ToBoolean(row["Visible"]);
 
-            if (row["DefaultValue"] != DBNull.Value) UiDefaultValue = Convert.ToInt32(row["DefaultValue"]);
+            UiDefaultValue = 0;
+            if (row["DefaultValue"] != DBNull.Value && int.TryParse(row["DefaultValue"]?.ToString(), out var defaultValue))
+                UiDefaultValue = defaultValue;
 
 
             if (UiName == "ProfileTitle") uiProfileTitle = UiCaption;

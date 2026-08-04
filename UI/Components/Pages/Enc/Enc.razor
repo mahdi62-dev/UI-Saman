@@ -1,4 +1,4 @@
-@page "/enc/{param?}"
+﻿@page "/enc/{param?}"
 @using APP
 @*جدید کردن پذیرش با دکمه تولبار بالا*@
 @layout MainLayout
@@ -18,9 +18,22 @@
                     </TitleTemplate>
 
                     <Items>
-                        <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-printer" Tooltip="پرینت"/>
-                        <DxToolbarItem IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره" Click="@DoSave"/>
-                        <DxToolbarItem IconCssClass="tb-icon tb-icon-close" Tooltip="بستن" Click="@DoEncCur"/>
+                        @if (Can("Enc.Print"))
+                        {
+                            <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-printer" Tooltip="پرینت" />
+                        }
+                        @if (Can("Enc.Save"))
+                        {
+                            <DxToolbarItem IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره" Click="@DoSave" />
+                        }
+                        @if (IsInpatientAdmission && Can("Enc.Inpatient.BedAvailability"))
+                        {
+                            <DxToolbarItem IconCssClass="tb-icon tb-icon-hospital-reception" Tooltip="وضعیت تخت‌ها" Click="@ShowBedAvailabilityPopup" />
+                        }
+                        @if (Can("Enc.Close"))
+                        {
+                            <DxToolbarItem IconCssClass="tb-icon tb-icon-close" Tooltip="بستن" Click="@DoEncCur" />
+                        }
                     </Items>
                 </DxToolbar>
             </div>
@@ -679,6 +692,177 @@
 
 </div>
 
+
+@if (IsInpatientAdmission)
+{
+    <div class="row">
+        <div class="col-lg-12 col-md-12 col-sm-12 mb-3">
+            <div class="card shadow border-info">
+                <div class="card-body">
+                    <div class="row">
+                        <h6 class="title card-description">اطلاعات پذیرش بستری</h6>
+
+                        <div class="col-lg-2 col-md-4 col-sm-12 mt-2" hidden='@(!InpVisible("AdmissionType"))'>
+                            <label class='@InpLabelClass("AdmissionType")'>@InpCaption("AdmissionType", "نوع پذیرش")</label>
+                            <DxComboBox Data="@AdrInpatientAdmissionTypeList"
+                                        @bind-Value="@encInpatient.AdmissionType"
+                                        ListRenderMode="ListRenderMode.Entire"
+                                        FilteringMode="DataGridFilteringMode.Contains"
+                                        TextFieldName="Name"
+                                        ValueFieldName="ID"
+                                        DropDownWidthMode="DropDownWidthMode.EditorWidth"
+                                        Enabled='@(EncEdit && InpEnabled("AdmissionType"))' />
+                        </div>
+
+                        <div class="col-lg-2 col-md-4 col-sm-12 mt-2" hidden='@(!InpVisible("AdmissionSource"))'>
+                            <label class='@InpLabelClass("AdmissionSource")'>@InpCaption("AdmissionSource", "منبع پذیرش")</label>
+                            <DxComboBox Data="@AdrInpatientAdmissionSourceList"
+                                        @bind-Value="@encInpatient.AdmissionSource"
+                                        ListRenderMode="ListRenderMode.Entire"
+                                        FilteringMode="DataGridFilteringMode.Contains"
+                                        TextFieldName="Name"
+                                        ValueFieldName="ID"
+                                        DropDownWidthMode="DropDownWidthMode.EditorWidth"
+                                        Enabled='@(EncEdit && InpEnabled("AdmissionSource"))' />
+                        </div>
+
+                        <div class="col-lg-2 col-md-4 col-sm-12 mt-2" hidden='@(!InpVisible("WardID"))'>
+                            <label class='@InpLabelClass("WardID")'>@InpCaption("WardID", "بخش بستری")</label>
+                            <DxComboBox Data="@ActiveInpatientWardList"
+                                        Value="@encInpatient.WardID"
+                                        ValueChanged="@((int value) => OnInpatientWardChanged(value))"
+                                        ListRenderMode="ListRenderMode.Entire"
+                                        FilteringMode="DataGridFilteringMode.Contains"
+                                        TextFieldName="WardName"
+                                        ValueFieldName="WardID"
+                                        DropDownWidthMode="DropDownWidthMode.EditorWidth"
+                                        NullText="انتخاب بخش"
+                                        Enabled='@(EncEdit && InpEnabled("WardID"))' />
+                        </div>
+
+                        <div class="col-lg-2 col-md-4 col-sm-12 mt-2" hidden='@(!InpVisible("RoomID"))'>
+                            <label class='@InpLabelClass("RoomID")'>@InpCaption("RoomID", "اتاق")</label>
+                            <DxComboBox Data="@FilteredInpatientRoomList"
+                                        Value="@encInpatient.RoomID"
+                                        ValueChanged="@((int value) => OnInpatientRoomChanged(value))"
+                                        ListRenderMode="ListRenderMode.Entire"
+                                        FilteringMode="DataGridFilteringMode.Contains"
+                                        TextFieldName="RoomDisplayName"
+                                        ValueFieldName="RoomID"
+                                        DropDownWidthMode="DropDownWidthMode.EditorWidth"
+                                        NullText="انتخاب اتاق"
+                                        Enabled='@(EncEdit && InpEnabled("RoomID") && encInpatient.WardID > 0)' />
+                        </div>
+
+                        <div class="col-lg-2 col-md-4 col-sm-12 mt-2" hidden='@(!InpVisible("BedID"))'>
+                            <label class='@InpLabelClass("BedID")'>@InpCaption("BedID", "تخت")</label>
+                            <DxComboBox Data="@FilteredInpatientBedList"
+                                        Value="@encInpatient.BedID"
+                                        ValueChanged="@((int value) => OnInpatientBedChanged(value))"
+                                        ListRenderMode="ListRenderMode.Entire"
+                                        FilteringMode="DataGridFilteringMode.Contains"
+                                        TextFieldName="BedDisplayName"
+                                        ValueFieldName="BedID"
+                                        DropDownWidthMode="DropDownWidthMode.EditorWidth"
+                                        NullText="انتخاب تخت آزاد"
+                                        Enabled='@(EncEdit && InpEnabled("BedID") && encInpatient.RoomID > 0)' />
+                        </div>
+
+                        <div class="col-lg-4 col-md-6 col-sm-12 mt-2" hidden='@(!InpVisible("AdmissionDiagnosis"))'>
+                            <label class='@InpLabelClass("AdmissionDiagnosis")'>@InpCaption("AdmissionDiagnosis", "تشخیص پذیرش")</label>
+                            <DxTextBox @bind-Text="@encInpatient.AdmissionDiagnosis" Enabled='@(EncEdit && InpEnabled("AdmissionDiagnosis"))' />
+                        </div>
+
+                        <div class="col-lg-4 col-md-6 col-sm-12 mt-2" hidden='@(!InpVisible("InitialDiagnosis"))'>
+                            <label class='@InpLabelClass("InitialDiagnosis")'>@InpCaption("InitialDiagnosis", "تشخیص اولیه")</label>
+                            <DxTextBox @bind-Text="@encInpatient.InitialDiagnosis" Enabled='@(EncEdit && InpEnabled("InitialDiagnosis"))' />
+                        </div>
+
+                        <div class="col-lg-2 col-md-4 col-sm-12 mt-2" hidden='@(!InpVisible("ICD10Code"))'>
+                            <label class='@InpLabelClass("ICD10Code")'>@InpCaption("ICD10Code", "کد ICD10")</label>
+                            <DxTextBox @bind-Text="@encInpatient.ICD10Code" Enabled='@(EncEdit && InpEnabled("ICD10Code"))' />
+                        </div>
+
+                        <div class="col-lg-2 col-md-4 col-sm-12 mt-2" hidden='@(!InpVisible("DepositAmount"))'>
+                            <label class='@InpLabelClass("DepositAmount")'>@InpCaption("DepositAmount", "بیعانه اولیه")</label>
+                            <DxMaskedInput @bind-Value="@encInpatient.DepositAmount" Mask="@MaskValid.MaskNum" MaskMode="@MaskMode.RegEx" Enabled='@(EncEdit && InpEnabled("DepositAmount"))'>
+                                <DxRegExMaskProperties PlaceholdersVisible="false" />
+                            </DxMaskedInput>
+                        </div>
+
+                        <h6 class="title card-description mt-3">معرفی‌نامه و تماس‌ها</h6>
+
+                        <div class="col-lg-2 col-md-4 col-sm-12 mt-2" hidden='@(!InpVisible("IntroduceLetterNo"))'>
+                            <label class='@InpLabelClass("IntroduceLetterNo")'>@InpCaption("IntroduceLetterNo", "شماره معرفی‌نامه")</label>
+                            <DxTextBox @bind-Text="@encInpatient.IntroduceLetterNo" Enabled='@(EncEdit && InpEnabled("IntroduceLetterNo"))' />
+                        </div>
+                        <div class="col-lg-2 col-md-4 col-sm-12 mt-2" hidden='@(!InpVisible("IntroduceLetterDate"))'>
+                            <label class='@InpLabelClass("IntroduceLetterDate")'>@InpCaption("IntroduceLetterDate", "تاریخ معرفی‌نامه")</label>
+                            <UI.Components.Shared.UC.UcDateTime @bind-SDateTime="@encInpatient.IntroduceLetterDate" Enabled='@(EncEdit && InpEnabled("IntroduceLetterDate"))' />
+                        </div>
+                        <div class="col-lg-2 col-md-4 col-sm-12 mt-2" hidden='@(!InpVisible("IntroduceLetterExpireDate"))'>
+                            <label class='@InpLabelClass("IntroduceLetterExpireDate")'>@InpCaption("IntroduceLetterExpireDate", "اعتبار معرفی‌نامه")</label>
+                            <UI.Components.Shared.UC.UcDateTime @bind-SDateTime="@encInpatient.IntroduceLetterExpireDate" Enabled='@(EncEdit && InpEnabled("IntroduceLetterExpireDate"))' />
+                        </div>
+
+                        <div class="col-lg-3 col-md-6 col-sm-12 mt-2" hidden='@(!InpVisible("CompanionFullName"))'>
+                            <label class='@InpLabelClass("CompanionFullName")'>@InpCaption("CompanionFullName", "نام همراه")</label>
+                            <DxTextBox @bind-Text="@encInpatient.CompanionFullName" Enabled='@(EncEdit && InpEnabled("CompanionFullName"))' />
+                        </div>
+                        <div class="col-lg-2 col-md-4 col-sm-12 mt-2" hidden='@(!InpVisible("CompanionRelation"))'>
+                            <label class='@InpLabelClass("CompanionRelation")'>@InpCaption("CompanionRelation", "نسبت همراه")</label>
+                            <DxTextBox @bind-Text="@encInpatient.CompanionRelation" Enabled='@(EncEdit && InpEnabled("CompanionRelation"))' />
+                        </div>
+                        <div class="col-lg-2 col-md-4 col-sm-12 mt-2" hidden='@(!InpVisible("CompanionNationalCode"))'>
+                            <label class='@InpLabelClass("CompanionNationalCode")'>@InpCaption("CompanionNationalCode", "کد ملی همراه")</label>
+                            <DxTextBox @bind-Text="@encInpatient.CompanionNationalCode" Enabled='@(EncEdit && InpEnabled("CompanionNationalCode"))' />
+                        </div>
+                        <div class="col-lg-2 col-md-4 col-sm-12 mt-2" hidden='@(!InpVisible("CompanionMobile"))'>
+                            <label class='@InpLabelClass("CompanionMobile")'>@InpCaption("CompanionMobile", "موبایل همراه")</label>
+                            <DxTextBox @bind-Text="@encInpatient.CompanionMobile" Enabled='@(EncEdit && InpEnabled("CompanionMobile"))' />
+                        </div>
+
+                        <div class="col-lg-3 col-md-6 col-sm-12 mt-2" hidden='@(!InpVisible("EmergencyContactName"))'>
+                            <label class='@InpLabelClass("EmergencyContactName")'>@InpCaption("EmergencyContactName", "تماس اضطراری")</label>
+                            <DxTextBox @bind-Text="@encInpatient.EmergencyContactName" Enabled='@(EncEdit && InpEnabled("EmergencyContactName"))' />
+                        </div>
+                        <div class="col-lg-2 col-md-4 col-sm-12 mt-2" hidden='@(!InpVisible("EmergencyContactRelation"))'>
+                            <label class='@InpLabelClass("EmergencyContactRelation")'>@InpCaption("EmergencyContactRelation", "نسبت تماس اضطراری")</label>
+                            <DxTextBox @bind-Text="@encInpatient.EmergencyContactRelation" Enabled='@(EncEdit && InpEnabled("EmergencyContactRelation"))' />
+                        </div>
+                        <div class="col-lg-2 col-md-4 col-sm-12 mt-2" hidden='@(!InpVisible("EmergencyContactMobile"))'>
+                            <label class='@InpLabelClass("EmergencyContactMobile")'>@InpCaption("EmergencyContactMobile", "موبایل تماس اضطراری")</label>
+                            <DxTextBox @bind-Text="@encInpatient.EmergencyContactMobile" Enabled='@(EncEdit && InpEnabled("EmergencyContactMobile"))' />
+                        </div>
+
+                        <h6 class="title card-description mt-3">ایمنی بیمار و ریسک‌ها</h6>
+
+                        <div class="col-lg-2 col-md-4 col-sm-12 mt-2" hidden='@(!InpVisible("IsolationRequired"))'>
+                            <DxCheckBox @bind-Checked="@encInpatient.IsolationRequired" Enabled='@(EncEdit && InpEnabled("IsolationRequired"))'>@InpCaption("IsolationRequired", "نیاز به ایزولاسیون")</DxCheckBox>
+                        </div>
+                        <div class="col-lg-2 col-md-4 col-sm-12 mt-2" hidden='@(!InpVisible("IsolationType"))'>
+                            <label class='@InpLabelClass("IsolationType")'>@InpCaption("IsolationType", "نوع ایزولاسیون")</label>
+                            <DxMaskedInput @bind-Value="@encInpatient.IsolationType" Mask="@MaskValid.MaskNum" MaskMode="@MaskMode.RegEx" Enabled='@(EncEdit && InpEnabled("IsolationType"))'>
+                                <DxRegExMaskProperties PlaceholdersVisible="false" />
+                            </DxMaskedInput>
+                        </div>
+                        <div class="col-lg-2 col-md-4 col-sm-12 mt-2" hidden='@(!InpVisible("FallRisk"))'><DxCheckBox @bind-Checked="@encInpatient.FallRisk" Enabled='@(EncEdit && InpEnabled("FallRisk"))'>@InpCaption("FallRisk", "ریسک سقوط")</DxCheckBox></div>
+                        <div class="col-lg-2 col-md-4 col-sm-12 mt-2" hidden='@(!InpVisible("PressureUlcerRisk"))'><DxCheckBox @bind-Checked="@encInpatient.PressureUlcerRisk" Enabled='@(EncEdit && InpEnabled("PressureUlcerRisk"))'>@InpCaption("PressureUlcerRisk", "ریسک زخم فشاری")</DxCheckBox></div>
+                        <div class="col-lg-2 col-md-4 col-sm-12 mt-2" hidden='@(!InpVisible("InfectionRisk"))'><DxCheckBox @bind-Checked="@encInpatient.InfectionRisk" Enabled='@(EncEdit && InpEnabled("InfectionRisk"))'>@InpCaption("InfectionRisk", "ریسک عفونت")</DxCheckBox></div>
+                        <div class="col-lg-2 col-md-4 col-sm-12 mt-2" hidden='@(!InpVisible("PatientIdentificationBand"))'><DxCheckBox @bind-Checked="@encInpatient.PatientIdentificationBand" Enabled='@(EncEdit && InpEnabled("PatientIdentificationBand"))'>@InpCaption("PatientIdentificationBand", "دستبند شناسایی")</DxCheckBox></div>
+                        <div class="col-lg-2 col-md-4 col-sm-12 mt-2" hidden='@(!InpVisible("AllergyBand"))'><DxCheckBox @bind-Checked="@encInpatient.AllergyBand" Enabled='@(EncEdit && InpEnabled("AllergyBand"))'>@InpCaption("AllergyBand", "دستبند حساسیت")</DxCheckBox></div>
+                        <div class="col-lg-2 col-md-4 col-sm-12 mt-2" hidden='@(!InpVisible("HasBelongings"))'><DxCheckBox @bind-Checked="@encInpatient.HasBelongings" Enabled='@(EncEdit && InpEnabled("HasBelongings"))'>@InpCaption("HasBelongings", "اموال همراه بیمار")</DxCheckBox></div>
+                        <div class="col-lg-8 col-md-12 col-sm-12 mt-2" hidden='@(!InpVisible("BelongingsDescription"))'>
+                            <label class='@InpLabelClass("BelongingsDescription")'>@InpCaption("BelongingsDescription", "شرح اموال")</label>
+                            <DxTextBox @bind-Text="@encInpatient.BelongingsDescription" Enabled='@(EncEdit && InpEnabled("BelongingsDescription"))' />
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
 <div class="row pt-2">
     <div class="col-lg-12 col-md-12 col-sm-12 mb-3">
         <div class="card shadow">
@@ -691,9 +875,22 @@
                     </TitleTemplate>
 
                     <Items>
-                        <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-printer" Tooltip="پرینت"/>
-                        <DxToolbarItem IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره" Click="@DoSave"/>
-                        <DxToolbarItem IconCssClass="tb-icon tb-icon-close" Tooltip="بستن" Click="@DoEncCur"/>
+                        @if (Can("Enc.Print"))
+                        {
+                            <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-printer" Tooltip="پرینت" />
+                        }
+                        @if (Can("Enc.Save"))
+                        {
+                            <DxToolbarItem IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره" Click="@DoSave" />
+                        }
+                        @if (IsInpatientAdmission && Can("Enc.Inpatient.BedAvailability"))
+                        {
+                            <DxToolbarItem IconCssClass="tb-icon tb-icon-hospital-reception" Tooltip="وضعیت تخت‌ها" Click="@ShowBedAvailabilityPopup" />
+                        }
+                        @if (Can("Enc.Close"))
+                        {
+                            <DxToolbarItem IconCssClass="tb-icon tb-icon-close" Tooltip="بستن" Click="@DoEncCur" />
+                        }
                     </Items>
                 </DxToolbar>
             </div>
@@ -731,6 +928,69 @@
                                                    IsWarningMessage="@_PopupIsWarningMessage">
 
 </UI.Components.Shared.UC.MassagePopup.MassagePopup>
+
+<UI.Components.Shared.UC.Enc.PatientDebtPopup @bind-Visible="@_patientDebtPopupVisible"
+                                              Debts="@_patientDebtList"
+                                              Message="این بیمار دارای مانده بدهی در مراجعه‌های قبلی یا جاری است. آیا با وجود بدهی، پذیرش جدید انجام شود؟"
+                                              ShowAdmissionDecision="true"
+                                              OnContinue="@ContinueAdmissionWithDebt"
+                                              OnCancel="@CancelAdmissionByDebt"
+                                              OnSelectEnc="@DebtEncSelected" />
+
+<DxPopup @bind-Visible="@BedAvailabilityPopupVisible"
+         ShowFooter="true"
+         HeaderText="وضعیت تخت‌ها و اتاق‌های بستری"
+         Closed="@BedAvailabilityPopupClosed"
+         HorizontalAlignment="HorizontalAlignment.Center"
+         VerticalAlignment="VerticalAlignment.Center"
+         AllowDrag="true"
+         CssClass="rtl"
+         Width="90vw"
+         Height="75vh">
+    <BodyTemplate>
+        <div class="table-responsive" style="max-height:60vh;overflow:auto">
+            <table class="table table-sm table-hover align-middle">
+                <thead class="table-light" style="position:sticky;top:0;z-index:1">
+                <tr>
+                    <th>بخش</th>
+                    <th>اتاق</th>
+                    <th>تخت</th>
+                    <th>کل تخت اتاق</th>
+                    <th>خالی</th>
+                    <th>پر</th>
+                    <th>رزرو</th>
+                    <th>بلوکه/غیرفعال</th>
+                    <th>وضعیت تخت</th>
+                    <th>انتخاب</th>
+                </tr>
+                </thead>
+                <tbody>
+                @foreach (var r in BedAvailabilityRows)
+                {
+                    <tr>
+                        <td>@r.WardName</td>
+                        <td>@r.RoomName</td>
+                        <td>@(!string.IsNullOrWhiteSpace(r.BedName) ? r.BedName : "-")</td>
+                        <td>@r.TotalBeds</td>
+                        <td class="text-success fw-bold">@r.FreeBeds</td>
+                        <td class="text-danger fw-bold">@r.OccupiedBeds</td>
+                        <td class="text-warning fw-bold">@r.ReservedBeds</td>
+                        <td class="text-secondary fw-bold">@r.BlockedBeds</td>
+                        <td><span class="badge bg-@r.StatusCss">@r.StatusText</span></td>
+                        <td>
+                            <DxButton Text="انتخاب"
+                                      RenderStyle="ButtonRenderStyle.Success"
+                                      SizeMode="SizeMode.Small"
+                                      Click="@(() => SelectBedFromAvailability(r))"
+                                      Enabled="@r.CanSelect" />
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </BodyTemplate>
+</DxPopup>
 
 <DxPopup @bind-Visible="@ShowAdrPopup"
          ShowFooter="true"

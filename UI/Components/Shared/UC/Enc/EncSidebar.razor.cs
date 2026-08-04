@@ -51,9 +51,10 @@ public partial class EncSidebar : ComponentBase
 
     protected override void OnInitialized()
     {
-        if (_AppDataState.EncCur.EncID == 0)
+        var desiredEncType = _AppDataState.DS.ModID == 1 ? 2 : 0;
+        if (_AppDataState.EncCur.EncID == 0 || _AppDataState.EncCur.EncType != desiredEncType)
         {
-            EncNavigate(100); //EncLast
+            EncNavigate(100); //EncLast بر اساس سرپایی/بستری
         }
         else
         {
@@ -81,11 +82,10 @@ public partial class EncSidebar : ComponentBase
 
         if (encID == 0) encID = _AppDataState.EncCur.EncID;
 
-        _AppDataState.EncCur = new BLL.Models.Enc();
-
-        _AppDataState.EncCur.CRUD = 1;
-        _AppDataState.EncCur.EncID = encID;
-        _AppDataState.EncCur = _bllEncList.EncCRUD(_AppDataState.EncCur);
+        var desiredEncType = _AppDataState.DS.ModID == 1 ? 2 : 0;
+        _AppDataState.EncCur = _bllEncList.EncNavigateByType(encID, 0, desiredEncType);
+        _AppDataState.EncCur.ModID = _AppDataState.DS.ModID;
+        _AppDataState.EncCur.EncType = desiredEncType;
 
         if (_AppDataState.EncCur.EncID == 0) EncNavigate(100); //EncLast
 
@@ -102,15 +102,10 @@ public partial class EncSidebar : ComponentBase
 
         var encIdOld = _AppDataState.EncCur.EncID;
 
-        _AppDataState.EncCur = new BLL.Models.Enc();
-
-        _AppDataState.EncCur.EncID = encIdOld;
-
-        _AppDataState.EncCur.CRUD = 1;
-        //_AppDataState.EncCur.ModID = _AppDataState.DS.ModID;
-        _AppDataState.EncCur.FuncType = FuncType;
-
-        _AppDataState.EncCur = _bllEnc.EncCRUD(_AppDataState.EncCur);
+        var desiredEncType = _AppDataState.DS.ModID == 1 ? 2 : 0;
+        _AppDataState.EncCur = _bllEnc.EncNavigateByType(encIdOld, FuncType, desiredEncType);
+        _AppDataState.EncCur.ModID = _AppDataState.DS.ModID;
+        _AppDataState.EncCur.EncType = desiredEncType;
         QRCode();
         OnEncChanged();
         EncPhotoLoad();
@@ -284,6 +279,11 @@ public partial class EncSidebar : ComponentBase
     protected string _PopupBodyMassage, _PopupHeaderText, _ButtonText1;
     protected bool _PopupDialogVisible { get; set; }
     protected bool _IsWarningMessage { get; set; }
+    protected bool _UnlockPopupVisible { get; set; }
+    protected bool _UnlockPopupResult { get; set; }
+    protected bool _UnlockPopupIsOpenAction { get; set; }
+    protected string _UnlockPopupHeaderText { get; set; } = "باز کردن قفل برگه";
+    protected string _UnlockPopupBodyText { get; set; } = "از باز شدن برگه اطمینان دارید؟";
 
 
     [Parameter] public BLL.Models.Page Page { get; set; }
@@ -306,6 +306,7 @@ public partial class EncSidebar : ComponentBase
 
     public void PageList(int PageCode)
     {
+        _AppDataState.IsPageUnlockedForEdit = false;
         _AppDataState.PageCur = new BLL.Models.Page();
 
         _AppDataState.PageCur.EncID = _AppDataState.EncCur.EncID;
@@ -395,6 +396,7 @@ public partial class EncSidebar : ComponentBase
         if (FuncType == 100) //PageLast
         {
             _pageRecNo = _pageList.Count - 1;
+            _AppDataState.IsPageUnlockedForEdit = false;
             _AppDataState.PageCur = _pageList[_pageRecNo];
             OnPageChanged();
             return;
@@ -403,6 +405,7 @@ public partial class EncSidebar : ComponentBase
         if (FuncType == 103) //PageFirst
         {
             _pageRecNo = 0;
+            _AppDataState.IsPageUnlockedForEdit = false;
             _AppDataState.PageCur = _pageList[_pageRecNo];
             OnPageChanged();
             return;
@@ -411,6 +414,7 @@ public partial class EncSidebar : ComponentBase
         if (FuncType == 101 && _pageRecNo + 1 <= _pageList.Count - 1) //PageNext
         {
             _pageRecNo = _pageRecNo + 1;
+            _AppDataState.IsPageUnlockedForEdit = false;
             _AppDataState.PageCur = _pageList[_pageRecNo];
             OnPageChanged();
             return;
@@ -419,9 +423,72 @@ public partial class EncSidebar : ComponentBase
         if (FuncType == 102 && _pageRecNo - 1 >= 0) //PagePre
         {
             _pageRecNo = _pageRecNo - 1;
+            _AppDataState.IsPageUnlockedForEdit = false;
             _AppDataState.PageCur = _pageList[_pageRecNo];
             OnPageChanged();
         }
+    }
+
+
+    private void ShowPageUnlockConfirm()
+    {
+        if (!_AppDataState.HasPermission("Page.UnlockReadOnly"))
+        {
+            _PopupBodyMassage = "شما دسترسی باز کردن قفل برگه را ندارید.";
+            _PopupHeaderText = "پیام";
+            _ButtonText1 = "تائید";
+            _IsWarningMessage = true;
+            _PopupDialogVisible = true;
+            return;
+        }
+
+        if (_AppDataState.PageCur.PageID <= 0) return;
+        _UnlockPopupIsOpenAction = true;
+        _UnlockPopupHeaderText = "باز کردن قفل برگه";
+        _UnlockPopupBodyText = "از باز شدن برگه اطمینان دارید؟ پس از باز شدن، امکان اصلاح پزشک انجام‌دهنده و تکنسین در گرید ثبت خدمات فعال می‌شود.";
+        _UnlockPopupResult = false;
+        _UnlockPopupVisible = true;
+    }
+
+    private void ShowPageLockConfirm()
+    {
+        if (!_AppDataState.HasPermission("Page.UnlockReadOnly"))
+        {
+            _PopupBodyMassage = "شما دسترسی قفل کردن مجدد برگه را ندارید.";
+            _PopupHeaderText = "پیام";
+            _ButtonText1 = "تائید";
+            _IsWarningMessage = true;
+            _PopupDialogVisible = true;
+            return;
+        }
+
+        if (_AppDataState.PageCur.PageID <= 0) return;
+        _UnlockPopupIsOpenAction = false;
+        _UnlockPopupHeaderText = "قفل کردن برگه";
+        _UnlockPopupBodyText = "از قفل شدن مجدد برگه اطمینان دارید؟ پس از قفل شدن، ویرایش خدمات ثبت‌شده غیرفعال می‌شود.";
+        _UnlockPopupResult = false;
+        _UnlockPopupVisible = true;
+    }
+
+    private void UnlockPopupClosed()
+    {
+        _UnlockPopupVisible = false;
+        if (!_UnlockPopupResult) return;
+
+        if (_UnlockPopupIsOpenAction)
+        {
+            _bllPage.PageUnlock(_AppDataState.PageCur.PageID, _AppDataState.Oper.OperPersID);
+            _AppDataState.PageCur.IsReadOnly = false;
+            _AppDataState.IsPageUnlockedForEdit = true;
+        }
+        else
+        {
+            _bllPage.PageLock(_AppDataState.PageCur.PageID, _AppDataState.Oper.OperPersID);
+            _AppDataState.PageCur.IsReadOnly = true;
+            _AppDataState.IsPageUnlockedForEdit = false;
+        }
+
+        OnPageChanged();
     }
 
     protected void PopupClosed()
@@ -433,6 +500,7 @@ public partial class EncSidebar : ComponentBase
     public void PageNew(BLL.Models.Page page)
     {
         Page = page;
+        _AppDataState.IsPageUnlockedForEdit = false;
         _AppDataState.PageCur = page;
     }
 

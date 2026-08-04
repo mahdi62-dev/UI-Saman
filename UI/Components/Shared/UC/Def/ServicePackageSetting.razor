@@ -1,0 +1,163 @@
+@page "/ServicePackageSetting"
+@using BLL.Models
+@using Microsoft.AspNetCore.Components.Forms
+
+@layout MainLayout
+
+<div class="spkg-page rtl">
+    <div class="card shadow spkg-shell">
+        <div class="card-body spkg-body">
+            <div class="border-bottom spkg-toolbar">
+                <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain">
+                    <TitleTemplate>
+                        <div>
+                            <h6 class="title mb-0">تنظیمات پکیج خدمات</h6>
+                            <small class="text-muted">ServicePackage / ServicePackageItem</small>
+                        </div>
+                    </TitleTemplate>
+                    <Items>
+                        <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-new" Tooltip="پکیج جدید" Click="@NewPackage" />
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره پکیج" Click="@SavePackage" />
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-delete" Tooltip="غیرفعال کردن پکیج" Click="@DisablePackage" Enabled="@(HasPackage)" />
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-refresh" Tooltip="بارگذاری" Click="@LoadPackages" />
+                    </Items>
+                </DxToolbar>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(_message))
+            {
+                <div class="alert @(_messageIsError ? "alert-danger" : "alert-success") py-2 my-2">@_message</div>
+            }
+
+            <div class="spkg-layout">
+                <aside class="spkg-list-panel">
+                    <div class="spkg-panel-title">
+                        <span>پکیج‌ها</span>
+                        <small>@_packageList.Count مورد</small>
+                    </div>
+                    <div class="spkg-list-wrap">
+                        <table class="table table-sm table-hover mb-0 spkg-table">
+                            <thead>
+                            <tr>
+                                <th>کد</th>
+                                <th>نام پکیج</th>
+                                <th>نوع</th>
+                                <th>بخش</th>
+                                <th>آیتم</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            @foreach (var p in _packageList)
+                            {
+                                <tr class="@(_package.PackageID == p.PackageID ? "table-primary" : "")" role="button" @onclick="@(() => SelectPackage(p))">
+                                    <td>@p.PackageCode</td>
+                                    <td>@p.PackageName</td>
+                                    <td>@(p.PackageType == 2 ? "بستری" : "سرپایی")</td>
+                                    <td>@(p.PackageType == 2 ? p.WardName : p.DepName)</td>
+                                    <td>@p.ItemCount</td>
+                                </tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                </aside>
+
+                <main class="spkg-edit-panel">
+                    <div class="spkg-form-card mb-2">
+                        <h6>تعریف پکیج</h6>
+                        <div class="row gx-2 gy-2">
+                            <div class="col-lg-2 col-md-4"><label>PackageID</label><InputNumber class="form-control form-control-sm" @bind-Value="_package.PackageID" disabled /></div>
+                            <div class="col-lg-2 col-md-4"><label>نوع پکیج</label><DxComboBox Data="@_packageTypeList" Value="@_package.PackageType" ValueChanged="@((int v) => OnPackageTypeChanged(v))" TextFieldName="Name" ValueFieldName="ID" /></div>
+
+                            @if (IsOutpatient)
+                            {
+                                <div class="col-lg-3 col-md-6"><label>بخش سرپایی/پاراکلینیک</label><DxComboBox Data="@_depList" Value="@_package.DepID" ValueChanged="@((int v) => OnOutpatientDepChanged(v))" TextFieldName="Name" ValueFieldName="DepID" FilteringMode="DataGridFilteringMode.Contains" /></div>
+                            }
+                            else
+                            {
+                                <div class="col-lg-3 col-md-6"><label>بخش بستری</label><DxComboBox Data="@_wardList" Value="@_package.WardID" ValueChanged="@((int v) => OnWardChanged(v))" TextFieldName="WardName" ValueFieldName="WardID" FilteringMode="DataGridFilteringMode.Contains" /></div>
+                            }
+
+                            <div class="col-lg-2 col-md-4"><label>کد پکیج</label><InputNumber class="form-control form-control-sm" @bind-Value="_package.PackageCode" /></div>
+                            <div class="col-lg-3 col-md-6"><label>نام پکیج</label><DxTextBox @bind-Text="_package.PackageName" /></div>
+                            <div class="col-lg-2 col-md-4"><label>شروع اعتبار</label><UI.Components.Shared.UC.UcDateTime @bind-SDateTime="_package.StartDate" /></div>
+                            <div class="col-lg-2 col-md-4"><label>پایان اعتبار</label><UI.Components.Shared.UC.UcDateTime @bind-SDateTime="_package.EndDate" /></div>
+                            <div class="col-lg-1 col-md-3"><label>ترتیب</label><InputNumber class="form-control form-control-sm" @bind-Value="_package.SortID" /></div>
+                            <div class="col-lg-2 col-md-4 d-flex align-items-end"><DxCheckBox @bind-Checked="_package.IsDisable">غیرفعال</DxCheckBox></div>
+                            <div class="col-12"><label>توضیحات</label><DxTextBox @bind-Text="_package.Explain" /></div>
+                        </div>
+                    </div>
+
+                    <div class="spkg-form-card mb-2">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h6 class="mb-0">خدمات زیرمجموعه پکیج</h6>
+                            <div class="d-flex gap-2">
+                                <DxButton Text="آیتم جدید" RenderStyle="ButtonRenderStyle.Secondary" Click="@NewItem" Enabled="@HasPackage" />
+                                <DxButton Text="ذخیره آیتم" RenderStyle="ButtonRenderStyle.Primary" Click="@SaveItem" Enabled="@HasPackage" />
+                                <DxButton Text="غیرفعال آیتم" RenderStyle="ButtonRenderStyle.Danger" Click="@DisableItem" Enabled="@(_item.ID > 0)" />
+                            </div>
+                        </div>
+
+                        <div class="row gx-2 gy-2 mb-2">
+                            <div class="col-lg-4 col-md-6"><label>جستجو/انتخاب خدمت</label><DxComboBox Data="@_serviceList" @bind-Value="_selectedService" TextFieldName="Name" FilteringMode="DataGridFilteringMode.Contains" AllowUserInput="true" @oninput="@ServiceSearchChanged" SelectedItemChanged="@((BLL.Models.Service s) => SelectService(s))" DropDownWidthMode="DropDownWidthMode.EditorWidth">
+                                <Columns>
+                                    <DxListEditorColumn FieldName="ServiceCode" Caption="کد" Width="80px" />
+                                    <DxListEditorColumn FieldName="Name" Caption="شرح" />
+                                    <DxListEditorColumn FieldName="ServiceCategoryName" Caption="سرفصل" Width="140px" />
+                                </Columns>
+                            </DxComboBox></div>
+                            <div class="col-lg-2 col-md-4"><label>تعداد پیش‌فرض</label><InputNumber class="form-control form-control-sm" @bind-Value="_item.ServiceNum" /></div>
+                            <div class="col-lg-2 col-md-4"><label>کد خدمت</label><InputNumber class="form-control form-control-sm" @bind-Value="_item.ServiceCode" disabled /></div>
+                            <div class="col-lg-2 col-md-4"><label>سرفصل</label><InputNumber class="form-control form-control-sm" @bind-Value="_item.ServiceCategory" disabled /></div>
+                            <div class="col-lg-1 col-md-3"><label>ترتیب</label><InputNumber class="form-control form-control-sm" @bind-Value="_item.SortID" /></div>
+                            <div class="col-lg-1 col-md-3 d-flex align-items-end"><DxCheckBox @bind-Checked="_item.IsDisable">غیرفعال</DxCheckBox></div>
+                            <div class="col-12"><label>توضیح آیتم</label><DxTextBox @bind-Text="_item.Explain" /></div>
+                        </div>
+
+                        <div class="spkg-items-wrap">
+                            <table class="table table-sm table-hover mb-0 spkg-table">
+                                <thead>
+                                <tr><th>ردیف</th><th>کد</th><th>خدمت</th><th>سرفصل</th><th>تعداد</th><th>فعال</th></tr>
+                                </thead>
+                                <tbody>
+                                @foreach (var i in _itemList)
+                                {
+                                    <tr class="@(_item.ID == i.ID ? "table-primary" : "")" role="button" @onclick="@(() => SelectItem(i))">
+                                        <td>@i.SortID</td>
+                                        <td>@i.ServiceCode</td>
+                                        <td>@i.ServiceName</td>
+                                        <td>@i.ServiceCategoryName</td>
+                                        <td>@i.ServiceNum</td>
+                                        <td>@(!i.IsDisable ? "بله" : "خیر")</td>
+                                    </tr>
+                                }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </main>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .spkg-page { height: 100%; min-height: 0; overflow: hidden; }
+    .spkg-shell, .spkg-body { height: 100%; min-height: 0; overflow: hidden; }
+    .spkg-body { display: flex; flex-direction: column; padding: .75rem 1rem; }
+    .spkg-toolbar { flex: 0 0 auto; }
+    .spkg-layout { flex: 1; min-height: 0; display: flex; gap: .75rem; overflow: hidden; padding-top: .5rem; }
+    .spkg-list-panel { width: 420px; min-width: 420px; height: 100%; display: flex; flex-direction: column; overflow: hidden; border: 1px solid #edf2f7; border-radius: 12px; background: #fff; }
+    .spkg-panel-title { flex: 0 0 auto; padding: .65rem .75rem; border-bottom: 1px solid #edf2f7; display: flex; justify-content: space-between; align-items: center; }
+    .spkg-list-wrap, .spkg-items-wrap { flex: 1; min-height: 0; overflow: auto; }
+    .spkg-edit-panel { flex: 1; min-width: 0; height: 100%; overflow: auto; }
+    .spkg-form-card { background: #fff; border: 1px solid #edf2f7; border-radius: 12px; padding: .75rem; }
+    .spkg-form-card h6 { border-bottom: 1px solid #edf2f7; padding-bottom: .45rem; margin-bottom: .65rem; }
+    .spkg-form-card label { font-size: .78rem; color: #475569; margin-bottom: .12rem; }
+    .spkg-table { font-size: .78rem; white-space: nowrap; }
+    .spkg-table thead { position: sticky; top: 0; z-index: 1; background: #f8fafc; }
+    .spkg-table th { color: #475569; font-weight: 700; }
+    .spkg-table td, .spkg-table th { padding: .35rem .45rem; vertical-align: middle; }
+    .spkg-form-card .form-control, .spkg-form-card .dxbl-text-edit, .spkg-form-card .dxbl-combobox { min-height: 28px !important; height: 28px !important; font-size: .78rem !important; }
+    @@media(max-width: 1200px) { .spkg-layout { flex-direction: column; overflow: auto; } .spkg-list-panel { width: 100%; min-width: 0; min-height: 300px; } }
+</style>

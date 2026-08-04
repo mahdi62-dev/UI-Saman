@@ -1,0 +1,406 @@
+@page "/LabReferenceSetting"
+@using BLL.Models
+@using Microsoft.AspNetCore.Components.Forms
+
+@layout MainLayout
+
+<div class="lab-ref-page rtl">
+    <div class="card shadow lab-ref-card">
+        <div class="card-body lab-ref-body">
+            <div class="border-bottom lab-ref-toolbar">
+                <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain">
+                    <TitleTemplate Context="labRefMainTitleContext">
+                        <h6 class="title mb-0">تنظیمات تست‌های آزمایشگاه</h6>
+                    </TitleTemplate>
+                    <Items>
+                        <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-delete" Tooltip="حذف/غیرفعال" Click="@DoDelete" Enabled="@(_ref.LabRefID > 0)" />
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-new" Tooltip="جدید" Click="@DoNew" />
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-refresh" Tooltip="تعریف مجدد از ردیف انتخاب‌شده" Click="@DoNewVersion" Enabled="@CanRenewSelected" />
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-edit" Tooltip="ویرایش تنظیم انتخاب‌شده" Click="@DoEditSelected" Enabled="@(_ref.LabRefID > 0)" />
+                    </Items>
+                </DxToolbar>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(_message))
+            {
+                <div class="alert @(_messageIsError ? "alert-danger" : "alert-success") py-2 mt-2 mb-2">
+                    @_message
+                </div>
+            }
+
+            <div class="row lab-ref-content">
+                <div class="col-12 lab-ref-grid-col">
+                    <div class="lab-ref-grid-scroll">
+                        <DxGrid @ref="@MyGrid"
+                                Data="@_refList"
+                                KeyFieldName="LabRefID"
+                                ShowFilterRow="true"
+                                FilterMenuButtonDisplayMode="GridFilterMenuButtonDisplayMode.Always"
+                                PageSize="@_GridPageSize"
+                                PageSizeSelectorVisible="true"
+                                PageSizeSelectorAllRowsItemVisible="false"
+                                PagerPosition="GridPagerPosition.Bottom"
+                                AllowSelectRowByClick="true"
+                                RowClick="@OnRowClick"
+                                CssClass="lab-ref-grid"
+                                TextWrapEnabled="true"
+                                VirtualScrollingEnabled="false">
+                            <Columns>
+                                <DxGridDataColumn Caption="ID" FieldName="LabRefID" Width="3%" />
+                                <DxGridDataColumn Caption="کد خدمت" FieldName="ServiceCode" Width="6%" />
+                                <DxGridDataColumn Caption="Test" FieldName="TestCode" Width="6%" />
+                                <DxGridDataColumn Caption="نام" FieldName="TestNameFa" Width="16%" />
+                                <DxGridDataColumn Caption="دسته" FieldName="CategoryName" Width="7%" />
+                                <DxGridDataColumn Caption="واحد" FieldName="Unit" Width="5%" />
+                                <DxGridDataColumn Caption="رنج" FieldName="RefRangeText" Width="10%" />
+                                <DxGridDataColumn Caption="پیش‌فرض" FieldName="DefaultResult" Width="7%" />
+                                <DxGridDataColumn Caption="نوع جواب" FieldName="AnswerType" Width="5%" />
+                                <DxGridDataColumn Caption="AD لیست" FieldName="AnswerListADName" Width="8%" />
+                                <DxGridDataColumn Caption="شروع" FieldName="StartDate" Width="8%" />
+                                <DxGridDataColumn Caption="پایان" FieldName="EndDate" Width="8%" />
+                                <DxGridDataColumn Caption="تأیید" FieldName="IsApproved" Width="3%" />
+                                <DxGridDataColumn Caption="غیرفعال" FieldName="IsDisable" Width="5%" />
+                            </Columns>
+                        </DxGrid>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<DxPopup @bind-Visible="@_RefPopupVisible"
+         HeaderText="@_RefPopupHeader"
+         Width="92vw"
+         Height="86vh"
+         CloseOnOutsideClick="false"
+         ShowFooter="false"
+         Scrollable="true"
+         BodyCssClass="lab-ref-popup-body"
+         CssClass="lab-ref-popup rtl">
+    <BodyContentTemplate>
+        <div class="card shadow h-100 lab-ref-popup-card">
+            <div class="card-body lab-ref-popup-card-body">
+                <div class="border-bottom lab-ref-popup-toolbar">
+                    <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain">
+                        <TitleTemplate Context="labRefPopupTitleContext">
+                            <h6 class="title mb-0">فرم تنظیمات تست آزمایشگاه</h6>
+                        </TitleTemplate>
+                        <Items>
+                            <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره" Click="@DoSave" Enabled="@_IsEnabled" />
+                        </Items>
+                    </DxToolbar>
+                </div>
+
+                <div class="lab-ref-fields-row row gx-2 gy-1">
+                    <div class="col-12 lab-ref-check-row">
+                        <DxCheckBox @bind-Checked="@_ref.IsDisable" Enabled="@_IsEnabled">غیرفعال</DxCheckBox>
+                        <DxCheckBox @bind-Checked="@_ref.IsApproved" Enabled="@_IsEnabled">تأیید مسئول فنی</DxCheckBox>
+                        <div class="lab-ref-default-inline">
+                            <DxCheckBox @bind-Checked="@_ref.UseDefaultResult" Enabled="@_IsEnabled">جواب پیش‌فرض</DxCheckBox>
+                            <label class="control-label mb-0">مقدار</label>
+                            <DxTextBox @bind-Text="@_ref.DefaultResult" Enabled="@_IsEnabled" />
+                        </div>
+                    </div>
+                    <div class="col-lg-2 col-md-3 col-sm-12">
+                        <label class="control-label">کد خدمت</label>
+                        <InputNumber class="form-control form-control-sm" @bind-Value="@_ref.ServiceCode" disabled="@(!_IsEnabled)" />
+                    </div>
+                    <div class="col-lg-2 col-md-3 col-sm-12">
+                        <label class="control-label">نوع خدمت</label>
+                        <InputNumber class="form-control form-control-sm" @bind-Value="@_ref.ServiceType" disabled="@(!_IsEnabled)" />
+                    </div>
+                    <div class="col-lg-2 col-md-3 col-sm-12">
+                        <label class="control-label">گروه خدمت</label>
+                        <InputNumber class="form-control form-control-sm" @bind-Value="@_ref.ServiceCategory" disabled="@(!_IsEnabled)" />
+                    </div>
+                    <div class="col-lg-2 col-md-3 col-sm-12">
+                        <label class="control-label">Test Code</label>
+                        <DxTextBox @bind-Text="@_ref.TestCode" Enabled="@_IsEnabled" />
+                    </div>
+                    <div class="col-lg-4 col-md-6 col-sm-12">
+                        <label class="control-label">نام فارسی</label>
+                        <DxTextBox @bind-Text="@_ref.TestNameFa" Enabled="@_IsEnabled" />
+                    </div>
+                    <div class="col-lg-4 col-md-6 col-sm-12">
+                        <label class="control-label">نام انگلیسی</label>
+                        <DxTextBox @bind-Text="@_ref.TestNameEn" Enabled="@_IsEnabled" />
+                    </div>
+                    <div class="col-lg-2 col-md-3 col-sm-12">
+                        <label class="control-label">دسته</label>
+                        <DxTextBox @bind-Text="@_ref.CategoryName" Enabled="@_IsEnabled" />
+                    </div>
+                    <div class="col-lg-2 col-md-3 col-sm-12">
+                        <label class="control-label">جنسیت</label>
+                        <DxComboBox Data="@_genderList" @bind-Value="@_ref.Gender" TextFieldName="Text" ValueFieldName="Value" Enabled="@_IsEnabled" />
+                    </div>
+                    <div class="col-lg-2 col-md-3 col-sm-12">
+                        <label class="control-label">سن از روز</label>
+                        <InputNumber class="form-control form-control-sm" @bind-Value="@_ref.AgeFromDay" disabled="@(!_IsEnabled)" />
+                    </div>
+                    <div class="col-lg-2 col-md-3 col-sm-12">
+                        <label class="control-label">سن تا روز</label>
+                        <InputNumber class="form-control form-control-sm" @bind-Value="@_ref.AgeToDay" disabled="@(!_IsEnabled)" />
+                    </div>
+                    <div class="col-lg-2 col-md-3 col-sm-12">
+                        <label class="control-label">واحد</label>
+                        <DxTextBox @bind-Text="@_ref.Unit" Enabled="@_IsEnabled" />
+                    </div>
+                    <div class="col-lg-2 col-md-3 col-sm-12">
+                        <label class="control-label">حد پایین</label>
+                        <InputNumber class="form-control form-control-sm" @bind-Value="@_ref.NormalLow" disabled="@(!_IsEnabled)" />
+                    </div>
+                    <div class="col-lg-2 col-md-3 col-sm-12">
+                        <label class="control-label">حد بالا</label>
+                        <InputNumber class="form-control form-control-sm" @bind-Value="@_ref.NormalHigh" disabled="@(!_IsEnabled)" />
+                    </div>
+                    <div class="col-lg-2 col-md-3 col-sm-12">
+                        <label class="control-label">بحرانی پایین</label>
+                        <InputNumber class="form-control form-control-sm" @bind-Value="@_ref.CriticalLow" disabled="@(!_IsEnabled)" />
+                    </div>
+                    <div class="col-lg-2 col-md-3 col-sm-12">
+                        <label class="control-label">بحرانی بالا</label>
+                        <InputNumber class="form-control form-control-sm" @bind-Value="@_ref.CriticalHigh" disabled="@(!_IsEnabled)" />
+                    </div>
+                    <div class="col-lg-4 col-md-6 col-sm-12">
+                        <label class="control-label">رنج متنی</label>
+                        <DxTextBox @bind-Text="@_ref.TextRange" Enabled="@_IsEnabled" />
+                    </div>
+                    <div class="col-lg-2 col-md-3 col-sm-12">
+                        <label class="control-label">نوع جواب</label>
+                        <DxComboBox Data="@_answerTypeList" @bind-Value="@_ref.AnswerType" TextFieldName="Text" ValueFieldName="Value" Enabled="@_IsEnabled" />
+                    </div>
+                    <div class="col-lg-2 col-md-3 col-sm-12">
+                        <label class="control-label">لیست جواب</label>
+                        <DxComboBox Data="@_answerListAdList"
+                                    @bind-Value="@_ref.AnswerListADName"
+                                    TextFieldName="Name"
+                                    ValueFieldName="Name"
+                                    ListRenderMode="ListRenderMode.Entire"
+                                    FilteringMode="DataGridFilteringMode.Contains"
+                                    Enabled="@_IsEnabled" />
+                    </div>
+                    <div class="col-lg-2 col-md-3 col-sm-12">
+                        <label class="control-label">حداقل جواب</label>
+                        <InputNumber class="form-control form-control-sm" @bind-Value="@_ref.ResultMin" disabled="@(!_IsEnabled)" />
+                    </div>
+                    <div class="col-lg-2 col-md-3 col-sm-12">
+                        <label class="control-label">حداکثر جواب</label>
+                        <InputNumber class="form-control form-control-sm" @bind-Value="@_ref.ResultMax" disabled="@(!_IsEnabled)" />
+                    </div>
+                    <div class="col-lg-3 col-md-4 col-sm-12">
+                        <label class="control-label">روش</label>
+                        <DxTextBox @bind-Text="@_ref.MethodName" Enabled="@_IsEnabled" />
+                    </div>
+                    <div class="col-lg-3 col-md-4 col-sm-12">
+                        <label class="control-label">دستگاه</label>
+                        <DxTextBox @bind-Text="@_ref.AnalyzerName" Enabled="@_IsEnabled" />
+                    </div>
+                    <div class="col-lg-3 col-md-4 col-sm-12">
+                        <label class="control-label">کیت</label>
+                        <DxTextBox @bind-Text="@_ref.KitName" Enabled="@_IsEnabled" />
+                    </div>
+                    <div class="col-lg-3 col-md-4 col-sm-12">
+                        <label class="control-label">منبع</label>
+                        <DxTextBox @bind-Text="@_ref.SourceTitle" Enabled="@_IsEnabled" />
+                    </div>
+                    <div class="col-lg-2 col-md-3 col-sm-12">
+                        <label class="control-label">شروع اعتبار</label>
+                        <UI.Components.Shared.UC.UcDateTime @bind-SDateTime="@_ref.StartDate" Enabled="@_IsEnabled" />
+                    </div>
+                    <div class="col-lg-2 col-md-3 col-sm-12">
+                        <label class="control-label">پایان اعتبار</label>
+                        <UI.Components.Shared.UC.UcDateTime @bind-SDateTime="@_ref.EndDate" Enabled="@_IsEnabled" />
+                    </div>
+                </div>
+            </div>
+        </div>
+    </BodyContentTemplate>
+</DxPopup>
+
+
+<style>
+    .lab-ref-page {
+        height: 100%;
+        max-height: 100%;
+        min-height: 0;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        background: transparent;
+        margin: 0 !important;
+        padding: 0 !important;
+        box-sizing: border-box;
+    }
+
+    .lab-ref-card {
+        height: 100%;
+        min-height: 0;
+        overflow: hidden;
+        background: #fff;
+        border: var(--bs-card-border-width) solid var(--bs-card-border-color);
+        border-radius: var(--bs-card-border-radius);
+    }
+
+    .lab-ref-body {
+        height: 100%;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        padding: .75rem 1rem;
+    }
+
+    .lab-ref-toolbar { flex-shrink: 0; }
+
+    .lab-ref-content {
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        flex-wrap: nowrap;
+        margin: 0 !important;
+    }
+
+    .lab-ref-grid-col {
+        flex: 1 1 auto !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        padding: 0 !important;
+    }
+
+    .lab-ref-grid-scroll {
+        flex: 1;
+        height: 100%;
+        min-height: 0;
+        overflow: hidden;
+        border-radius: 10px;
+    }
+
+    .lab-ref-grid {
+        height: 100%;
+        min-height: 0;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        font-size: .78rem;
+    }
+
+    .lab-ref-grid .dxbl-grid-table {
+        width: 100% !important;
+        max-width: 100% !important;
+        table-layout: fixed;
+    }
+
+    .lab-ref-grid .dxbl-grid-table col {
+        max-width: 100% !important;
+    }
+
+    .lab-ref-grid th,
+    .lab-ref-grid td {
+        white-space: normal !important;
+        overflow-wrap: anywhere;
+        word-break: normal;
+        padding-inline: .20rem !important;
+        font-size: .76rem;
+        line-height: 1.1;
+    }
+
+    .lab-ref-popup .lab-ref-popup-body {
+        height: 100%;
+        overflow: auto;
+    }
+
+    .lab-ref-popup-card,
+    .lab-ref-popup-card-body {
+        height: 100%;
+        min-height: 0;
+    }
+
+    .lab-ref-popup-card-body {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        padding: .75rem 1rem;
+    }
+
+    .lab-ref-popup-toolbar { flex-shrink: 0; }
+
+    .lab-ref-popup .lab-ref-fields-row {
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
+        margin: .5rem 0 0 !important;
+        padding: .25rem .25rem .75rem;
+        background: #fff;
+        border: 1px solid #edf2f7;
+        border-radius: 12px;
+    }
+
+    .lab-ref-page .control-label,
+    .lab-ref-popup .control-label {
+        font-size: .78rem;
+        color: #475569;
+        margin-bottom: .12rem;
+        line-height: 1.1;
+    }
+
+    .lab-ref-page .form-control,
+    .lab-ref-popup .form-control,
+    .lab-ref-page .dxbl-text-edit,
+    .lab-ref-popup .dxbl-text-edit,
+    .lab-ref-page .dxbl-combobox,
+    .lab-ref-popup .dxbl-combobox,
+    .lab-ref-page .dxbl-spin-edit,
+    .lab-ref-popup .dxbl-spin-edit,
+    .lab-ref-page .dxbl-date-edit,
+    .lab-ref-popup .dxbl-date-edit {
+        min-height: 28px !important;
+        height: 28px !important;
+        font-size: .78rem !important;
+    }
+
+    .lab-ref-page .dxbl-check,
+    .lab-ref-popup .dxbl-check {
+        font-size: .78rem !important;
+    }
+
+
+    .lab-ref-check-row {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        flex-wrap: wrap;
+        padding: .35rem .5rem;
+        margin-bottom: .25rem;
+        background: #f8fafc;
+        border: 1px dashed #cbd5e1;
+        border-radius: 10px;
+    }
+
+    .lab-ref-default-inline {
+        display: flex;
+        align-items: center;
+        gap: .45rem;
+        min-width: 320px;
+    }
+
+    .lab-ref-default-inline .dxbl-text-edit {
+        width: 170px !important;
+        min-width: 170px !important;
+    }
+
+    .lab-ref-popup .lab-ref-fields-row .col-lg-2,
+    .lab-ref-popup .lab-ref-fields-row .col-lg-3,
+    .lab-ref-popup .lab-ref-fields-row .col-lg-4,
+    .lab-ref-popup .lab-ref-fields-row .col-md-3,
+    .lab-ref-popup .lab-ref-fields-row .col-md-4,
+    .lab-ref-popup .lab-ref-fields-row .col-md-6 {
+        margin-top: .18rem !important;
+    }
+</style>

@@ -89,6 +89,14 @@
         </Items>
     </DxToolbar>
 </div>
+
+@if (!string.IsNullOrWhiteSpace(_PersonMessage))
+{
+    <div class="alert @(_PersonMessageIsError ? "alert-warning" : "alert-success") py-2 mt-2 mb-2" role="alert">
+        @_PersonMessage
+    </div>
+}
+
 <div class="row">
 
 @if (uiFirstNameVisible)
@@ -134,7 +142,8 @@
 {
     <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
         <label class="@RequiredErrorNationalCode control-label">@uiNationalCodeCaption</label>
-        <DxMaskedInput @bind-Value="@_Pers.NationalCode"
+        <DxMaskedInput Value="@_Pers.NationalCode"
+                       ValueChanged="@((string value) => NationalCodeChanged(value))"
                        Mask="@MaskValid.MaskNationalCode"
                        MaskMode="@MaskMode.RegEx"
                        Enabled="@_IsEnabled"

@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 using UI.APK;
 
@@ -6,6 +6,8 @@ namespace UI.Components.Shared.UC.Toolbar;
 
 public partial class CashToolbar : ComponentBase
 {
+    protected bool Can(string permissionKey) => _AppDataState.HasPermission(permissionKey);
+
     protected override void OnInitialized()
     {
     }

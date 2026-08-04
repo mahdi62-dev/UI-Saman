@@ -21,6 +21,9 @@ public partial class ADR : ComponentBase
 
     protected bool _ReadOnly, _IsEnableSave, _IsEnableChkDisable, _IsEnableName;
     private IGrid MyGrid { get; set; }
+    protected ElementReference _gridHost;
+    protected int _GridPageSize { get; set; } = 10;
+    private bool _GridPageSizeUpdatePending = true;
     private IReadOnlyList<object> SelectedGridRows { get; set; }
     [Parameter] public int ADID { get; set; }
     [Parameter] public int Val1 { get; set; }
@@ -38,6 +41,79 @@ public partial class ADR : ComponentBase
         }
 
         _IsEnableSave = false;
+    }
+
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender || _GridPageSizeUpdatePending)
+        {
+            _GridPageSizeUpdatePending = false;
+            await UpdateGridPageSizeAsync();
+            await FixGridHeightAsync();
+        }
+    }
+
+    private async Task FixGridHeightAsync()
+    {
+        try
+        {
+            await JSRuntime.InvokeVoidAsync("eval", @"
+                (() => {
+                    const host = document.querySelector('.adr-grid-scroll');
+                    if (!host) return;
+                    const grid = host.querySelector('.dxbl-grid') || host.querySelector('[class*=""grid""]');
+                    if (!grid) return;
+
+                    const fix = () => {
+                        grid.style.height = '100%';
+                        grid.style.minHeight = '0';
+                    };
+                    fix();
+
+                    if (!host._adrRo) {
+                        host._adrRo = new ResizeObserver(fix);
+                        host._adrRo.observe(host);
+                    }
+                })()");
+        }
+        catch
+        {
+            // اگر JS به هر دلیل انجام نشد، نادیده گرفته شود.
+        }
+    }
+
+    private async Task UpdateGridPageSizeAsync()
+    {
+        try
+        {
+            var newPageSize = await JSRuntime.InvokeAsync<int>("eval", @"
+                (() => {
+                    const el = document.querySelector('.adr-grid-scroll');
+                    if (!el) return 10;
+                    const h = el.clientHeight || 0;
+                    // فضای تقریبی Header + FilterRow + Pager گرید
+                    const available = Math.max(0, h - 112);
+                    const rowHeight = 32;
+                    const rows = Math.floor(available / rowHeight);
+                    return Math.max(5, Math.min(100, rows));
+                })()");
+
+            if (newPageSize > 0 && newPageSize != _GridPageSize)
+            {
+                _GridPageSize = newPageSize;
+                StateHasChanged();
+            }
+        }
+        catch
+        {
+            // اگر اندازه‌گیری JS به هر دلیل انجام نشد، همان مقدار پیش‌فرض حفظ شود.
+        }
+    }
+
+    private void RequestGridPageSizeUpdate()
+    {
+        _GridPageSizeUpdatePending = true;
     }
 
     protected void SelectAdChanged(AD a)
@@ -58,6 +134,7 @@ public partial class ADR : ComponentBase
         _IsEnableSave = false;
         _IsEnableName = false;
         _IsEnableChkDisable = false;
+        RequestGridPageSizeUpdate();
 
         if (MyGrid != null)
         {
@@ -120,6 +197,7 @@ public partial class ADR : ComponentBase
             _adrList = _adrList.Where(adr => adr.Val1 == Val1).ToList();
             _IsEnableSave = false;
         }
+        RequestGridPageSizeUpdate();
 
         if (MyGrid != null)
         {
@@ -144,6 +222,7 @@ public partial class ADR : ComponentBase
         _adr.CRUD = 4;
         _adrList = _bllADR.ADRCRUD(_adr);
         if (Val1 > 0) _adrList = _adrList.Where(adr => adr.Val1 == Val1).ToList();
+        RequestGridPageSizeUpdate();
 
         if (MyGrid != null)
         {

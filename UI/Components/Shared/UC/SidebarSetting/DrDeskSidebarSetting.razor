@@ -11,15 +11,29 @@
 
 <DxPopup HorizontalAlignment="HorizontalAlignment.Right"
          VerticalAlignment="VerticalAlignment.Center"
-         Width="450px"
+         Width="760px"
+         Height="78vh"
          @bind-Visible="@_IsShowList"
          HeaderText="لیست وضعیت بیماران"
          CloseOnEscape="true"
          CloseOnOutsideClick="true"
+         BodyCssClass="drdesk-popup-body"
          Closed="PopupShowPListClosed">
 
-    <div>
-        <p role="button" @onclick="Load" title="بروزرسانی">لیست مراجعین @_AppDataState.DS.DepCur.Name</p>
+    <div class="drdesk-patient-popup rtl">
+        <div class="drdesk-popup-toolbar">
+            <div class="drdesk-title" role="button" @onclick="Load" title="بروزرسانی">
+                لیست مراجعین @_AppDataState.DS.DepCur.Name
+            </div>
+
+            <div class="drdesk-date-filter">
+                <p class="tb-icon tb-icon-right drdesk-date-nav-icon" role="button" @onclick="@NextDate" title="روز بعد"></p>
+                <UI.Components.Shared.UC.UcDate SDateTime="@_FilterDate" SDateTimeChanged="@FilterDateChanged" />
+                <p class="tb-icon tb-icon-left drdesk-date-nav-icon" role="button" @onclick="@PreviousDate" title="روز قبل"></p>
+                <DxButton Text="نمایش" RenderStyle="ButtonRenderStyle.Secondary" Click="@Load" />
+                <p class="tb-icon tb-icon-calendar drdesk-date-nav-icon drdesk-today-icon" role="button" @onclick="@Today" title="امروز"></p>
+            </div>
+        </div>
 
         <div class="d-flex justify-content-start pb-1">
             <div class="tb-icon tb-icon-user text-secondary me-1"></div>
@@ -31,95 +45,102 @@
             }
         </div>
 
-        <div class="row">
-            <div class="rtl col-md-12 col-sm-12">
+        <div class="drdesk-grid-wrap">
+            <DxGrid @ref="Grid"
+                    Data="@_EncInfoList"
+                    ShowGroupPanel="false"
+                    VirtualScrollingEnabled="true"
+                    FilterMenuButtonDisplayMode="GridFilterMenuButtonDisplayMode.Always"
+                    ColumnResizeMode="GridColumnResizeMode.NextColumn"
+                    TextWrapEnabled="false"
+                    ShowFilterRow="true"
+                    KeyFieldName="EncInfoID"
+                    SelectionMode="GridSelectionMode.Single"
+                    AllowSelectRowByClick="true"
+                    AllowSort="true"
+                    RowClick="@OnPatientRowClick"
+                    SizeMode="SizeMode.Small"
+                    CssClass="drdesk-patient-grid"
+                    ColumnCaptionAlignment="GridTextAlignment.Right">
 
-                <DxGrid @ref="Grid"
-                        Data="@_EncInfoList"
-                        ShowGroupPanel="false"
-                        VirtualScrollingEnabled="true"
-                        FilterMenuButtonDisplayMode="GridFilterMenuButtonDisplayMode.Always"
-                        ColumnResizeMode="GridColumnResizeMode.NextColumn"
-                        TextWrapEnabled="false"
-                        ShowFilterRow="true"
-                        KeyFieldName="RecNO"
-                        SelectionMode="GridSelectionMode.Single"
-                        AllowSelectRowByClick="true"
-                        AllowSort="true"
-                        SizeMode="SizeMode.Small"
-                        CssClass="DxGridHeight"
-                        ColumnCaptionAlignment="GridTextAlignment.Right">
+                <Columns>
+                    <DxGridDataColumn Caption="وضعیت" FieldName="InfoStatusName" TextAlignment="GridTextAlignment.Center" Width="9%" FilterMenuButtonDisplayMode="GridFilterMenuButtonDisplayMode.Never">
+                        <CellDisplayTemplate Context="statusCell">
+                            @{
+                                var issue = statusCell.DataItem as EncInfo;
+                            }
+                            @if (issue?.InfoStatus == 101)
+                            {
+                                <div role="button" @onclick="() => SelectEnc(issue.EncID, 102)" title="ارسال به اتاق پزشک">
+                                    <p class="tb-icon tb-icon-spinning" style="color: orangered"></p>
+                                </div>
+                            }
+                            @if (issue?.InfoStatus == 102)
+                            {
+                                <div role="button" @onclick="() => SelectEnc(issue.EncID, 103)" title="در حال ویزیت">
+                                    <p class="tb-icon tb-icon-dr" style="color: blue"></p>
+                                </div>
+                            }
+                            @if (issue?.InfoStatus == 103)
+                            {
+                                <div role="button" title="اتمام ویزیت">
+                                    <p class="tb-icon tb-icon-check-circle" style="color: green"></p>
+                                </div>
+                            }
+                        </CellDisplayTemplate>
+                    </DxGridDataColumn>
 
-                    <Columns>
+                    <DxGridDataColumn Caption="ترتیب" Width="8%" TextAlignment="GridTextAlignment.Center" FilterMenuButtonDisplayMode="GridFilterMenuButtonDisplayMode.Never">
+                        <CellDisplayTemplate Context="sortCell">
+                            @{
+                                var issue = sortCell.DataItem as EncInfo;
+                            }
+                            <div class="drdesk-row-sort">
+                                <button type="button" class="drdesk-sort-arrow drdesk-sort-icon-up" title="انتقال به بالا" @onclick="@(() => MoveRow(issue?.EncInfoID ?? 0, -1))">↑</button>
+                                <button type="button" class="drdesk-sort-arrow drdesk-sort-icon-down" title="انتقال به پایین" @onclick="@(() => MoveRow(issue?.EncInfoID ?? 0, 1))">↓</button>
+                            </div>
+                        </CellDisplayTemplate>
+                    </DxGridDataColumn>
 
-                        <DxGridDataColumn Caption="وضعیت" FieldName="InfoStatusName" TextAlignment="GridTextAlignment.Right" Width="15%" FilterMenuButtonDisplayMode="GridFilterMenuButtonDisplayMode.Never">
-                            <CellDisplayTemplate>
+                    <DxGridDataColumn FieldName="RecNO" Caption="ردیف" Width="7%" TextAlignment="GridTextAlignment.Right" FilterMenuButtonDisplayMode="GridFilterMenuButtonDisplayMode.Never" />
 
-                                @{
-                                    var issue = context.DataItem as EncInfo;
-                                }
-                                @if (issue.InfoStatus == 101)
-                                {
-                                    <div role="button" @onclick="() => SelectEnc(issue.EncID, 102)" title="ارسال به اتاق پزشک">
-                                        <p class="tb-icon tb-icon-spinning" style="color: orangered"></p>
-                                    </div>
-                                }
-                                @if (issue.InfoStatus == 102)
-                                {
-                                    <div role="button" @onclick="() => SelectEnc(issue.EncID, 103)" title="در حال ویزیت">
-                                        <p class="tb-icon tb-icon-dr" style="color: blue"></p>
-                                    </div>
-                                }
-                                @if (issue.InfoStatus == 103)
-                                {
-                                    <div role="button" title="اتمام ویزیت">
-                                        <p class="tb-icon tb-icon-check-circle" style="color: green"></p>
-                                    </div>
-                                }
-                            </CellDisplayTemplate>
-                        </DxGridDataColumn>
+                    <DxGridDataColumn FieldName="FullName" Caption="نام" TextAlignment="GridTextAlignment.Right" Width="20%" FilterMenuButtonDisplayMode="GridFilterMenuButtonDisplayMode.Never">
+                        <CellDisplayTemplate Context="nameCell">
+                            @{
+                                var issue = nameCell.DataItem as EncInfo;
+                            }
+                            <label class="text-right text-primary" role="button" @onclick="() => ChooseEnc(issue?.EncID ?? 0)">@issue?.FullName</label>
+                        </CellDisplayTemplate>
+                    </DxGridDataColumn>
 
-                        <DxGridDataColumn FieldName="RecNO" Caption="ردیف" Width="10%" TextAlignment="GridTextAlignment.Right" FilterMenuButtonDisplayMode="GridFilterMenuButtonDisplayMode.Never"></DxGridDataColumn>
+                    <DxGridDataColumn FieldName="EncStartDate" Caption="ساعت" TextAlignment="GridTextAlignment.Right" Width="9%" FilterMenuButtonDisplayMode="GridFilterMenuButtonDisplayMode.Never">
+                        <CellDisplayTemplate Context="timeCell">
+                            @{
+                                var issue = timeCell.DataItem as EncInfo;
+                                var time = !string.IsNullOrWhiteSpace(issue?.EncStartDate) && issue.EncStartDate.Length > 11 ? issue.EncStartDate.Substring(11) : "";
+                            }
+                            <label class="text-right">@time</label>
+                        </CellDisplayTemplate>
+                    </DxGridDataColumn>
 
-                        <DxGridDataColumn FieldName="FullName" Caption="نام" TextAlignment="GridTextAlignment.Right" FilterMenuButtonDisplayMode="GridFilterMenuButtonDisplayMode.Never">
-                            <CellDisplayTemplate>
-                                @{
-                                    var issue = context.DataItem as EncInfo;
-                                }
+                    <DxGridDataColumn FieldName="ServiceName" Caption="سرویس" TextAlignment="GridTextAlignment.Right" Width="17%" FilterMenuButtonDisplayMode="GridFilterMenuButtonDisplayMode.Never" />
 
-                                <label class="text-right text-primary" role="button" @onclick="() => ChooseEnc(issue.EncID)">@issue.FullName</label>
-
-                            </CellDisplayTemplate>
-                        </DxGridDataColumn>
-
-                        <DxGridDataColumn FieldName="EncStartDate" Caption="ساعت" TextAlignment="GridTextAlignment.Right" Width="15%" FilterMenuButtonDisplayMode="GridFilterMenuButtonDisplayMode.Never">
-                            <CellDisplayTemplate>
-                                @{
-                                    var issue = context.DataItem as EncInfo;
-                                }
-                                <label class="text-right">@issue.EncStartDate.Substring(11)</label>
-                            </CellDisplayTemplate>
-                        </DxGridDataColumn>
-
-                        <DxGridDataColumn FieldName="ServiceName" Caption="سرویس" TextAlignment="GridTextAlignment.Right" Width="15%" FilterMenuButtonDisplayMode="GridFilterMenuButtonDisplayMode.Never">
-                            <CellDisplayTemplate>
-                                @{
-                                    var issue = context.DataItem as EncInfo;
-                                }
-                                <label class="text-right">@issue.ServiceName</label>
-                            </CellDisplayTemplate>
-                        </DxGridDataColumn>
-
-                    </Columns>
-                </DxGrid>
-            </div>
+                    <DxGridDataColumn FieldName="Note" Caption="یادداشت" TextAlignment="GridTextAlignment.Right" Width="30%" FilterMenuButtonDisplayMode="GridFilterMenuButtonDisplayMode.Never">
+                        <CellDisplayTemplate Context="noteCell">
+                            @{
+                                var issue = noteCell.DataItem as EncInfo;
+                            }
+                            <DxTextBox Text="@(issue?.Note ?? string.Empty)"
+                                       TextChanged="@((string v) => SaveNote(issue?.EncInfoID ?? 0, v))" />
+                        </CellDisplayTemplate>
+                    </DxGridDataColumn>
+                </Columns>
+            </DxGrid>
         </div>
 
-        <div class="d-flex justify-content-evenly pt-2">
-
+        <div class="d-flex justify-content-evenly pt-2 drdesk-status-footer">
             <div class="d-inline pe-4 ps-4" title="صف اتاق پزشک">
                 <p style="color: orangered">صف اتاق پزشک</p>
-
                 <div class="d-flex justify-content-start">
                     <div class="tb-icon tb-icon-spinning" style="color: orangered"></div>
                     <label class="pe-2">@_encCountQ</label>
@@ -128,7 +149,6 @@
 
             <div class="d-inline pe-4 ps-4" title="در حال ویزیت">
                 <p style="color: blue">در حال ویزیت</p>
-
                 <div class="d-flex justify-content-start">
                     <div class="tb-icon tb-icon-dr" style="color: blue"></div>
                     <label class="pe-2">@_encCountInVisit</label>
@@ -137,13 +157,11 @@
 
             <div class="d-inline pe-4 ps-4" title="اتمام ویزیت">
                 <p style="color: green">اتمام ویزیت</p>
-
                 <div class="d-flex justify-content-start">
                     <div class="tb-icon tb-icon-check-circle" style="color: green"></div>
                     <label class="pe-2">@_encCountFinishVisit</label>
                 </div>
             </div>
-
         </div>
     </div>
 
@@ -158,3 +176,82 @@
                                                    IsWarningMessage="@_IsWarningMessage">
 
 </UI.Components.Shared.UC.MassagePopup.MassagePopup>
+
+<style>
+    .drdesk-popup-body {
+        height: 100%;
+        min-height: 0;
+        overflow: hidden;
+        padding: .75rem !important;
+    }
+
+    .drdesk-patient-popup {
+        height: calc(78vh - 92px);
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    .drdesk-popup-toolbar {
+        flex: 0 0 auto;
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: .5rem;
+        align-items: end;
+        padding-bottom: .45rem;
+        border-bottom: 1px solid #edf2f7;
+        margin-bottom: .45rem;
+    }
+
+    .drdesk-title {
+        font-weight: 700;
+        color: #334155;
+        padding-bottom: .25rem;
+    }
+
+    .drdesk-date-filter,
+    .drdesk-row-sort {
+        display: flex;
+        gap: .25rem;
+        align-items: center;
+    }
+
+    .drdesk-date-filter { min-width: 360px; }
+    .drdesk-date-nav-icon {
+        margin: 0 .15rem;
+        color: #475569;
+    }
+    .drdesk-today-icon {
+        color: #0d6efd;
+    }
+    .drdesk-grid-wrap { flex: 1; min-height: 0; overflow: hidden; }
+    .drdesk-patient-grid { height: 100%; min-height: 0; }
+    .drdesk-patient-grid .dxbl-grid {
+        height: 100% !important;
+        min-height: 0;
+    }
+    .drdesk-row-sort {
+        justify-content: center;
+        gap: .12rem;
+    }
+    .drdesk-sort-arrow {
+        width: 24px;
+        height: 24px;
+        min-width: 24px;
+        min-height: 24px;
+        padding: 0;
+        border: none;
+        border-radius: 50%;
+        background: transparent;
+        line-height: 20px;
+        font-size: 18px;
+        font-weight: 900;
+        text-shadow: 0 0 0 currentColor, 0.35px 0 currentColor, -0.35px 0 currentColor;
+        cursor: pointer;
+    }
+    .drdesk-sort-arrow:hover { background: #f1f5f9; }
+    .drdesk-sort-icon-up { color: #198754 !important; }
+    .drdesk-sort-icon-down { color: #dc3545 !important; }
+    .drdesk-status-footer { flex: 0 0 auto; }
+</style>

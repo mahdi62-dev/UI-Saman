@@ -134,6 +134,11 @@
     mask-image: url("../images/icons/save.svg");
 }
 
+.tb-icon-refresh {
+    -webkit-mask-image: url("../images/icons/dw/refresh.svg");
+    mask-image: url("../images/icons/dw/refresh.svg");
+}
+
 .tb-icon-print {
     -webkit-mask-image: url("../images/icons/printer.svg");
     mask-image: url("../images/icons/printer.svg");

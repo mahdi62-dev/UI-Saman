@@ -18,12 +18,13 @@
     <PackageReference Include="Serilog.AspNetCore" Version="9.0.0" />
     <PackageReference Include="Serilog.Extensions.Hosting" Version="9.0.0" />
     <PackageReference Include="Serilog.Sinks.MSSqlServer" Version="8.2.2" />
-    <PackageReference Include="SixLabors.ImageSharp" Version="3.1.11" />
+    <!-- Stimulsoft 2023.x با ImageSharp 3.x خطای TiffEncoder.set_Compression می‌دهد؛ نسخه 2.1.4 با API مورد انتظار سازگار است. -->
+    <PackageReference Include="SixLabors.ImageSharp" Version="2.1.13" />
     <PackageReference Include="Stimulsoft.Reports.Blazor" Version="2023.1.1" />
     <PackageReference Include="Stimulsoft.Reports.Engine.Blazor" Version="2023.1.1" />
     <PackageReference Include="System.Drawing.Common" Version="9.0.9" />
     <PackageReference Include="System.Formats.Asn1" Version="9.0.9" />
-    <PackageReference Include="System.Security.Cryptography.Xml" Version="8.0.3" />
+    <PackageReference Include="System.Security.Cryptography.Xml" Version="8.0.4" />
     <PackageReference Include="System.Text.Json" Version="9.0.9" />
   </ItemGroup>
   <ItemGroup>

@@ -1,0 +1,300 @@
+@page "/InpatientBedSetting"
+@using BLL.Models
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Components.Web
+
+@layout MainLayout
+
+<div class="inp-bed-page rtl" @onclick="HideContextMenu">
+    <div class="card shadow inp-bed-card">
+        <div class="card-body inp-bed-body">
+            <div class="border-bottom inp-bed-toolbar">
+                <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain">
+                    <TitleTemplate Context="inpBedTitleContext">
+                        <div>
+                            <h6 class="title mb-0">تعاریف بخش، اتاق و تخت بستری</h6>
+                            <small class="text-muted">Ward / Room / BedClass / Bed</small>
+                        </div>
+                    </TitleTemplate>
+                    <Items>
+                        <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-delete" Tooltip="غیرفعال/حذف" Click="@DoDelete" Enabled="@CanDelete" />
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-inp-ward-add" Tooltip="بخش جدید" Click="@DoNewWard" />
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-inp-room-add" Tooltip="اتاق جدید زیر بخش انتخاب‌شده" Click="@DoNewRoom" Enabled="@CanAddRoom" />
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-inp-bed-add" Tooltip="تخت جدید زیر اتاق انتخاب‌شده" Click="@DoNewBed" Enabled="@CanAddBed" />
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-inp-bedclass-add" Tooltip="تنظیم سرویس کلاس تخت" Click="@DoNewBedClass" />
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره" Click="@DoSave" Enabled="@CanSave" />
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-refresh" Tooltip="بارگذاری" Click="@LoadAll" />
+                    </Items>
+                </DxToolbar>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(_message))
+            {
+                <div class="alert @(_messageIsError ? "alert-danger" : "alert-success") py-2 my-2">@_message</div>
+            }
+
+            <div class="inp-bed-layout">
+                <aside class="inp-bed-tree-panel">
+                    <div class="inp-bed-tree-title">
+                        <span>ساختار بستری</span>
+                        <small>بخش ← اتاق ← تخت</small>
+                    </div>
+                    <div class="inp-bed-tree-wrap">
+                        <DxTreeView Data="@_treeNodes"
+                                    AllowSelectNodes="true"
+                                    SelectionChanged="@OnTreeSelectionChanged"
+                                    ShowFilterPanel="true"
+                                    FilterMinLength="2"
+                                    FilterMode="NavigationFilterMode.EntireBranch"
+                                    CssClass="rtl w-100">
+                            <DataMappings>
+                                <DxTreeViewDataMapping Text="Text" Key="Key" ParentKey="ParentKey" />
+                            </DataMappings>
+                            <NodeTextTemplate Context="nodeTextContext">
+                                @if (nodeTextContext.DataItem is BedTreeNode treeNode)
+                                {
+                                    <span class="@TreeNodeCssClass(treeNode)"
+                                          @oncontextmenu="@((MouseEventArgs e) => OnTreeNodeContextMenu(treeNode, e))"
+                                          @oncontextmenu:preventDefault
+                                          title="برای افزودن زیرمجموعه کلیک راست کنید">
+                                        <span class="inp-tree-node-icon"></span>
+                                        <span>@treeNode.Text</span>
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span>@nodeTextContext.Text</span>
+                                }
+                            </NodeTextTemplate>
+                        </DxTreeView>
+                    </div>
+                </aside>
+
+                <main class="inp-bed-form-panel">
+                    @if (_editType == EditType.None)
+                    {
+                        <div class="alert alert-info">از درخت سمت راست یک آیتم را انتخاب کنید یا از تولبار، آیتم جدید بسازید.</div>
+                    }
+
+                    @if (_bedClassList.Count > 0)
+                    {
+                        <div class="inp-form-card inp-bedclass-list-card mb-2">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <h6 class="mb-0">کلاس‌های تخت تعریف‌شده و سرویس مالی</h6>
+                                <small class="text-muted">برای مشاهده/ویرایش روی ردیف کلیک کنید</small>
+                            </div>
+                            <div class="inp-bedclass-list-wrap">
+                                <table class="table table-sm table-hover mb-0 inp-bedclass-list-table">
+                                    <thead>
+                                    <tr>
+                                        <th>کلاس استاندارد</th>
+                                        <th>نام نمایشی</th>
+                                        <th>سرفصل سرویس</th>
+                                        <th>ServiceCode</th>
+                                        <th>نام سرویس</th>
+                                        <th>فعال</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    @foreach (var bc in _bedClassList.OrderBy(x => x.SortID).ThenBy(x => x.BedClassName))
+                                    {
+                                        <tr class="@(_bedClass.BedClassID == bc.BedClassID ? "table-primary" : "")"
+                                            role="button"
+                                            @onclick="@(() => SelectBedClass(bc))">
+                                            <td>@(!string.IsNullOrWhiteSpace(bc.BedClassTypeName) ? bc.BedClassTypeName : "-")</td>
+                                            <td>@bc.BedClassName</td>
+                                            <td>@(!string.IsNullOrWhiteSpace(bc.ServiceCategoryName) ? bc.ServiceCategoryName : bc.ServiceCategory)</td>
+                                            <td>@bc.ServiceCode</td>
+                                            <td>@bc.ServiceName</td>
+                                            <td>@(bc.IsActive ? "بله" : "خیر")</td>
+                                        </tr>
+                                    }
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    }
+
+                    @if (_editType == EditType.Ward)
+                    {
+                        <div class="inp-form-card">
+                            <h6>تعریف بخش بستری</h6>
+                            <div class="row gx-2 gy-2">
+                                <div class="col-lg-2 col-md-4"><label>کد بخش</label><InputNumber class="form-control form-control-sm" @bind-Value="_ward.WardID" disabled /></div>
+                                <div class="col-lg-2 col-md-4"><label>DepID</label><InputNumber class="form-control form-control-sm" @bind-Value="_ward.DepID" /></div>
+                                <div class="col-lg-2 col-md-4"><label>کد نمایشی</label><DxTextBox @bind-Text="_ward.WardCode" /></div>
+                                <div class="col-lg-4 col-md-8"><label>نام بخش</label><DxTextBox @bind-Text="_ward.WardName" /></div>
+                                <div class="col-lg-2 col-md-4"><label>نوع بخش</label><DxComboBox Data="@_wardTypeList" @bind-Value="_ward.WardType" TextFieldName="Name" ValueFieldName="ID" FilteringMode="DataGridFilteringMode.Contains" /></div>
+                                <div class="col-lg-2 col-md-4"><label>محدودیت جنسیت</label><DxComboBox Data="@_genderLimitList" @bind-Value="_ward.GenderLimit" TextFieldName="Name" ValueFieldName="ID" FilteringMode="DataGridFilteringMode.Contains" /></div>
+                                <div class="col-lg-2 col-md-4"><label>ترتیب</label><InputNumber class="form-control form-control-sm" @bind-Value="_ward.SortID" /></div>
+                                <div class="col-lg-2 col-md-4 d-flex align-items-end"><DxCheckBox @bind-Checked="_ward.IsICU">ICU/ویژه</DxCheckBox></div>
+                                <div class="col-lg-2 col-md-4 d-flex align-items-end"><DxCheckBox @bind-Checked="_ward.IsSurgery">جراحی</DxCheckBox></div>
+                                <div class="col-lg-2 col-md-4 d-flex align-items-end"><DxCheckBox @bind-Checked="_ward.IsActive">فعال</DxCheckBox></div>
+                                <div class="col-12"><label>توضیحات</label><DxTextBox @bind-Text="_ward.Explain" /></div>
+                            </div>
+                        </div>
+                    }
+
+                    @if (_editType == EditType.Room)
+                    {
+                        <div class="inp-form-card">
+                            <h6>تعریف اتاق</h6>
+                            <div class="row gx-2 gy-2">
+                                <div class="col-lg-2 col-md-4"><label>RoomID</label><InputNumber class="form-control form-control-sm" @bind-Value="_room.RoomID" disabled /></div>
+                                <div class="col-lg-3 col-md-6"><label>بخش</label><DxComboBox Data="@_wardList" @bind-Value="_room.WardID" TextFieldName="WardName" ValueFieldName="WardID" FilteringMode="DataGridFilteringMode.Contains" /></div>
+                                <div class="col-lg-2 col-md-4"><label>شماره اتاق</label><DxTextBox @bind-Text="_room.RoomNo" /></div>
+                                <div class="col-lg-3 col-md-6"><label>نام اتاق</label><DxTextBox @bind-Text="_room.RoomName" /></div>
+                                <div class="col-lg-2 col-md-4"><label>کلاس اتاق</label><DxComboBox Data="@_roomClassList" @bind-Value="_room.RoomClass" TextFieldName="Name" ValueFieldName="ID" FilteringMode="DataGridFilteringMode.Contains" /></div>
+                                <div class="col-lg-2 col-md-4"><label>طبقه</label><InputNumber class="form-control form-control-sm" @bind-Value="_room.FloorNo" /></div>
+                                <div class="col-lg-2 col-md-4"><label>ظرفیت</label><InputNumber class="form-control form-control-sm" @bind-Value="_room.Capacity" /></div>
+                                <div class="col-lg-2 col-md-4"><label>محدودیت جنسیت</label><DxComboBox Data="@_genderLimitList" @bind-Value="_room.GenderLimit" TextFieldName="Name" ValueFieldName="ID" FilteringMode="DataGridFilteringMode.Contains" /></div>
+                                <div class="col-lg-2 col-md-4"><label>ترتیب</label><InputNumber class="form-control form-control-sm" @bind-Value="_room.SortID" /></div>
+                                <div class="col-lg-2 col-md-4 d-flex align-items-end"><DxCheckBox @bind-Checked="_room.IsIsolation">ایزوله</DxCheckBox></div>
+                                <div class="col-lg-2 col-md-4 d-flex align-items-end"><DxCheckBox @bind-Checked="_room.IsActive">فعال</DxCheckBox></div>
+                                <div class="col-12"><label>توضیحات</label><DxTextBox @bind-Text="_room.Explain" /></div>
+                            </div>
+                        </div>
+                    }
+
+                    @if (_editType == EditType.BedClass)
+                    {
+                        <div class="inp-form-card">
+                            <h6>تعریف کلاس تخت و سرویس مالی</h6>
+                            <div class="row gx-2 gy-2">
+                                <div class="col-lg-2 col-md-4"><label>ID</label><InputNumber class="form-control form-control-sm" @bind-Value="_bedClass.BedClassID" disabled /></div>
+                                <div class="col-lg-3 col-md-6"><label>کلاس استاندارد تخت</label><DxComboBox Data="@_bedClassTypeList" Value="@_bedClass.BedClassType" ValueChanged="@((int value) => OnBedClassTypeChanged(value))" TextFieldName="Name" ValueFieldName="ID" FilteringMode="DataGridFilteringMode.Contains" NullText="انتخاب کلاس تخت" /></div>
+                                <div class="col-lg-2 col-md-4"><label>کد کلاس</label><DxTextBox @bind-Text="_bedClass.BedClassCode" /></div>
+                                <div class="col-lg-3 col-md-6"><label>نام نمایشی / قابل ویرایش</label><DxTextBox @bind-Text="_bedClass.BedClassName" /></div>
+                                <div class="col-lg-2 col-md-4"><label>سرفصل سرویس</label><DxComboBox Data="@_serviceCategoryList" Value="@_bedClass.ServiceCategory" ValueChanged="@((int value) => OnBedClassServiceCategoryChanged(value))" TextFieldName="Name" ValueFieldName="ID" FilteringMode="DataGridFilteringMode.Contains" NullText="انتخاب سرفصل" /></div>
+                                <div class="col-lg-3 col-md-6"><label>سرویس تخت‌روز</label><DxComboBox Data="@BedClassServiceList" Value="@_bedClass.ServiceCode" ValueChanged="@((int value) => OnBedClassServiceChanged(value))" TextFieldName="Name" ValueFieldName="ServiceCode" FilteringMode="DataGridFilteringMode.Contains" NullText="انتخاب سرویس" /></div>
+                                <div class="col-lg-2 col-md-4"><label>ServiceCode</label><InputNumber class="form-control form-control-sm" @bind-Value="_bedClass.ServiceCode" disabled /></div>
+                                <div class="col-lg-3 col-md-6"><label>نام سرویس بارگذاری‌شده</label><DxTextBox Text="@_bedClass.ServiceName" Enabled="false" /></div>
+                                <div class="col-lg-1 col-md-4"><label>ترتیب</label><InputNumber class="form-control form-control-sm" @bind-Value="_bedClass.SortID" /></div>
+                                <div class="col-lg-2 col-md-4 d-flex align-items-end"><DxCheckBox @bind-Checked="_bedClass.IsActive">فعال</DxCheckBox></div>
+                                <div class="col-12"><label>توضیحات</label><DxTextBox @bind-Text="_bedClass.Explain" /></div>
+                            </div>
+                            <small class="text-muted">مبنای محاسبه تخت‌روز در ترخیص ServiceCategory + ServiceCode است؛ ServiceID فقط داخلی و از روی این دو مقدار پیدا می‌شود.</small>
+                        </div>
+                    }
+
+                    @if (_editType == EditType.Bed)
+                    {
+                        <div class="inp-form-card">
+                            <h6>تعریف تخت</h6>
+                            <div class="row gx-2 gy-2">
+                                <div class="col-lg-2 col-md-4"><label>BedID</label><InputNumber class="form-control form-control-sm" @bind-Value="_bed.BedID" disabled /></div>
+                                <div class="col-lg-3 col-md-6"><label>بخش</label><DxComboBox Data="@_wardList" @bind-Value="_bed.WardID" TextFieldName="WardName" ValueFieldName="WardID" FilteringMode="DataGridFilteringMode.Contains" /></div>
+                                <div class="col-lg-3 col-md-6"><label>اتاق</label><DxComboBox Data="@_roomList" @bind-Value="_bed.RoomID" TextFieldName="RoomName" ValueFieldName="RoomID" FilteringMode="DataGridFilteringMode.Contains" /></div>
+                                <div class="col-lg-3 col-md-6"><label>کلاس تخت</label><DxComboBox Data="@_bedClassList" Value="@_bed.BedClassID" ValueChanged="@((int value) => OnBedDefinitionBedClassChanged(value))" TextFieldName="BedClassName" ValueFieldName="BedClassID" FilteringMode="DataGridFilteringMode.Contains" /></div>
+                                <div class="col-lg-2 col-md-4"><label>شماره تخت</label><DxTextBox @bind-Text="_bed.BedNo" /></div>
+                                <div class="col-lg-3 col-md-6"><label>نام تخت</label><DxTextBox @bind-Text="_bed.BedName" /></div>
+                                <div class="col-lg-2 col-md-4"><label>سرفصل سرویس</label><DxComboBox Data="@_serviceCategoryList" Value="@_bed.ServiceCategory" ValueChanged="@((int value) => OnBedServiceCategoryChanged(value))" TextFieldName="Name" ValueFieldName="ID" FilteringMode="DataGridFilteringMode.Contains" NullText="سرفصل سرویس" /></div>
+                                <div class="col-lg-3 col-md-6"><label>سرویس تخت‌روز</label><DxComboBox Data="@BedServiceList" Value="@_bed.ServiceCode" ValueChanged="@((int value) => OnBedServiceChanged(value))" TextFieldName="Name" ValueFieldName="ServiceCode" FilteringMode="DataGridFilteringMode.Contains" NullText="سرویس تخت" /></div>
+                                <div class="col-lg-3 col-md-6"><label>نام سرویس بارگذاری‌شده</label><DxTextBox Text="@_bed.ServiceName" Enabled="false" /></div>
+                                <div class="col-lg-2 col-md-4"><label>وضعیت تخت</label><DxComboBox Data="@_bedStatusList" @bind-Value="_bed.BedStatus" TextFieldName="Name" ValueFieldName="ID" FilteringMode="DataGridFilteringMode.Contains" /></div>
+                                <div class="col-lg-1 col-md-4"><label>ترتیب</label><InputNumber class="form-control form-control-sm" @bind-Value="_bed.SortID" /></div>
+                                <div class="col-lg-2 col-md-4 d-flex align-items-end"><DxCheckBox @bind-Checked="_bed.IsActive">فعال</DxCheckBox></div>
+                                <div class="col-12"><label>توضیحات</label><DxTextBox @bind-Text="_bed.Explain" /></div>
+                            </div>
+                        </div>
+                    }
+                </main>
+            </div>
+        </div>
+    </div>
+
+    @if (_contextMenuVisible)
+    {
+        <div class="inp-tree-context-menu"
+             style="left:@(_contextMenuX)px; top:@(_contextMenuY)px;"
+             @onclick:stopPropagation>
+            <div class="inp-tree-context-title">عملیات سریع</div>
+
+            @if (ContextCanNewRoom)
+            {
+                <button type="button" class="inp-tree-context-item" @onclick="ContextNewRoom">
+                    <span class="tb-icon tb-icon-inp-room-add"></span>
+                    <span>اضافه کردن اتاق زیر این بخش</span>
+                </button>
+            }
+
+            @if (ContextCanNewSiblingRoom)
+            {
+                <button type="button" class="inp-tree-context-item" @onclick="ContextNewRoom">
+                    <span class="tb-icon tb-icon-inp-room-add"></span>
+                    <span>اضافه کردن اتاق در همین بخش</span>
+                </button>
+            }
+
+            @if (ContextCanNewBed)
+            {
+                <button type="button" class="inp-tree-context-item" @onclick="ContextNewBed">
+                    <span class="tb-icon tb-icon-inp-bed-add"></span>
+                    <span>@(_contextNode?.Type == EditType.Bed ? "اضافه کردن تخت در همین اتاق" : "اضافه کردن تخت زیر این اتاق")</span>
+                </button>
+            }
+
+            @if (ContextCanNewWard)
+            {
+                <button type="button" class="inp-tree-context-item" @onclick="ContextNewWard">
+                    <span class="tb-icon tb-icon-inp-ward-add"></span>
+                    <span>بخش جدید</span>
+                </button>
+            }
+
+            @if (ContextCanNewBedClass)
+            {
+                <button type="button" class="inp-tree-context-item" @onclick="ContextNewBedClass">
+                    <span class="tb-icon tb-icon-inp-bedclass-add"></span>
+                    <span>تنظیم سرویس کلاس تخت</span>
+                </button>
+            }
+        </div>
+    }
+</div>
+
+<style>
+    .inp-bed-page { height: 100%; min-height: 0; overflow: hidden; }
+    .inp-bed-card, .inp-bed-body { height: 100%; min-height: 0; overflow: hidden; }
+    .inp-bed-body { display: flex; flex-direction: column; padding: .75rem 1rem; }
+    .inp-bed-toolbar { flex: 0 0 auto; }
+    .inp-bed-layout { flex: 1; min-height: 0; display: flex; gap: .75rem; overflow: hidden; padding-top: .5rem; }
+    .inp-bed-tree-panel { width: 340px; min-width: 340px; height: 100%; display: flex; flex-direction: column; overflow: hidden; border: 1px solid #edf2f7; border-radius: 12px; background: #fff; }
+    .inp-bed-tree-title { flex: 0 0 auto; padding: .65rem .75rem; border-bottom: 1px solid #edf2f7; display: flex; justify-content: space-between; align-items: center; }
+    .inp-bed-tree-title span { font-weight: 700; color: #334155; }
+    .inp-bed-tree-title small { color: #64748b; }
+    .inp-bed-tree-wrap { flex: 1; min-height: 0; overflow: auto; padding: .5rem; }
+    .inp-bed-form-panel { flex: 1; min-width: 0; height: 100%; overflow: auto; }
+    .inp-form-card { background: #fff; border: 1px solid #edf2f7; border-radius: 12px; padding: .75rem; }
+    .inp-form-card h6 { border-bottom: 1px solid #edf2f7; padding-bottom: .45rem; margin-bottom: .65rem; }
+    .inp-form-card label { font-size: .78rem; color: #475569; margin-bottom: .12rem; }
+    .inp-form-card .form-control, .inp-form-card .dxbl-text-edit, .inp-form-card .dxbl-combobox { min-height: 28px !important; height: 28px !important; font-size: .78rem !important; }
+    .inp-bedclass-list-card { padding: .6rem .75rem; }
+    .inp-bedclass-list-wrap { max-height: 170px; overflow: auto; border: 1px solid #edf2f7; border-radius: 10px; }
+    .inp-bedclass-list-table { font-size: .78rem; white-space: nowrap; }
+    .inp-bedclass-list-table thead { position: sticky; top: 0; background: #f8fafc; z-index: 1; }
+    .inp-bedclass-list-table th { color: #475569; font-weight: 700; }
+    .inp-bedclass-list-table td, .inp-bedclass-list-table th { padding: .35rem .45rem; vertical-align: middle; }
+
+    .inp-tree-node { display: inline-flex; align-items: center; gap: .35rem; font-weight: 700; line-height: 1.65; border-radius: 8px; padding: .05rem .35rem; user-select: none; }
+    .inp-tree-node-icon { display: inline-block; width: 1rem; height: 1rem; min-width: 1rem; background-color: currentColor; opacity: .78; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-size: 1rem; mask-size: 1rem; -webkit-mask-position: center; mask-position: center; }
+    .inp-tree-root { color: #334155 !important; background: #f8fafc; }
+    .inp-tree-ward { color: #075985 !important; background: #e0f2fe; }
+    .inp-tree-room { color: #166534 !important; background: #dcfce7; }
+    .inp-tree-bed { color: #9a3412 !important; background: #ffedd5; }
+    .inp-tree-bedclass, .inp-tree-bedclass-root { color: #6d28d9 !important; background: #ede9fe; }
+    .inp-tree-ward .inp-tree-node-icon, .tb-icon-inp-ward-add { -webkit-mask-image: url("/images/icons/inpatient.svg"); mask-image: url("/images/icons/inpatient.svg"); }
+    .inp-tree-room .inp-tree-node-icon, .tb-icon-inp-room-add { -webkit-mask-image: url("/images/icons/home.svg"); mask-image: url("/images/icons/home.svg"); }
+    .inp-tree-bed .inp-tree-node-icon, .tb-icon-inp-bed-add { -webkit-mask-image: url("/images/icons/hospital-reception.svg"); mask-image: url("/images/icons/hospital-reception.svg"); }
+    .inp-tree-bedclass .inp-tree-node-icon, .inp-tree-bedclass-root .inp-tree-node-icon, .tb-icon-inp-bedclass-add { -webkit-mask-image: url("/images/icons/level.svg"); mask-image: url("/images/icons/level.svg"); }
+    .inp-tree-root:not(.inp-tree-bedclass-root) .inp-tree-node-icon { -webkit-mask-image: url("/images/icons/list.svg"); mask-image: url("/images/icons/list.svg"); }
+
+    .inp-tree-context-menu { position: fixed; z-index: 9999; min-width: 230px; background: #fff; border: 1px solid #dbe3ef; border-radius: 12px; box-shadow: 0 14px 35px rgba(15, 23, 42, .18); padding: .35rem; direction: rtl; }
+    .inp-tree-context-title { font-size: .72rem; color: #64748b; padding: .35rem .55rem; border-bottom: 1px solid #edf2f7; margin-bottom: .25rem; }
+    .inp-tree-context-item { width: 100%; border: 0; background: transparent; color: #334155; display: flex; align-items: center; gap: .45rem; padding: .45rem .55rem; border-radius: 9px; font-size: .82rem; text-align: right; cursor: pointer; }
+    .inp-tree-context-item:hover { background: #eff6ff; color: #075985; }
+    .inp-tree-context-item .tb-icon { margin: 0; opacity: .85; }
+
+    .tb-icon-inp-ward-add, .tb-icon-inp-room-add, .tb-icon-inp-bed-add, .tb-icon-inp-bedclass-add { color: #0f766e; }
+    @@media(max-width: 1200px) { .inp-bed-layout { flex-direction: column; overflow: auto; } .inp-bed-tree-panel { width: 100%; min-width: 0; min-height: 320px; } }
+</style>

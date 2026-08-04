@@ -1,0 +1,234 @@
+@page "/ERPSettings"
+@using BLL.Models
+@using Microsoft.AspNetCore.Components.Forms
+
+@layout MainLayout
+
+<div class="erp-settings-page rtl">
+    <div class="card shadow erp-settings-card">
+        <div class="card-body erp-settings-body">
+            <div class="border-bottom erp-settings-toolbar">
+                <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain">
+                    <TitleTemplate Context="erpSettingsTitleContext">
+                        <div>
+                            <h6 class="title mb-0">تنظیمات اصلی سیستم / مراکز</h6>
+                            <small class="text-muted">SamanERP: Center, Setting, SettingConfig, SettingApp, Config</small>
+                        </div>
+                    </TitleTemplate>
+                    <Items>
+                        <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-refresh" Tooltip="بارگذاری همه" Click="@LoadAll" />
+                    </Items>
+                </DxToolbar>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(_message))
+            {
+                <div class="alert @(_messageIsError ? "alert-danger" : "alert-success") py-2 my-2">@_message</div>
+            }
+
+            <div class="erp-settings-grid">
+                <section class="erp-panel erp-panel-center">
+                    @PanelHeader("مراکز / Center", EventCallback.Factory.Create(this, DoNewCenter), EventCallback.Factory.Create(this, DoSaveCenter), EventCallback.Factory.Create(this, DoDeleteCenter), _centerCanSave, _center.CenterID > 0)
+                    <div class="erp-form row gx-2 gy-1">
+                        <div class="col-lg-2 col-md-3"><label>CenterID</label><InputNumber class="form-control form-control-sm" @bind-Value="_center.CenterID" /></div>
+                        <div class="col-lg-2 col-md-3"><label>MasterID</label><InputNumber class="form-control form-control-sm" @bind-Value="_center.MasterID" /></div>
+                        <div class="col-lg-2 col-md-3"><label>نوع مرکز</label><InputNumber class="form-control form-control-sm" @bind-Value="_center.CenterType" /></div>
+                        <div class="col-lg-6 col-md-12"><label>نام</label><DxTextBox @bind-Text="_center.Name" /></div>
+                        <div class="col-lg-3 col-md-6"><label>تلفن</label><DxTextBox @bind-Text="_center.Tel" /></div>
+                        <div class="col-lg-3 col-md-6"><label>IP Server</label><DxTextBox @bind-Text="_center.IPServer" /></div>
+                        <div class="col-lg-3 col-md-6"><label>وب‌سایت</label><DxTextBox @bind-Text="_center.WebAddress" /></div>
+                        <div class="col-lg-3 col-md-6"><label>اینستاگرام</label><DxTextBox @bind-Text="_center.InstagramAddress" /></div>
+                        <div class="col-lg-4 col-md-6"><label>Sign</label><DxTextBox @bind-Text="_center.Sign" /></div>
+                        <div class="col-lg-4 col-md-6"><label>TelText</label><DxTextBox @bind-Text="_center.TelText" /></div>
+                        <div class="col-lg-4 col-md-12"><label>توضیح</label><DxTextBox @bind-Text="_center.Explain" /></div>
+                        <div class="col-lg-8 col-md-12"><label>آدرس</label><DxTextBox @bind-Text="_center.Address" /></div>
+                        <div class="col-lg-4 col-md-12">
+                            <label>لوگو مرکز PNG</label>
+                            <div class="center-logo-box">
+                                @if (!string.IsNullOrWhiteSpace(_centerLogoPreview))
+                                {
+                                    <img src="@_centerLogoPreview" alt="Center Logo" class="center-logo-preview" />
+                                }
+                                else
+                                {
+                                    <span class="text-muted small">لوگو انتخاب نشده</span>
+                                }
+                                <div class="center-logo-actions">
+                                    <InputFile OnChange="@OnCenterLogoSelected" accept=".png,image/png" />
+                                    <DxButton Text="حذف لوگو" RenderStyle="ButtonRenderStyle.Secondary" Click="@ClearCenterLogo" Enabled="@(_center.Logo is { Length: > 0 })" />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="erp-grid-wrap">
+                        <DxGrid Data="@_centerList" KeyFieldName="CenterID" PageSize="8" PageSizeSelectorVisible="true" PageSizeSelectorAllRowsItemVisible="false" ShowFilterRow="true" FilterMenuButtonDisplayMode="GridFilterMenuButtonDisplayMode.Default" AllowSelectRowByClick="true" RowClick="@CenterRowClick" CssClass="erp-inner-grid" TextWrapEnabled="true">
+                            <Columns>
+                                <DxGridDataColumn FieldName="CenterID" Caption="ID" Width="8%" />
+                                <DxGridDataColumn FieldName="Name" Caption="نام" Width="28%" />
+                                <DxGridDataColumn FieldName="CenterType" Caption="نوع" Width="8%" />
+                                <DxGridDataColumn FieldName="Tel" Caption="تلفن" Width="14%" />
+                                <DxGridDataColumn FieldName="IPServer" Caption="IP" Width="16%" />
+                                <DxGridDataColumn FieldName="HasLogo" Caption="لوگو" Width="6%" />
+                                <DxGridDataColumn FieldName="Address" Caption="آدرس" Width="20%" />
+                            </Columns>
+                        </DxGrid>
+                    </div>
+                </section>
+
+                <section class="erp-panel">
+                    @PanelHeader("Setting", EventCallback.Factory.Create(this, DoNewSetting), EventCallback.Factory.Create(this, DoSaveSetting), EventCallback.Factory.Create(this, DoDeleteSetting), _settingCanSave, _setting.ID > 0)
+                    <div class="erp-form row gx-2 gy-1">
+                        <div class="col-3"><label>ID</label><InputNumber class="form-control form-control-sm" @bind-Value="_setting.ID" /></div>
+                        <div class="col-3"><label>نوع مرکز</label><InputNumber class="form-control form-control-sm" @bind-Value="_setting.CenterType" /></div>
+                        <div class="col-6"><label>CenterID</label><DxTextBox @bind-Text="_setting.CenterID" /></div>
+                        <div class="col-6"><label>نام مرکز</label><DxTextBox @bind-Text="_setting.CenterName" /></div>
+                        <div class="col-6"><label>تلفن شرکت</label><DxTextBox @bind-Text="_setting.CompanyTel" /></div>
+                        <div class="col-12"><label>TimexApp</label><DxMemo @bind-Text="_setting.TimexApp" Rows="2" /></div>
+                    </div>
+                    @GridSetting()
+                </section>
+
+                <section class="erp-panel">
+                    @PanelHeader("SettingConfig", EventCallback.Factory.Create(this, DoNewSettingConfig), EventCallback.Factory.Create(this, DoSaveSettingConfig), EventCallback.Factory.Create(this, DoDeleteSettingConfig), _settingConfigCanSave, _settingConfig.ID > 0)
+                    <div class="erp-form row gx-2 gy-1">
+                        <div class="col-6"><label>ID</label><InputNumber class="form-control form-control-sm" @bind-Value="_settingConfig.ID" /></div>
+                        <div class="col-6"><label>Val1</label><InputNumber class="form-control form-control-sm" @bind-Value="_settingConfig.Val1" /></div>
+                    </div>
+                    @GridSettingConfig()
+                </section>
+
+                <section class="erp-panel">
+                    @PanelHeader("SettingApp", EventCallback.Factory.Create(this, DoNewSettingApp), EventCallback.Factory.Create(this, DoSaveSettingApp), EventCallback.Factory.Create(this, DoDeleteSettingApp), _settingAppCanSave, _settingApp.SAID > 0)
+                    <div class="erp-form row gx-2 gy-1">
+                        <div class="col-2"><label>SAID</label><InputNumber class="form-control form-control-sm" @bind-Value="_settingApp.SAID" disabled /></div>
+                        <div class="col-2"><label>UserID</label><InputNumber class="form-control form-control-sm" @bind-Value="_settingApp.UserID" /></div>
+                        <div class="col-2"><label>ModID</label><InputNumber class="form-control form-control-sm" @bind-Value="_settingApp.ModID" /></div>
+                        <div class="col-2"><label>DepID</label><InputNumber class="form-control form-control-sm" @bind-Value="_settingApp.DepID" /></div>
+                        <div class="col-2"><label>SetID</label><InputNumber class="form-control form-control-sm" @bind-Value="_settingApp.SetID" /></div>
+                        <div class="col-2"><label>Val</label><DxTextBox @bind-Text="_settingApp.Val" /></div>
+                    </div>
+                    @GridSettingApp()
+                </section>
+
+                <section class="erp-panel">
+                    @PanelHeader("Config", EventCallback.Factory.Create(this, DoNewConfig), EventCallback.Factory.Create(this, DoSaveConfig), EventCallback.Factory.Create(this, DoDeleteConfig), _configCanSave, _config.ConfigID > 0)
+                    <div class="erp-form row gx-2 gy-1">
+                        <div class="col-2"><label>ModID</label><InputNumber class="form-control form-control-sm" @bind-Value="_config.ModID" /></div>
+                        <div class="col-2"><label>DepID</label><InputNumber class="form-control form-control-sm" @bind-Value="_config.DepID" /></div>
+                        <div class="col-2"><label>ConfigID</label><InputNumber class="form-control form-control-sm" @bind-Value="_config.ConfigID" /></div>
+                        <div class="col-2"><label>CenterID</label><InputNumber class="form-control form-control-sm" @bind-Value="_config.CenterID" /></div>
+                        <div class="col-4"><label>Val</label><DxTextBox @bind-Text="_config.Val" /></div>
+                        <div class="col-12"><label>توضیح</label><DxTextBox @bind-Text="_config.Explain" /></div>
+                    </div>
+                    @GridConfig()
+                </section>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private RenderFragment GridSetting() => @<div class="erp-grid-wrap"><DxGrid Data="@_settingList" KeyFieldName="ID" PageSize="6" ShowFilterRow="true" FilterMenuButtonDisplayMode="GridFilterMenuButtonDisplayMode.Default" AllowSelectRowByClick="true" RowClick="@SettingRowClick" CssClass="erp-inner-grid" TextWrapEnabled="true"><Columns><DxGridDataColumn FieldName="ID" Width="10%"/><DxGridDataColumn FieldName="CenterName" Caption="نام" Width="34%"/><DxGridDataColumn FieldName="CenterType" Caption="نوع" Width="10%"/><DxGridDataColumn FieldName="CenterID" Width="18%"/><DxGridDataColumn FieldName="CompanyTel" Caption="تلفن" Width="18%"/></Columns></DxGrid></div>;
+    private RenderFragment GridSettingConfig() => @<div class="erp-grid-wrap"><DxGrid Data="@_settingConfigList" KeyFieldName="ID" PageSize="6" ShowFilterRow="true" FilterMenuButtonDisplayMode="GridFilterMenuButtonDisplayMode.Default" AllowSelectRowByClick="true" RowClick="@SettingConfigRowClick" CssClass="erp-inner-grid"><Columns><DxGridDataColumn FieldName="ID" Width="40%"/><DxGridDataColumn FieldName="Val1" Width="60%"/></Columns></DxGrid></div>;
+    private RenderFragment GridSettingApp() => @<div class="erp-grid-wrap"><DxGrid Data="@_settingAppList" KeyFieldName="SAID" PageSize="6" ShowFilterRow="true" FilterMenuButtonDisplayMode="GridFilterMenuButtonDisplayMode.Default" AllowSelectRowByClick="true" RowClick="@SettingAppRowClick" CssClass="erp-inner-grid"><Columns><DxGridDataColumn FieldName="SAID" Width="12%"/><DxGridDataColumn FieldName="UserID" Width="15%"/><DxGridDataColumn FieldName="ModID" Width="15%"/><DxGridDataColumn FieldName="DepID" Width="15%"/><DxGridDataColumn FieldName="SetID" Width="15%"/><DxGridDataColumn FieldName="Val" Width="28%"/></Columns></DxGrid></div>;
+    private RenderFragment GridConfig() => @<div class="erp-grid-wrap"><DxGrid Data="@_configList" PageSize="6" ShowFilterRow="true" FilterMenuButtonDisplayMode="GridFilterMenuButtonDisplayMode.Default" AllowSelectRowByClick="true" RowClick="@ConfigRowClick" CssClass="erp-inner-grid" TextWrapEnabled="true"><Columns><DxGridDataColumn FieldName="ModID" Width="10%"/><DxGridDataColumn FieldName="DepID" Width="10%"/><DxGridDataColumn FieldName="ConfigID" Width="14%"/><DxGridDataColumn FieldName="Val" Width="28%"/><DxGridDataColumn FieldName="CenterID" Width="12%"/><DxGridDataColumn FieldName="Explain" Caption="توضیح" Width="26%"/></Columns></DxGrid></div>;
+
+    private RenderFragment PanelHeader(string Title, EventCallback OnNew, EventCallback OnSave, EventCallback OnDelete, bool CanSave, bool CanDelete) => @<div class="erp-panel-header">
+        <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain" CssClass="erp-panel-toolbar">
+            <TitleTemplate Context="erpPanelTitleContext">
+                <h6 class="title mb-0">@Title</h6>
+            </TitleTemplate>
+            <Items>
+                <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-delete" Tooltip="حذف" Click="@OnDelete" Enabled="@CanDelete" />
+                <DxToolbarItem IconCssClass="tb-icon tb-icon-new" Tooltip="جدید" Click="@OnNew" />
+                <DxToolbarItem IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره" Click="@OnSave" Enabled="@CanSave" />
+            </Items>
+        </DxToolbar>
+    </div>;
+}
+
+<style>
+    .erp-settings-page {
+        height: calc(100vh - 120px);
+        min-height: 680px;
+        max-height: none;
+        overflow: visible;
+        padding: 0 !important;
+        margin: 0 !important;
+    }
+    .erp-settings-card {
+        height: 100%;
+        min-height: 0;
+        overflow: hidden;
+        background: #fff;
+    }
+    .erp-settings-body {
+        height: 100%;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        padding: .75rem 1rem;
+    }
+    .erp-settings-toolbar { flex:0 0 auto; }
+    .erp-settings-grid {
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0,1fr));
+        gap: .75rem;
+        padding-top: .75rem;
+        padding-bottom: .5rem;
+    }
+    .erp-panel { background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:.6rem; min-height:360px; display:flex; flex-direction:column; gap:.45rem; overflow:hidden; }
+    .erp-panel-center { grid-column: 1 / -1; min-height: 640px; height: 640px; }
+    .erp-panel-center .erp-form { max-height: 285px; overflow-y: auto; overflow-x: hidden; padding-left: .25rem; }
+    .erp-panel-center .erp-grid-wrap { min-height: 300px; }
+    .erp-panel-header { flex: 0 0 auto; border-bottom:1px solid #edf2f7; padding-bottom:.25rem; }
+    .erp-panel-toolbar { width: 100%; min-height: 34px; }
+    .erp-panel-header h6 { margin:0; color:#334155; font-size: .88rem; }
+    .erp-panel-header .dxbl-toolbar { padding: 0 !important; }
+    .erp-form { flex:0 0 auto; }
+    .erp-form label { font-size:.76rem; color:#475569; margin-bottom:.1rem; }
+    .erp-form .form-control, .erp-form .dxbl-text-edit, .erp-form .dxbl-memo { min-height:28px!important; font-size:.78rem!important; }
+    .center-logo-box {
+        min-height: 76px;
+        border: 1px dashed #cbd5e1;
+        border-radius: 10px;
+        padding: .45rem;
+        display: flex;
+        align-items: center;
+        gap: .6rem;
+        background: #f8fafc;
+        overflow: hidden;
+    }
+    .center-logo-preview {
+        width: 72px;
+        height: 56px;
+        object-fit: contain;
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: .2rem;
+    }
+    .center-logo-actions {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: .35rem;
+        font-size: .75rem;
+    }
+    .center-logo-actions input[type=file] {
+        max-width: 100%;
+        font-size: .75rem;
+    }
+
+    .erp-grid-wrap { flex:1; min-height:0; overflow:hidden; border-radius:10px; }
+    .erp-inner-grid { height:100%; min-height:0; font-size:.78rem; }
+    .erp-inner-grid .dxbl-grid-table { width:100%!important; table-layout:fixed; }
+    .erp-inner-grid th { font-size:.70rem!important; line-height:1.05; }
+    .erp-inner-grid th, .erp-inner-grid td { white-space:normal!important; overflow-wrap:anywhere; padding-inline:.22rem!important; }
+    @@media(max-width: 1200px) { .erp-settings-grid { grid-template-columns:1fr; } .erp-panel-center { grid-column:auto; } }
+</style>

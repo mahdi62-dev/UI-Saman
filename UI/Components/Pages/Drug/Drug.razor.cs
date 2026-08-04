@@ -1,4 +1,4 @@
-﻿using System.Data;
+using System.Data;
 using API.APP.HTML;
 using BLL;
 using BLL.Service;
@@ -414,7 +414,9 @@ public partial class Drug : ComponentBase
             UiRequired = Convert.ToBoolean(row["IsRequired"]);
             UiVisible = Convert.ToBoolean(row["Visible"]);
 
-            if (row["DefaultValue"] != DBNull.Value) UiDefaultValue = Convert.ToInt32(row["DefaultValue"]);
+            UiDefaultValue = 0;
+            if (row["DefaultValue"] != DBNull.Value && int.TryParse(row["DefaultValue"]?.ToString(), out var defaultValue))
+                UiDefaultValue = defaultValue;
 
 
             if (UiName == "DrTechAssist")

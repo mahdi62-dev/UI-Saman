@@ -51,19 +51,35 @@
 
                     @if (uiPageServiceVisible)
                     {
-                        @*سرویس برگه*@
                         <div class="col-lg-2  col-md-3 col-sm-12 mt-2">
-                            <label class="@CaptionRegDrCss control-label">@uiPageServiceCaption</label>
-                            <DxComboBox Data="@AdrPageService"
-                                        @bind-Value="@_page.PageService"
-                                        ListRenderMode="ListRenderMode.Entire"
-                                        FilteringMode="DataGridFilteringMode.Contains"
-                                        TextFieldName="Name"
-                                        ValueFieldName="ID"
-                                        DropDownWidthMode="DropDownWidthMode.EditorWidth"
-                                        SelectedItemChanged="@((ADR ps) => SelectPageServiceChanged(ps))"
-                                        Enabled="@_PageServiceEnabled"/>
+                            <label class="@CaptionRegDrCss control-label">@(IsOutpatientServicePage ? "بخش" : uiPageServiceCaption)</label>
 
+                            @if (IsOutpatientServicePage)
+                            {
+                                @* در مسیر پذیرش سرپایی/کلینیک/پاراکلینیک، به جای سرویس برگه، بخش‌های مجاز کاربر نمایش داده می‌شود. *@
+                                <DxComboBox Data="@PageDepList"
+                                            @bind-Value="@_page.PageService"
+                                            ListRenderMode="ListRenderMode.Entire"
+                                            FilteringMode="DataGridFilteringMode.Contains"
+                                            TextFieldName="Name"
+                                            ValueFieldName="DepID"
+                                            DropDownWidthMode="DropDownWidthMode.EditorWidth"
+                                            SelectedItemChanged="@((BLL.Models.Dep dep) => SelectPageDepChanged(dep))"
+                                            Enabled="@_PageServiceEnabled" />
+                            }
+                            else
+                            {
+                                @* مسیرهای غیرسرپایی فعلاً با منطق قدیمی سرویس برگه کار می‌کنند؛ بستری بعداً صفحه اختصاصی خواهد داشت. *@
+                                <DxComboBox Data="@AdrPageService"
+                                            @bind-Value="@_page.PageService"
+                                            ListRenderMode="ListRenderMode.Entire"
+                                            FilteringMode="DataGridFilteringMode.Contains"
+                                            TextFieldName="Name"
+                                            ValueFieldName="ID"
+                                            DropDownWidthMode="DropDownWidthMode.EditorWidth"
+                                            SelectedItemChanged="@((ADR ps) => SelectPageServiceChanged(ps))"
+                                            Enabled="@_PageServiceEnabled" />
+                            }
                         </div>
                     }
 
@@ -74,7 +90,6 @@
                         <DxComboBox Data="@_ServiceList"
                                     TextFieldName="@nameof(_selService.Name)"
                                     AllowUserInput="true"
-                                    @oninput="@ServiceListTextChanged"
                                     ListRenderMode="ListRenderMode.Entire"
                                     @bind-Value="@_selService"
                                     SelectedItemChanged="@((Service s) => SelectServiceChanged(s))"
@@ -295,8 +310,48 @@
                                 <DxGridDataColumn Caption="تعداد" FieldName="Num" Width="5%" TextAlignment="GridTextAlignment.Center"/>
                                 <DxGridDataColumn Caption="فی" FieldName="TotalPrice" Width="10%" TextAlignment="GridTextAlignment.Right"/>
                                 <DxGridDataColumn Caption="مبلغ کل" FieldName="TotalAmount" Width="15%" TextAlignment="GridTextAlignment.Right"/>
-                                <DxGridDataColumn Caption="پزشک انجام دهنده" FieldName="DrName" Width="15%" TextAlignment="GridTextAlignment.Right"/>
-                                <DxGridDataColumn Caption="تکنسین" FieldName="PersName" Width="15%" TextAlignment="GridTextAlignment.Right"/>
+                                <DxGridDataColumn Caption="پزشک انجام دهنده" FieldName="DrName" Width="15%" TextAlignment="GridTextAlignment.Right">
+                                    <CellDisplayTemplate Context="drCell">
+                                        @{
+                                            var row = (BLL.Models.ServiceReg)drCell.DataItem;
+                                        }
+                                        @if (_AppDataState.IsPageUnlockedForEdit)
+                                        {
+                                            <DxComboBox Data="@_DrList"
+                                                        @bind-Value="@row.DrID"
+                                                        TextFieldName="Name"
+                                                        ValueFieldName="DrID"
+                                                        ListRenderMode="ListRenderMode.Entire"
+                                                        FilteringMode="DataGridFilteringMode.Contains"
+                                                        SelectedItemChanged="@((BLL.Models.Dr d) => ServiceRegStaffChanged(row, d?.DrID ?? 0, row.PersID))" />
+                                        }
+                                        else
+                                        {
+                                            <span>@row.DrName</span>
+                                        }
+                                    </CellDisplayTemplate>
+                                </DxGridDataColumn>
+                                <DxGridDataColumn Caption="تکنسین" FieldName="PersName" Width="15%" TextAlignment="GridTextAlignment.Right">
+                                    <CellDisplayTemplate Context="persCell">
+                                        @{
+                                            var row = (BLL.Models.ServiceReg)persCell.DataItem;
+                                        }
+                                        @if (_AppDataState.IsPageUnlockedForEdit)
+                                        {
+                                            <DxComboBox Data="@_TechPersList"
+                                                        @bind-Value="@row.PersID"
+                                                        TextFieldName="Name"
+                                                        ValueFieldName="PersID"
+                                                        ListRenderMode="ListRenderMode.Entire"
+                                                        FilteringMode="DataGridFilteringMode.Contains"
+                                                        SelectedItemChanged="@((BLL.Models.Personnel p) => ServiceRegStaffChanged(row, row.DrID, p?.PersID ?? 0))" />
+                                        }
+                                        else
+                                        {
+                                            <span>@row.PersName</span>
+                                        }
+                                    </CellDisplayTemplate>
+                                </DxGridDataColumn>
 
                                 <DxGridDataColumn Caption="جوابدهی" FieldName="Report" Width="7%" TextAlignment="GridTextAlignment.Center">
                                     <CellDisplayTemplate>

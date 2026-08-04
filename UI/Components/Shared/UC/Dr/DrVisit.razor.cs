@@ -35,7 +35,16 @@ public partial class DrVisit : ComponentBase
     [Parameter] public VisitItem _VisitItem { get; set; } = new();
     [Parameter] public EventCallback<string> OnLoad { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
-    private IReadOnlyList<object> SelectedDataItems { get; set; }
+    private IReadOnlyList<object> _selectedDataItems = new List<object>();
+    private IReadOnlyList<object> SelectedDataItems
+    {
+        get => _selectedDataItems;
+        set
+        {
+            _selectedDataItems = value ?? new List<object>();
+            UpdateSelectedVisitText();
+        }
+    }
     protected List<BLL.Models.ADR> AdrVisitItem { get; set; }
     protected bool ShowAdrPopup { get; set; }
 
@@ -71,17 +80,40 @@ public partial class DrVisit : ComponentBase
 
         SelectedDataItems = new List<object>();
 
-        if (!string.IsNullOrEmpty(selItems))
+        if (!string.IsNullOrWhiteSpace(selItems))
         {
-            //selItems = selItems.Substring(0, selItems.Length - 1);
-            var items = selItems?.Split(',')?.Select(int.Parse)?.ToList();
+            var items = selItems
+                .Split(',', StringSplitOptions.RemoveEmptyEntries)
+                .Select(int.Parse)
+                .ToList();
 
             var myList = SelectedDataItems.ToList();
 
-            foreach (var item in items) myList.Add(AdrVisitItem.Find(r => r.ID == item));
+            foreach (var item in items)
+            {
+                var adr = AdrVisitItem.Find(r => r.ID == item);
+                if (adr != null) myList.Add(adr);
+            }
+
             SelectedDataItems = myList;
-            StateHasChanged();
         }
+
+        UpdateSelectedVisitText();
+        StateHasChanged();
+    }
+
+    private void UpdateSelectedVisitText()
+    {
+        if (SelectedDataItems == null || SelectedDataItems.Count == 0)
+        {
+            _selStringName = string.Empty;
+            return;
+        }
+
+        _selStringName = string.Join("، ", SelectedDataItems
+            .OfType<BLL.Models.ADR>()
+            .Select(x => x.Name)
+            .Where(x => !string.IsNullOrWhiteSpace(x)));
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -98,12 +130,13 @@ public partial class DrVisit : ComponentBase
 
             foreach (var item in _selList)
             {
-                var n = (BLL.Models.ADR)item;
+                if (item is not BLL.Models.ADR n) continue;
 
                 _drVisit.VisitItem = _drVisit.VisitItem + n.ID + ",";
             }
         }
 
+        UpdateSelectedVisitText();
         if (_drVisit.VisitItem == "") _drVisit.VisitItem = null;
     }
 

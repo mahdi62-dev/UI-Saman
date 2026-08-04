@@ -1,0 +1,260 @@
+﻿using BLL.Models.SAC;
+
+namespace UI.APK;
+
+public class PermissionCatalogItem
+{
+    public int ActionID { get; set; }
+    public string ActionName { get; set; } = "";
+    public int ModID { get; set; }
+    public string ActionNameEn { get; set; } = "";
+    public int ParentID { get; set; }
+    public int CenterID { get; set; } = 1;
+    public string ResourceType { get; set; } = "";
+    public string Route { get; set; } = "";
+    public int DepID { get; set; }
+    public int SortID { get; set; }
+    public string IconCssClass { get; set; } = "";
+    public string BannerImage { get; set; } = "";
+}
+
+
+public static class PermissionCatalog
+{
+    public const int RootID = 100000;
+    public const int MPRootID = 110000;
+    public const int PageRootID = 200000;
+    public const int ToolbarRootID = 300000;
+    public const int ActionRootID = 400000;
+
+    public static List<PermissionCatalogItem> GetAll()
+    {
+        var list = new List<PermissionCatalogItem>
+        {
+            P(RootID, "سامان سلامت", "Root", 0, 0, "Root", sort: 0),
+            P(MPRootID, "صفحه اصلی و منو", "MP.Root", RootID, 0, "Root", sort: 1),
+            P(PageRootID, "صفحات", "Page.Root", RootID, 0, "Root", sort: 2),
+            P(ToolbarRootID, "تولبارهای اصلی", "Toolbar.Root", RootID, 0, "Root", sort: 3),
+            P(ActionRootID, "عملیات صفحات", "Action.Root", RootID, 0, "Root", sort: 4),
+
+            // MP / NavMenu categories
+            P(110100, "مدیریت کلینیک", "MP.Clinic", MPRootID, 9, "MenuGroup", icon: "menu-icon-clinic menu-icon menu-icon-large", banner: "images/banner/tab-clinic.jpg", sort: 10),
+            P(110101, "پذیرش", "MP.Clinic.EncCur", 110100, 9, "MenuItem", "EncCur", 1, icon: "menu-icon-clinic", sort: 11),
+            P(110102, "وقت دهی", "MP.Clinic.Sch", 110100, 9, "MenuItem", "Sch", 1, sort: 12),
+            P(110103, "دسکتاپ پزشک", "MP.Clinic.DrDesk", 110100, 9, "MenuItem", "DrDesk1", 1, sort: 13),
+            P(110104, "داشبورد پزشک", "MP.Clinic.DrDash", 110100, 1001, "MenuItem", "DrDash", 1, sort: 14),
+            P(110105, "بایگانی الکترونیک", "MP.Clinic.AttachArchive", 110100, 9, "MenuItem", "Attach", 1, sort: 15),
+
+            P(110200, "پذیرش و مدارک پزشکی", "MP.MedicalDocuments", MPRootID, 9, "MenuGroup", icon: "menu-icon-Medical-Documents menu-icon menu-icon-large", banner: "images/banner/tab-enc.jpg", sort: 20),
+            P(110201, "پذیرش", "MP.MedicalDocuments.Enc", 110200, 9, "MenuItem", "Enc", 1, sort: 21),
+            P(110202, "بایگانی الکترونیک", "MP.MedicalDocuments.AttachArchive", 110200, 9, "MenuItem", "Attach", 1, sort: 22),
+
+            P(110300, "پاراکلینیک", "MP.Paraclinic", MPRootID, 9, "MenuGroup", icon: "menu-icon-paraclinic menu-icon menu-icon-large", banner: "images/banner/tab-paraclinic.jpg", sort: 30),
+            P(110301, "پذیرش", "MP.Paraclinic.Enc", 110300, 9, "MenuItem", "MP", 0, sort: 31),
+            P(110302, "اتاق عمل", "MP.Paraclinic.OperationRoom", 110300, 10, "MenuItem", "MP", 0, sort: 32),
+            P(110303, "آزمایشگاه", "MP.Paraclinic.Lab", 110300, 11, "MenuItem", "MP", 0, sort: 33),
+            P(110304, "پاتولوژی", "MP.Paraclinic.Pathology", 110300, 12, "MenuItem", "MP", 0, sort: 34),
+            P(110305, "PET Scan", "MP.Paraclinic.PetScan", 110300, 13, "MenuItem", "MP", 0, sort: 35),
+            P(110306, "MRI", "MP.Paraclinic.MRI", 110300, 14, "MenuItem", "MP", 0, sort: 36),
+            P(110307, "CT Scan", "MP.Paraclinic.CTScan", 110300, 15, "MenuItem", "MP", 0, sort: 37),
+            P(110308, "تالیوم اسکن", "MP.Paraclinic.Thallium", 110300, 16, "MenuItem", "MP", 0, sort: 38),
+            P(110309, "سونوگرافی", "MP.Paraclinic.Sonography", 110300, 17, "MenuItem", "MP", 0, sort: 39),
+            P(110310, "رادیولوژی", "MP.Paraclinic.Radiology", 110300, 18, "MenuItem", "MP", 0, sort: 40),
+            P(110311, "گاما اسکن", "MP.Paraclinic.GammaScan", 110300, 19, "MenuItem", "MP", 0, sort: 41),
+            P(110312, "تراکم استخوان", "MP.Paraclinic.BoneDensity", 110300, 20, "MenuItem", "MP", 0, sort: 42),
+            P(110313, "فیزیوتراپی", "MP.Paraclinic.Physiotherapy", 110300, 21, "MenuItem", "MP", 0, sort: 43),
+            P(110314, "دندانپزشکی", "MP.Paraclinic.Dentistry", 110300, 22, "MenuItem", "MP", 0, sort: 44),
+            P(110315, "دیالیز", "MP.Paraclinic.Dialysis", 110300, 23, "MenuItem", "MP", 0, sort: 45),
+            P(110316, "مدیریت داروئی", "MP.Paraclinic.DrugManagement", 110300, 24, "MenuItem", "MP", 0, sort: 46),
+
+            P(110400, "امورمالی", "MP.Financial", MPRootID, 2, "MenuGroup", icon: "menu-icon-financial menu-icon menu-icon-large", banner: "images/banner/tab-financial.jpg", sort: 50),
+            P(110401, "صندوق", "MP.Financial.Cash", 110400, 2, "MenuItem", "CashHome", 3, sort: 51),
+            P(110402, "ترخیص", "MP.Financial.Discharge", 110400, 2, "MenuItem", "MP", 0, sort: 52),
+            P(110403, "تخفیفات و مددکاری", "MP.Financial.Discount", 110400, 2, "MenuItem", "MP", 0, sort: 53),
+            P(110404, "درآمد و بیمه گری", "MP.Financial.IncomeInsurance", 110400, 2, "MenuItem", "MP", 0, sort: 54),
+            P(110405, "انبار", "MP.Financial.Storage", 110400, 4, "MenuItem", "InvHome", 4, sort: 55),
+            P(110406, "دیسکت بیمه", "MP.Financial.InsuranceDisk", 110400, 2, "MenuItem", "MP", 0, sort: 56),
+
+            P(110500, "بستری", "MP.Inpatient", MPRootID, 9, "MenuGroup", icon: "menu-icon-inpatient menu-icon menu-icon-large", banner: "images/banner/tab-inpatient.jpg", sort: 60),
+            P(110501, "اورژانس", "MP.Inpatient.Emergency", 110500, 9, "MenuItem", "MP", 0, sort: 61),
+            P(110502, "بخش مراقبت روزانه", "MP.Inpatient.DayCare", 110500, 9, "MenuItem", "MP", 0, sort: 62),
+            P(110503, "بخش بستری", "MP.Inpatient.Ward", 110500, 9, "MenuItem", "MP", 0, sort: 63),
+            P(110504, "تغذیه", "MP.Inpatient.Nutrition", 110500, 9, "MenuItem", "MP", 0, sort: 64),
+            P(110505, "مدارک پزشکی", "MP.Inpatient.MedicalRecords", 110500, 9, "MenuItem", "MP", 0, sort: 65),
+            P(110506, "دفتر پرستاری", "MP.Inpatient.NursingOffice", 110500, 9, "MenuItem", "MP", 0, sort: 66),
+            P(110507, "سوپروایزری تخت", "MP.Inpatient.BedSupervisor", 110500, 9, "MenuItem", "MP", 0, sort: 67),
+
+            P(110600, "HERP", "MP.HERP", MPRootID, 25, "MenuGroup", icon: "menu-icon-herp menu-icon menu-icon-large", banner: "images/banner/tab-herp.jpg", sort: 70),
+            P(110601, "سیستم پرسنلی", "MP.HERP.Personnel", 110600, 25, "MenuItem", "MP", 0, sort: 71),
+            P(110602, "سیستم تایمکس", "MP.HERP.Timex", 110600, 25, "MenuItem", "MP", 0, sort: 72),
+            P(110603, "سیستم حقوق و دستمزد", "MP.HERP.Payroll", 110600, 25, "MenuItem", "MP", 0, sort: 73),
+            P(110604, "سیستم کارانه", "MP.HERP.Percase", 110600, 25, "MenuItem", "MP", 0, sort: 74),
+            P(110605, "صندوق وام", "MP.HERP.Loan", 110600, 25, "MenuItem", "MP", 0, sort: 75),
+
+            P(110700, "مدیریت HERP", "MP.Management", MPRootID, 25, "MenuGroup", icon: "menu-icon-mherp menu-icon menu-icon-large", banner: "images/banner/tab-management.jpg", sort: 80),
+            P(110701, "مدیریت HIS", "MP.Management.HIS", 110700, 25, "MenuItem", "MP", 0, sort: 81),
+            P(110702, "مدیریت ERP", "MP.Management.ERP", 110700, 25, "MenuItem", "MP", 0, sort: 82),
+            P(110703, "مدیریت تعاریف", "MP.Management.DefMain", 110700, 25, "MenuItem", "DefMain", 1, sort: 83),
+            P(110704, "مدیریت دسترسی", "MP.Management.UserPermission", 110700, 26, "MenuItem", "UserPermission", 1, sort: 84),
+
+            P(110800, "سامانه جامع مالی و حسابداری", "MP.Accounting", MPRootID, 30, "MenuGroup", icon: "menu-icon-finance menu-icon menu-icon-large", banner: "images/banner/tab-accounting.jpg", sort: 90),
+            P(110801, "مدیریت ضمانت نامه", "MP.Accounting.Guarantee", 110800, 30, "MenuItem", "MP", 0, sort: 91),
+
+            P(110900, "داشبورد هوشمند و ابزارها", "MP.DashboardTools", MPRootID, 99, "MenuGroup", icon: "menu-icon-dash-rep menu-icon menu-icon-large", banner: "images/banner/tab-dash.jpg", sort: 100),
+            P(110901, "داشبورد پزشک", "MP.DashboardTools.DrDash", 110900, 1001, "MenuItem", "DrDash", 1, sort: 101),
+            P(110902, "داشبورد مدیریت مراکز", "MP.DashboardTools.DashHome", 110900, 99, "MenuItem", "DashHome", 1, sort: 102),
+            P(110903, "گزارشات تحلیلی", "MP.DashboardTools.ReportRun", 110900, 98, "MenuItem", "ReportRun", 1, sort: 103),
+            P(110904, "سررسید", "MP.DashboardTools.Calendar", 110900, 107, "MenuItem", "Calendar", 1, sort: 104),
+
+            // Pages
+            P(200101, "مشاهده صفحه پروفایل پذیرش", "Page.EncCur.View", PageRootID, 9, "Page", "EncCur", 1, sort: 101),
+            P(200102, "مشاهده صفحه پذیرش", "Page.Enc.View", PageRootID, 9, "Page", "Enc", 1, sort: 102),
+            P(200103, "مشاهده صفحه وقت دهی", "Page.Sch.View", PageRootID, 9, "Page", "Sch", 1, sort: 103),
+            P(200104, "مشاهده دسکتاپ پزشک", "Page.DrDesk.View", PageRootID, 9, "Page", "DrDesk1", 1, sort: 104),
+            P(200105, "مشاهده مدارک/اتچ", "Page.Attach.View", PageRootID, 9, "Page", "Attach", 1, sort: 105),
+            P(200106, "مشاهده جوابدهی آزمایشات", "Page.LabAnswer.View", PageRootID, 9, "Page", "LabAnswer", 1, sort: 106),
+            P(200107, "مشاهده سوابق آزمایشات بیمار", "Page.LabHistory.View", PageRootID, 9, "Page", "LabHistory", 1, sort: 107),
+            P(200108, "مشاهده صفحه بخش بستری", "Page.InpatientWard.View", PageRootID, 8, "Page", "InpatientWard", 1, sort: 108),
+            P(200201, "مشاهده صندوق", "Page.CashHome.View", PageRootID, 2, "Page", "CashHome", 3, sort: 201),
+            P(200301, "مشاهده انبار", "Page.InvHome.View", PageRootID, 4, "Page", "InvHome", 4, sort: 301),
+            P(200401, "مشاهده تعاریف", "Page.DefMain.View", PageRootID, 25, "Page", "DefMain", 1, sort: 401),
+            P(200402, "مشاهده تنظیمات فرم", "Page.FormSetting.View", PageRootID, 25, "Page", "FormSetting", 1, sort: 402),
+            P(200403, "مشاهده مدیریت دسترسی", "Page.UserPermission.View", PageRootID, 26, "Page", "UserPermission", 1, sort: 403),
+            P(200501, "مشاهده گزارشات", "Page.ReportRun.View", PageRootID, 98, "Page", "ReportRun", 1, sort: 501),
+            P(200601, "مشاهده سررسید", "Page.Calendar.View", PageRootID, 107, "Page", "Calendar", 1, sort: 601),
+
+            // Enc top toolbar
+            P(300100, "تولبار پذیرش", "Toolbar.Enc", ToolbarRootID, 9, "Toolbar", sort: 100),
+            P(300101, "پروفایل پذیرش", "Toolbar.Enc.Profile", 300100, 9, "ToolbarItem", "EncCur", 1, sort: 101),
+            P(300102, "پذیرش جدید", "Toolbar.Enc.New", 300100, 9, "ToolbarItem", "Enc/data", 1, sort: 102),
+            P(300103, "ثبت سرویس", "Toolbar.Enc.Page", 300100, 9, "ToolbarItem", "Page", 1, sort: 103),
+            P(300104, "نوبت دهی", "Toolbar.Enc.Sch", 300100, 9, "ToolbarItem", "Sch", 1, sort: 104),
+            P(300105, "لیست مراجعین", "Toolbar.Enc.Search", 300100, 9, "ToolbarItem", "EncSearch", 1, sort: 105),
+            P(300106, "اسکن مدارک", "Toolbar.Enc.Attach", 300100, 9, "ToolbarItem", "Attach", 1, sort: 106),
+            P(300107, "دسکتاپ پزشک", "Toolbar.Enc.DrDesk", 300100, 9, "ToolbarItem", "DrDesk1", 1, sort: 107),
+            P(300108, "Dr EMR", "Toolbar.Enc.WebPanel", 300100, 9, "ToolbarItem", "WebPanel", 1, sort: 108),
+            P(300109, "جوابدهی آزمایشات", "Toolbar.Enc.LabAnswer", 300100, 9, "ToolbarItem", "LabAnswer", 1, sort: 109),
+            P(300110, "سوابق آزمایشات بیمار", "Toolbar.Enc.LabHistory", 300100, 9, "ToolbarItem", "LabHistory", 1, sort: 110),
+
+            P(300200, "تولبار صندوق", "Toolbar.Cash", ToolbarRootID, 2, "Toolbar", sort: 200),
+            P(300201, "انتخاب صندوق", "Toolbar.Cash.Home", 300200, 2, "ToolbarItem", "CashHome", 3, sort: 201),
+            P(300202, "صندوق سرپایی", "Toolbar.Cash.Page", 300200, 2, "ToolbarItem", "CashPage", 3, sort: 202),
+            P(300203, "صندوق بستری", "Toolbar.Cash.Enc", 300200, 2, "ToolbarItem", "CashEnc", 3, sort: 203),
+            P(300204, "صندوق متفرقه", "Toolbar.Cash.Other", 300200, 2, "ToolbarItem", "CashOther", 3, sort: 204),
+            P(300205, "گزارش دریافت و پرداخت", "Toolbar.Cash.ReceiptSearch", 300200, 2, "ToolbarItem", "CashReceiptSearch", 3, sort: 205),
+            P(300206, "کارکرد صندوق", "Toolbar.Cash.Report", 300200, 2, "ToolbarItem", "CashReport", 3, sort: 206),
+            P(300207, "جستجوی قبض", "Toolbar.Cash.Search", 300200, 2, "ToolbarItem", "CashSearch", 3, sort: 207),
+
+            P(300500, "تولبار بخش بستری", "Toolbar.InpatientWard", ToolbarRootID, 8, "Toolbar", sort: 500),
+            P(300501, "بخش بستری - بارگذاری", "Toolbar.InpatientWard.Refresh", 300500, 8, "ToolbarItem", "InpatientWard", 1, sort: 501),
+            P(300502, "بخش بستری - تایید نهایی پذیرش", "Toolbar.InpatientWard.FinalAdmission", 300500, 8, "ToolbarItem", "InpatientWard", 1, sort: 502),
+            P(300509, "بخش بستری - ثبت خدمت", "Toolbar.InpatientWard.Service", 300500, 8, "ToolbarItem", "Page", 1, sort: 509),
+            P(300503, "بخش بستری - دارو و لوازم", "Toolbar.InpatientWard.Drug", 300500, 8, "ToolbarItem", "Drug", 1, sort: 503),
+            P(300504, "بخش بستری - اوردر پزشک", "Toolbar.InpatientWard.Order", 300500, 8, "ToolbarItem", "InpatientWard", 1, sort: 504),
+            P(300505, "بخش بستری - علائم حیاتی", "Toolbar.InpatientWard.Vital", 300500, 8, "ToolbarItem", "InpatientWard", 1, sort: 505),
+            P(300506, "بخش بستری - یادداشت پرستاری", "Toolbar.InpatientWard.NursingNote", 300500, 8, "ToolbarItem", "InpatientWard", 1, sort: 506),
+            P(300507, "بخش بستری - جابجایی تخت", "Toolbar.InpatientWard.TransferBed", 300500, 8, "ToolbarItem", "InpatientWard", 1, sort: 507),
+            P(300508, "بخش بستری - پرونده بیمار", "Toolbar.InpatientWard.Profile", 300500, 8, "ToolbarItem", "EncCur", 1, sort: 508),
+
+            // Important page actions
+            P(400100, "عملیات پذیرش", "Action.Enc", ActionRootID, 9, "ActionGroup", sort: 100),
+            P(400101, "ذخیره پذیرش", "Enc.Save", 400100, 9, "Action", sort: 101),
+            P(400102, "چاپ پذیرش", "Enc.Print", 400100, 9, "Action", sort: 102),
+            P(400103, "بستن پذیرش", "Enc.Close", 400100, 9, "Action", sort: 103),
+            P(400104, "جدید در لیست پذیرش", "EncCur.New", 400100, 9, "Action", sort: 104),
+            P(400105, "چاپ لیست پذیرش", "EncCur.Print", 400100, 9, "Action", sort: 105),
+            P(400106, "کنسلی بیمار", "EncCur.Cancel", 400100, 9, "Action", sort: 106),
+            P(400107, "جستجوی پذیرش", "EncSearch.Search", 400100, 9, "Action", sort: 107),
+            P(400108, "مشاهده وضعیت تخت‌ها در پذیرش بستری", "Enc.Inpatient.BedAvailability", 400100, 1, "Action", sort: 108),
+            P(400109, "باز کردن قفل برگه خدمات", "Page.UnlockReadOnly", 400100, 9, "Action", sort: 109),
+
+            P(400200, "عملیات تنظیمات", "Action.Def", ActionRootID, 25, "ActionGroup", sort: 200),
+            P(400201, "ذخیره تنظیمات فرم", "FormSetting.Save", 400200, 25, "Action", sort: 201),
+            P(400202, "حذف تنظیمات فرم", "FormSetting.Delete", 400200, 25, "Action", sort: 202),
+            P(400203, "رکورد جدید تنظیمات فرم", "FormSetting.New", 400200, 25, "Action", sort: 203),
+            P(400204, "ذخیره دسترسی کاربر", "UserPermission.Save", 400200, 26, "Action", sort: 204),
+        };
+
+        return list.OrderBy(p => p.SortID).ThenBy(p => p.ActionID).ToList();
+    }
+
+    public static List<PermissionCatalogItem> GetAllowedMenu(AppDataState appDataState)
+    {
+        var all = GetAll();
+        var allowed = all
+            .Where(p => p.ResourceType is "MenuGroup" or "MenuItem")
+            .Where(p => p.ResourceType == "MenuGroup" || Can(appDataState, p))
+            .ToList();
+
+        var groupIds = allowed.Where(p => p.ResourceType == "MenuItem").Select(p => p.ParentID).Distinct().ToHashSet();
+        return allowed
+            .Where(p => p.ResourceType == "MenuItem" || groupIds.Contains(p.ActionID))
+            .OrderBy(p => p.SortID).ThenBy(p => p.ActionID)
+            .ToList();
+    }
+
+    public static List<PermissionCatalogItem> GetMpGroups(AppDataState appDataState)
+    {
+        return GetAllowedMenu(appDataState)
+            .Where(p => p.ResourceType == "MenuGroup")
+            .OrderBy(p => p.SortID)
+            .ToList();
+    }
+
+    public static List<PermissionCatalogItem> GetMpItems(AppDataState appDataState, int parentID)
+    {
+        return GetAllowedMenu(appDataState)
+            .Where(p => p.ParentID == parentID && p.ResourceType == "MenuItem")
+            .OrderBy(p => p.SortID)
+            .ToList();
+    }
+
+    public static bool Can(AppDataState appDataState, PermissionCatalogItem item)
+        => appDataState.HasPermission(item.ActionNameEn) || appDataState.HasPermission(item.ActionID);
+
+    public static List<SACPermissionSeedItem> GetSeedItems()
+    {
+        return GetAll()
+            .Select(p => new SACPermissionSeedItem
+            {
+                ActionID = p.ActionID,
+                ActionName = p.ActionName,
+                ModID = p.ModID,
+                ActionNameEn = p.ActionNameEn,
+                ParentID = p.ParentID,
+                CenterID = p.CenterID == 0 ? 1 : p.CenterID
+            })
+            .ToList();
+    }
+
+    private static PermissionCatalogItem P(
+        int id,
+        string fa,
+        string key,
+        int parent,
+        int mod,
+        string type,
+        string route = "",
+        int dep = 0,
+        int center = 1,
+        string icon = "",
+        string banner = "",
+        int sort = 0)
+    {
+        return new PermissionCatalogItem
+        {
+            ActionID = id,
+            ActionName = fa,
+            ActionNameEn = key,
+            ParentID = parent,
+            ModID = mod,
+            CenterID = center,
+            ResourceType = type,
+            Route = route,
+            DepID = dep,
+            IconCssClass = icon,
+            BannerImage = banner,
+            SortID = sort
+        };
+    }
+}

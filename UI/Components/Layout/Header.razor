@@ -1,7 +1,8 @@
-@using BLL.Models
+﻿@using BLL.Models
+@implements IDisposable
 <nav class="navbar header-navbar p-0">
 
-    <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain" Title="سامان سلامت">
+    <DxToolbar @key="@($"main-toolbar-{EffectiveModID}-{_AppDataState.DS.DepID}-{_AppDataState.Oper.OperID}")" ItemRenderStyleMode="ToolbarRenderStyleMode.Plain" Title="سامان سلامت">
         <TitleTemplate>
             <span class="navbar-toggler d-block">
                 <img role="button" src="images/logo-mini.png" @onclick="OnToggleClick" title="منو اصلی"/>
@@ -10,26 +11,30 @@
         </TitleTemplate>
         <Items>
             @* Toolbar بر اساس ModID — یک بلوک، بدون تکرار برای mobile/desktop *@
-            @switch (_ModID)
+            @if (IsEncToolbarMod(EffectiveModID))
             {
-                case 2:
-                    <UI.Components.Shared.UC.Toolbar.CashToolbar/>
-                    break;
-                case 4:
-                    <UI.Components.Shared.UC.Toolbar.StorageToolbar/>
-                    break;
-                case 9:
-                    <UI.Components.Shared.UC.Toolbar.EncToolbar/>
-                    break;
-                case 26:
-                    <UI.Components.Shared.UC.Toolbar.SACReportToolbar/>
-                    break;
-                case 98:
-                    <UI.Components.Shared.UC.Toolbar.ReportToolbar/>
-                    break;
-                case 99:
-                    <UI.Components.Shared.UC.Toolbar.DashToolbar/>
-                    break;
+                <UI.Components.Shared.UC.Toolbar.EncToolbar @key="@($"enc-toolbar-{EffectiveModID}-{_AppDataState.DS.DepID}")"/>
+            }
+            else
+            {
+                @switch (EffectiveModID)
+                {
+                    case 2:
+                        <UI.Components.Shared.UC.Toolbar.CashToolbar/>
+                        break;
+                    case 4:
+                        <UI.Components.Shared.UC.Toolbar.StorageToolbar/>
+                        break;
+                    case 26:
+                        <UI.Components.Shared.UC.Toolbar.SACReportToolbar/>
+                        break;
+                    case 98:
+                        <UI.Components.Shared.UC.Toolbar.ReportToolbar/>
+                        break;
+                    case 99:
+                        <UI.Components.Shared.UC.Toolbar.DashToolbar/>
+                        break;
+                }
             }
 
             <DxToolbarItem BeginGroup="true"
@@ -41,6 +46,7 @@
                     <DxToolbarItem IconCssClass="tb-icon tb-icon-message ms-2" Text="صندوق پیام"/>
                     <DxToolbarItem IconCssClass="tb-icon tb-icon-setting ms-2" Text="تنظیمات"/>
                     <DxToolbarItem IconCssClass="tb-icon tb-icon-help ms-2" Text="راهنمای سامانه"/>
+                    <DxToolbarItem IconCssClass="tb-icon tb-icon-report-list ms-2" Text="تاریخچه برنامه" Click="@ShowVersionHistory"/>
                     <DxToolbarItem IconCssClass="tb-icon tb-icon-calendar ms-2" Text="سررسید" Click="@DoCalendar"/>
                     <DxToolbarItem IconCssClass="tb-icon tb-icon-logout ms-2" Text="خروج" Click="@DoLogout"/>
                 </Items>
@@ -50,9 +56,95 @@
 
 </nav>
 
+
+<DxPopup @bind-Visible="@_versionPopupVisible"
+         HeaderText="تاریخچه برنامه"
+         Width="760px"
+         Height="70vh"
+         ShowFooter="true"
+         CloseOnOutsideClick="true"
+         CssClass="rtl app-version-popup">
+    <BodyContentTemplate>
+        <div class="app-version-history">
+            @if (_versionHistory.Count == 0)
+            {
+                <div class="text-muted p-3">تاریخچه‌ای ثبت نشده است.</div>
+            }
+            else
+            {
+                @foreach (var item in _versionHistory)
+                {
+                    <div class="app-version-item">
+                        <div class="app-version-head">
+                            <span class="badge bg-primary">#@item.ChangeID</span>
+                            <strong>نسخه @item.VersionNo</strong>
+                            @if (!string.IsNullOrWhiteSpace(item.ReleaseDate))
+                            {
+                                <span class="text-muted">@item.ReleaseDate</span>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(item.ChangeType))
+                            {
+                                <span class="badge bg-secondary">@item.ChangeType</span>
+                            }
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(item.Title))
+                        {
+                            <div class="app-version-title">@item.Title</div>
+                        }
+                        <div class="app-version-text">@item.ChangeText</div>
+                    </div>
+                }
+            }
+        </div>
+    </BodyContentTemplate>
+    <FooterContentTemplate>
+        <DxButton Text="بستن" RenderStyle="ButtonRenderStyle.Primary" Click="@(() => _versionPopupVisible = false)" />
+    </FooterContentTemplate>
+</DxPopup>
+
+<style>
+    .app-version-history {
+        max-height: calc(70vh - 120px);
+        overflow-y: auto;
+        padding: .5rem;
+        direction: rtl;
+        text-align: right;
+    }
+
+    .app-version-item {
+        border: 1px solid #e5e7eb;
+        border-radius: 12px;
+        padding: .75rem;
+        margin-bottom: .65rem;
+        background: #fff;
+    }
+
+    .app-version-head {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .5rem;
+        align-items: center;
+        margin-bottom: .35rem;
+    }
+
+    .app-version-title {
+        font-weight: 700;
+        color: #334155;
+        margin-bottom: .35rem;
+    }
+
+    .app-version-text {
+        white-space: pre-wrap;
+        line-height: 1.9;
+        color: #475569;
+    }
+
+</style>
+
 @code {
     #region inject
     [Inject] protected NavigationManager NavigationManager { get; set; } = default!;
+    [Inject] protected IJSRuntime JSRuntime { get; set; } = default!;
     [Inject] protected AppDataState _AppDataState         { get; set; } = default!;
     #endregion
 
@@ -60,34 +152,76 @@
     [Parameter] public EventCallback<bool> ToggleOnChanged { get; set; }
     [Parameter] public string title { get; set; } = string.Empty;
 
-    private int _ModID;
-    private int _prevModID = -1;
-    private string _prevTitle = string.Empty;
-
-    // ✅ فقط firstRender — دیگر در هر render اجرا نمی‌شود
-    protected override void OnAfterRender(bool firstRender)
+    private int EffectiveModID
     {
-        if (firstRender)
+        get
         {
-            _ModID = _AppDataState.DS.ModID;
-            title  = $"{_AppDataState.EncCur.FirstName} {_AppDataState.EncCur.LastName}";
-            StateHasChanged();
+            var modID = _AppDataState.DS.ModID;
+            if (modID > 0) return modID;
+            return InferModIDFromRoute(NavigationManager.Uri);
         }
     }
+    private bool _versionPopupVisible;
+    private readonly BLL.AppVersionHistoryBLL _bllAppVersion = new();
+    private readonly BLL.AppUserSessionBLL _bllAppSession = new();
+    private List<BLL.Models.AppVersionHistory> _versionHistory = new();
 
-    // ✅ فقط اگر ModID یا title واقعاً عوض شده، re-render کن
-    protected override bool ShouldRender()
+    private static readonly HashSet<int> EncToolbarModIDs = new()
     {
-        var newModID = _AppDataState.DS.ModID;
-        var newTitle = $"{_AppDataState.EncCur.FirstName} {_AppDataState.EncCur.LastName}";
+        1, 3, 6, 7, 9,
+        10, 11, 12, 13, 14, 15, 16, 17, 18,
+        20, 21, 22, 23, 24,
+        27, 28,
+        30, 31, 32, 33, 34, 35, 36, 37
+    };
 
-        if (newModID == _prevModID && newTitle == _prevTitle) return false;
+    private static bool IsEncToolbarMod(int modID) => EncToolbarModIDs.Contains(modID);
 
-        _prevModID = newModID;
-        _prevTitle = newTitle;
-        _ModID = newModID;
-        title  = newTitle;
-        return true;
+    protected override void OnInitialized()
+    {
+        _AppDataState.OnChange += AppStateChanged;
+    }
+
+    protected override void OnParametersSet()
+    {
+        // Header باید همیشه ModID جاری AppDataState را بخواند.
+        // اگر بعد از F5 هنوز ModID از Session برنگشته باشد، از Route فعلی حدس می‌زنیم
+        // تا EncToolbar خالی نماند.
+        if (_AppDataState.DS.ModID <= 0)
+        {
+            var inferredModID = InferModIDFromRoute(NavigationManager.Uri);
+            if (inferredModID > 0)
+                _AppDataState.DS.ModID = inferredModID;
+        }
+
+        title = $"{_AppDataState.EncCur.FirstName} {_AppDataState.EncCur.LastName}";
+    }
+
+    private void AppStateChanged()
+    {
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private static int InferModIDFromRoute(string uri)
+    {
+        var path = new Uri(uri).AbsolutePath.Trim('/').ToLowerInvariant();
+        var segments = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        var route = segments.LastOrDefault() ?? string.Empty;
+        if (string.Equals(route, "data", StringComparison.OrdinalIgnoreCase) && segments.Length >= 2)
+            route = segments[^2];
+
+        return route switch
+        {
+            "cashhome" or "cashenc" or "cashpage" or "cashreport" => 2,
+            "invhome" or "invinput" => 4,
+            "sachome" => 26,
+            "reportrun" or "reportdef" or "reportsqleditor" => 98,
+            "dashhome" or "drdash" => 99,
+            "labanswer" or "labhistory" => 10,
+            "enc" or "enccur" or "encsearch" or "page" or "attach" or "webpanel" or "drdesk1" => 9,
+            "sch" => 29,
+            _ => 0
+        };
     }
 
     private async Task OnToggleClick() => await Toggle();
@@ -109,15 +243,46 @@
         NavigationManager.NavigateTo("./MP");
     }
 
-    private void DoLogout()
+    private async Task DoLogout()
     {
+        try
+        {
+            var sessionID = await JSRuntime.InvokeAsync<string>("samanAppSession.get");
+            _bllAppSession.Logout(sessionID);
+            await JSRuntime.InvokeVoidAsync("samanAppSession.clear");
+        }
+        catch
+        {
+            // خروج کاربر نباید به خطای session وابسته باشد.
+        }
+
         _AppDataState.IsLoggedIn = false;
+        _AppDataState.Oper = new BLL.Models.Oper();
         NavigationManager.NavigateTo("./login");
+    }
+
+    private void ShowVersionHistory()
+    {
+        try
+        {
+            _versionHistory = _bllAppVersion.LoadHistory(200);
+        }
+        catch
+        {
+            _versionHistory = new List<BLL.Models.AppVersionHistory>();
+        }
+
+        _versionPopupVisible = true;
     }
 
     private void DoCalendar()
     {
         _AppDataState.DS.ModID = 107;
         NavigationManager.NavigateTo("./Calendar");
+    }
+
+    public void Dispose()
+    {
+        _AppDataState.OnChange -= AppStateChanged;
     }
 }

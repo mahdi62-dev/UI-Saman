@@ -2,6 +2,7 @@
 {
     <DxToolbarItem BeginGroup="true" Name="Center" IconCssClass="tb-icon tb-icon-report-list" Tooltip="لیست گزارشات" Click="@DoReportRun"/>
     <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-transfer-files" Tooltip="Import/Export Report" Click="@DoReportDef"/>
+    <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-edit" Tooltip="ویرایش SQL گزارشات" Click="@DoReportSqlEditor"/>
 }
 else
 {
@@ -9,6 +10,7 @@ else
         <Items>
             <DxToolbarItem BeginGroup="true" Name="Center" IconCssClass="tb-icon ttb-icon-report-list" Tooltip="لیست گزارشات" Text="لیست گزارشات" Click="@DoReportRun"/>
             <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-transfer-files" Tooltip="Import/Export Report" Text="Import/Export Report" Click="@DoReportDef"/>
+            <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-edit" Tooltip="ویرایش SQL گزارشات" Text="ویرایش SQL" Click="@DoReportSqlEditor"/>
         </Items>
     </DxToolbarItem>
 }

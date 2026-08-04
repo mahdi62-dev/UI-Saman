@@ -1,4 +1,4 @@
-﻿<div class="input-group">
+<div class="input-group">
 
     <DxTimeEdit Time="STime"
                 Mask="HH:mm"
@@ -36,9 +36,9 @@
 @code {
     [Parameter] public TimeSpan? DefaultTime { get; set; }
 
-
     private DateTimeOffset? MyVal;
-    TimeSpan STime = TimeSpan.Zero;
+    private TimeSpan STime = TimeSpan.Zero;
+    private string _sDateTime = "";
 
     readonly SDate _sDate = new();
 
@@ -47,12 +47,28 @@
     [Parameter]
     public string SDateTime
     {
-        get => SDateTime;
+        get => _sDateTime;
         set
         {
-            if (string.IsNullOrEmpty(value)) return;
-            MyVal = _sDate.S2MOffsetDate(value);
-            SetTime(value);
+            _sDateTime = value ?? "";
+
+            if (string.IsNullOrWhiteSpace(_sDateTime))
+            {
+                MyVal = null;
+                STime = DefaultTime ?? TimeSpan.Zero;
+                return;
+            }
+
+            var normalizedValue = NormalizeDateTime(_sDateTime);
+            if (string.IsNullOrWhiteSpace(normalizedValue))
+            {
+                MyVal = null;
+                STime = DefaultTime ?? TimeSpan.Zero;
+                return;
+            }
+
+            MyVal = _sDate.S2MOffsetDate(normalizedValue);
+            SetTime(normalizedValue);
         }
     }
 
@@ -60,13 +76,19 @@
 
     public async Task SetSDateTime(DateTimeOffset? MDateTimeOffset)
     {
-        var myDateTime = STime.ToString().Substring(0, 5);
+        if (!MDateTimeOffset.HasValue)
+        {
+            _sDateTime = "";
+            await SDateTimeChanged.InvokeAsync(_sDateTime);
+            return;
+        }
 
+        var myDateTime = STime.ToString().Substring(0, 5);
         var sdatetime = _sDate.MOffsetDate2S(MDateTimeOffset) + " " + myDateTime;
+        _sDateTime = sdatetime;
 
         await SDateTimeChanged.InvokeAsync(sdatetime);
     }
-
 
     protected override void OnInitialized()
     {
@@ -74,28 +96,45 @@
             STime = DefaultTime.Value;
     }
 
-
     public void OnTimeChanged(TimeSpan newValue)
     {
         STime = newValue;
 
+        if (!MyVal.HasValue)
+            return;
+
         var myDateTime = STime.ToString().Substring(0, 5);
-        var SDateTime = _sDate.MOffsetDate2S(MyVal) + " " + myDateTime;
+        var sDateTime = _sDate.MOffsetDate2S(MyVal) + " " + myDateTime;
+        DateTimeOffset? mDateTimeOffset = _sDate.S2MOffsetDate(sDateTime);
 
-        DateTimeOffset? nima = _sDate.S2MOffsetDate(SDateTime);
+        SetSDateTime(mDateTimeOffset);
+    }
 
-        SetSDateTime(nima);
+    private static string NormalizeDateTime(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return "";
+
+        var trimmed = value.Trim();
+        if (trimmed.Length >= 16) return trimmed;
+        if (trimmed.Length >= 10) return trimmed.Substring(0, 10) + " 00:00";
+
+        return "";
     }
 
     private void SetTime(string sdatetime)
     {
+        if (string.IsNullOrWhiteSpace(sdatetime) || sdatetime.Length < 16)
+        {
+            STime = DefaultTime ?? TimeSpan.Zero;
+            return;
+        }
+
         var hour = sdatetime.Substring(11, 2);
         var minute = sdatetime.Substring(14, 2);
 
-        var s = DateTime.Now;
-        var ts = new TimeSpan(Convert.ToInt32(hour), Convert.ToInt32(minute), 0);
-        STime = ts;
-        //STime = s.Date + ts;
-    }
+        if (!int.TryParse(hour, out var h)) h = 0;
+        if (!int.TryParse(minute, out var m)) m = 0;
 
+        STime = new TimeSpan(h, m, 0);
+    }
 }

@@ -136,7 +136,11 @@
 
                     @if (_AppDataState.PageCur.IsReadOnly)
                     {
-                        <p class="mx-auto mb-1 tb-icon tb-icon-lock-alt" title="تسویه شده" style="color: red"></p>
+                        <p class="mx-auto mb-1 tb-icon tb-icon-lock-alt" role="button" title="برگه تسویه/قفل شده - باز کردن قفل" style="color: red" @onclick="ShowPageUnlockConfirm"></p>
+                    }
+                    else if (_AppDataState.IsPageUnlockedForEdit)
+                    {
+                        <p class="mx-auto mb-1 tb-icon tb-icon-lock" role="button" title="برگه باز است - قفل مجدد برگه" style="color: green" @onclick="ShowPageLockConfirm"></p>
                     }
 
                 </div>
@@ -230,6 +234,16 @@
         </div>
     </div>
 </div>
+
+<UI.Components.Shared.UC.MassagePopup.MassagePopup PopupVisible="@_UnlockPopupVisible"
+                                                   PopupHeaderText="@_UnlockPopupHeaderText"
+                                                   PopupMessage="@_UnlockPopupBodyText"
+                                                   PopupClosed="@UnlockPopupClosed"
+                                                   @bind-PopupResult="@_UnlockPopupResult"
+                                                   ButtonText1="قبول"
+                                                   ButtonText2="انصراف"
+                                                   IsWarningMessage="false">
+</UI.Components.Shared.UC.MassagePopup.MassagePopup>
 
 <UI.Components.Shared.UC.MassagePopup.MassagePopup PopupVisible="@_PopupDialogVisible"
                                                    PopupHeaderText="@_PopupHeaderText"

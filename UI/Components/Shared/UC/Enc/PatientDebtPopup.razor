@@ -1,0 +1,81 @@
+﻿@using BLL.Models
+
+<DxPopup @bind-Visible="@Visible"
+         HeaderText="مراجعه‌های بدهکار بیمار"
+         Width="850px"
+         Height="70vh"
+         ShowFooter="true"
+         CloseOnOutsideClick="false"
+         Closed="@PopupClosed"
+         CssClass="rtl patient-debt-popup">
+    <BodyContentTemplate>
+        <div class="patient-debt-body">
+            @if (!string.IsNullOrWhiteSpace(Message))
+            {
+                <div class="alert alert-warning py-2 mb-2">@Message</div>
+            }
+
+            @if (Debts == null || Debts.Count == 0)
+            {
+                <div class="text-muted p-3">مانده بدهی برای بیمار ثبت نشده است.</div>
+            }
+            else
+            {
+                <div class="debt-summary mb-2">
+                    <span>تعداد مراجعه بدهکار: <b>@Debts.Count</b></span>
+                    <span>جمع مانده: <b>@Debts.Sum(x => x.RemainAmount).ToString("N0")</b></span>
+                </div>
+
+                <DxGrid Data="@Debts"
+                        KeyFieldName="EncID"
+                        ShowFilterRow="true"
+                        PageSize="10"
+                        PageSizeSelectorVisible="true"
+                        PageSizeSelectorAllRowsItemVisible="false"
+                        PagerPosition="GridPagerPosition.Bottom"
+                        AllowSelectRowByClick="true"
+                        RowClick="@DebtRowClick"
+                        CssClass="patient-debt-grid"
+                        SizeMode="SizeMode.Small"
+                        TextWrapEnabled="true">
+                    <Columns>
+                        <DxGridDataColumn Caption="انتخاب" Width="9%" TextAlignment="GridTextAlignment.Center">
+                            <CellDisplayTemplate Context="cellContext">
+                                @{
+                                    var row = (PatientDebt)cellContext.DataItem;
+                                }
+                                <DxButton Text="انتخاب" RenderStyle="ButtonRenderStyle.Primary" Click="@(() => SelectEnc(row.EncID))" />
+                            </CellDisplayTemplate>
+                        </DxGridDataColumn>
+                        <DxGridDataColumn FieldName="EncID" Caption="کد مراجعه" Width="11%" />
+                        <DxGridDataColumn FieldName="StartDate" Caption="تاریخ" Width="15%" />
+                        <DxGridDataColumn FieldName="EncTypeName" Caption="نوع" Width="10%" />
+                        <DxGridDataColumn FieldName="EncStatusName" Caption="وضعیت" Width="13%" />
+                        <DxGridDataColumn FieldName="PageCount" Caption="برگه" Width="7%" />
+                        <DxGridDataColumn FieldName="TotalAmount" Caption="کل" Width="11%" DisplayFormat="N0" />
+                        <DxGridDataColumn FieldName="PayAmount" Caption="پرداخت" Width="11%" DisplayFormat="N0" />
+                        <DxGridDataColumn FieldName="RemainAmount" Caption="مانده" Width="13%" DisplayFormat="N0" />
+                    </Columns>
+                </DxGrid>
+                <div class="text-muted small mt-2">برای رفتن به مراجعه بدهکار، دکمه «انتخاب» همان ردیف را بزنید.</div>
+            }
+        </div>
+    </BodyContentTemplate>
+    <FooterContentTemplate>
+        @if (ShowAdmissionDecision)
+        {
+            <DxButton Text="پذیرش انجام شود" RenderStyle="ButtonRenderStyle.Primary" Click="@ContinueAdmission" />
+            <DxButton Text="عدم پذیرش / تعیین تکلیف بدهی" RenderStyle="ButtonRenderStyle.Secondary" Click="@CancelAdmission" />
+        }
+        else
+        {
+            <DxButton Text="بستن" RenderStyle="ButtonRenderStyle.Primary" Click="@Close" />
+        }
+    </FooterContentTemplate>
+</DxPopup>
+
+<style>
+    .patient-debt-body { height: 100%; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+    .patient-debt-grid { flex: 1; min-height: 0; }
+    .debt-summary { display: flex; gap: 1rem; flex-wrap: wrap; color: #991b1b; background: #fff1f2; border: 1px solid #fecdd3; border-radius: 10px; padding: .5rem .75rem; }
+</style>

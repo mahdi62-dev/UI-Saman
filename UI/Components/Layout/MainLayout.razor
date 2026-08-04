@@ -1,7 +1,8 @@
-@inherits LayoutComponentBase
+﻿@inherits LayoutComponentBase
 @implements IDisposable
 @inject NavigationManager NavigationManager
 @inject AppDataState AppDataState
+@inject IJSRuntime JSRuntime
 
 <style>
     html, body, #app {
@@ -65,7 +66,7 @@
             <Items>
                 <DxGridLayoutItem Area="header" CssClass="layout-item">
                     <Template>
-                        <Header @bind-ToggleOn="@IsSidebarExpanded"/>
+                        <Header @key="@($"header-{AppDataState.DS.ModID}-{AppDataState.DS.DepID}-{AppDataState.Oper.OperID}")" @bind-ToggleOn="@IsSidebarExpanded"/>
                     </Template>
                 </DxGridLayoutItem>
                 <DxGridLayoutItem Area="sidebar" CssClass="layout-item">
@@ -88,6 +89,16 @@
 @code {
     // ───── Login check ─────
     protected bool _IsLogin = false;
+    private bool _locationSubscribed;
+    private string _sessionID = string.Empty;
+    private string _lastPersistedRoute = string.Empty;
+    private int _lastPersistedModID = -1;
+    private int _lastPersistedDepID = -1;
+    private int _lastPersistedEncID = -1;
+    private readonly BLL.AppUserSessionBLL _bllAppSession = new();
+    private readonly BLL.Enc _bllEnc = new();
+    private readonly BLL.SAC.Oper _bllOper = new();
+    private readonly BLL.Center.Center _bllCenter = new();
 
     // ───── Sidebar ─────
     private bool isMobileLayout;
@@ -123,34 +134,231 @@
         AppDataState.IsDevMode = string.Equals(
             Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT"),
             "development", StringComparison.InvariantCultureIgnoreCase);
+        AppDataState.OnChange += OnAppStateChanged;
         return Task.CompletedTask;
     }
 
-    protected override void OnAfterRender(bool firstRender)
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender) return;
-
-        // redirect به لاگین اگر کاربر وارد نشده
-        if (AppDataState.Oper.OperPersID == 0 && !AppDataState.IsDevMode)
+        if (firstRender)
         {
-            NavigationManager.NavigateTo("login", true);
-            return;
+            // بعد از F5، حتی اگر Environment اشتباهاً Development باشد، اول تلاش می‌کنیم Session کاربر را برگردانیم.
+            // مشکل Header/EncToolbar از اینجا بود که در حالت DevMode، Restore انجام نمی‌شد و OperID صفر می‌ماند.
+            if (AppDataState.Oper.OperPersID == 0)
+            {
+                var restored = await TryRestoreSessionAsync();
+                if (!restored && !AppDataState.IsDevMode)
+                {
+                    NavigationManager.NavigateTo("login", true);
+                    return;
+                }
+            }
+
+            _IsLogin = true;
+            IsSidebarExpanded = false;
+            SubscribeLocationChanged();
+            _ = SetBrowserTitleAsync();
+            StateHasChanged();
         }
 
-        _IsLogin = true;
-        IsSidebarExpanded = false;
+        if (_IsLogin && AppDataState.Oper.OperPersID > 0)
+            await PersistRouteAsync(NavigationManager.Uri);
+    }
+
+    private async Task<bool> TryRestoreSessionAsync()
+    {
+        try
+        {
+            _sessionID = await JSRuntime.InvokeAsync<string>("samanAppSession.get");
+            if (string.IsNullOrWhiteSpace(_sessionID)) return false;
+
+            var session = _bllAppSession.ValidateSession(_sessionID);
+            if (string.IsNullOrWhiteSpace(session.SessionID) || session.OperID <= 0) return false;
+
+            var oper = _bllOper.GetOperInfoModelByID(session.OperID);
+            if (oper.OperID <= 0 || oper.OperIsDisable) return false;
+
+            AppDataState.Oper = oper;
+            AppDataState.IsLoggedIn = true;
+            AppDataState.dtSACUserPermission = _bllOper.GetSACUserPermission(oper.OperID);
+            AppDataState.Center = _bllCenter.GetCenterInfo();
+
+            var restoredModID = session.ModID;
+            var restoredDepID = session.DepID;
+            var restoredEncID = session.EncID;
+
+            // اگر Session قدیمی باشد یا بعضی مقدارها را نداشته باشد، از context ذخیره‌شده مرورگر کمک می‌گیریم.
+            try
+            {
+                var ctx = await JSRuntime.InvokeAsync<BrowserSessionContext>("samanAppSession.getContext");
+                if (ctx != null)
+                {
+                    if (restoredModID <= 0) restoredModID = ctx.modId;
+                    if (restoredDepID <= 0) restoredDepID = ctx.depId;
+                    if (restoredEncID <= 0) restoredEncID = ctx.encId;
+                }
+            }
+            catch { }
+
+            if (restoredModID <= 0)
+                restoredModID = InferModIDFromRoute(NavigationManager.Uri);
+
+            AppDataState.DS.ModID = restoredModID;
+            AppDataState.DS.DepID = restoredDepID;
+
+            if (restoredEncID > 0)
+            {
+                var enc = _bllEnc.EncLoadByID(restoredEncID);
+                if (enc.EncID > 0)
+                    AppDataState.EncCur = enc;
+            }
+
+            AppDataState.NotifyStateChanged();
+
+            _bllAppSession.UpdateRoute(_sessionID, NavigationManager.Uri, AppDataState.DS.ModID, AppDataState.DS.DepID, AppDataState.EncCur.EncID);
+            await JSRuntime.InvokeVoidAsync("samanAppSession.setContext", AppDataState.DS.ModID, AppDataState.DS.DepID, NavigationManager.Uri, AppDataState.EncCur.EncID);
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private void SubscribeLocationChanged()
+    {
+        if (_locationSubscribed) return;
         NavigationManager.LocationChanged += OnLocationChanged;
-        StateHasChanged();
+        _locationSubscribed = true;
+    }
+
+    private void OnAppStateChanged()
+    {
+        _ = PersistRouteAsync(NavigationManager.Uri);
+        _ = InvokeAsync(StateHasChanged);
     }
 
     private void OnLocationChanged(object? sender, LocationChangedEventArgs args)
     {
         if (IsMobileLayout) IsSidebarExpanded = false;
+        _ = SetBrowserTitleAsync();
+        _ = PersistRouteAsync(args.Location);
         InvokeAsync(StateHasChanged);
+    }
+
+    private async Task PersistRouteAsync(string route)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(_sessionID))
+                _sessionID = await JSRuntime.InvokeAsync<string>("samanAppSession.get");
+
+            var modID = AppDataState.DS.ModID;
+            var depID = AppDataState.DS.DepID;
+            var encID = AppDataState.EncCur.EncID;
+
+            await JSRuntime.InvokeVoidAsync("samanAppSession.setContext", modID, depID, route, encID);
+
+            if (string.IsNullOrWhiteSpace(_sessionID)) return;
+            if (_lastPersistedRoute == route && _lastPersistedModID == modID && _lastPersistedDepID == depID && _lastPersistedEncID == encID) return;
+
+            _bllAppSession.UpdateRoute(_sessionID, route, modID, depID, encID);
+            _lastPersistedRoute = route;
+            _lastPersistedModID = modID;
+            _lastPersistedDepID = depID;
+            _lastPersistedEncID = encID;
+        }
+        catch
+        {
+            // ثبت route نباید روند برنامه را متوقف کند.
+        }
+    }
+
+    private static int InferModIDFromRoute(string uri)
+    {
+        var path = new Uri(uri).AbsolutePath.Trim('/').ToLowerInvariant();
+        var segments = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        var route = segments.LastOrDefault() ?? string.Empty;
+        if (string.Equals(route, "data", StringComparison.OrdinalIgnoreCase) && segments.Length >= 2)
+            route = segments[^2];
+
+        return route switch
+        {
+            "cashhome" or "cashenc" or "cashpage" or "cashreport" => 2,
+            "invhome" or "invinput" => 4,
+            "sachome" => 26,
+            "reportrun" or "reportdef" or "reportsqleditor" => 98,
+            "dashhome" or "drdash" => 99,
+            "labanswer" or "labhistory" => 10,
+            "enc" or "enccur" or "encsearch" or "page" or "attach" or "webpanel" or "drdesk1" => 9,
+            "sch" => 29,
+            _ => 0
+        };
+    }
+
+    private sealed class BrowserSessionContext
+    {
+        public int modId { get; set; }
+        public int depId { get; set; }
+        public int encId { get; set; }
+        public string route { get; set; } = string.Empty;
+    }
+
+    private async Task SetBrowserTitleAsync()
+    {
+        try
+        {
+            var pageTitle = GetPersianPageTitle(NavigationManager.Uri);
+            var titleJson = System.Text.Json.JsonSerializer.Serialize("سامان سلامت - " + pageTitle);
+            await JSRuntime.InvokeVoidAsync("eval", "document.title = " + titleJson + ";");
+        }
+        catch
+        {
+            // تنظیم عنوان مرورگر نباید روند صفحه را متوقف کند.
+        }
+    }
+
+    private static string GetPersianPageTitle(string uri)
+    {
+        var path = new Uri(uri).AbsolutePath.Trim('/').ToLowerInvariant();
+        var firstSegment = path.Split('/', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "";
+
+        return firstSegment switch
+        {
+            "" or "mp" or "mainpage" => "صفحه اصلی",
+            "enccur" => "پروفایل پذیرش",
+            "enc" => "فرم پذیرش",
+            "encsearch" => "لیست مراجعین",
+            "page" => "ثبت خدمات",
+            "sch" => "نوبت‌دهی",
+            "cashhome" => "صندوق",
+            "invhome" => "انبار",
+            "labanswer" => "جوابدهی آزمایشات",
+            "labhistory" => "سوابق آزمایشات",
+            "defmain" => "مدیریت تعاریف",
+            "sachome" => "مدیریت دسترسی",
+            "reportrun" => "گزارشات تحلیلی",
+            "calendar" => "سررسید",
+            "dashhome" => "داشبورد مدیریت مراکز",
+            "drdash" => "داشبورد پزشک",
+            "drdesk1" => "دسکتاپ پزشک",
+            "attach" => "اسکن مدارک",
+            "webpanel" => "پنل وب پزشک",
+            "login" => "ورود",
+            _ => ToPersianFallback(firstSegment)
+        };
+    }
+
+    private static string ToPersianFallback(string route)
+    {
+        if (string.IsNullOrWhiteSpace(route)) return "سامان";
+        return route.Replace('-', ' ').Replace('_', ' ');
     }
 
     public void Dispose()
     {
-        NavigationManager.LocationChanged -= OnLocationChanged;
+        AppDataState.OnChange -= OnAppStateChanged;
+        if (_locationSubscribed)
+            NavigationManager.LocationChanged -= OnLocationChanged;
     }
 }

@@ -529,3 +529,13 @@ textarea {
 }
 
 .msg { /*display: inline;*/ }
+
+/* Saman: hide DevExpress no data text */
+.dxbl-grid-empty-data-row,
+.dxbl-grid-empty-data-cell,
+.dxbl-grid-empty-data,
+.dxbl-grid-nodata,
+.dxbl-grid .dxbl-empty-data,
+.dxbl-grid .dxbl-grid-empty-text {
+    display: none !important;
+}

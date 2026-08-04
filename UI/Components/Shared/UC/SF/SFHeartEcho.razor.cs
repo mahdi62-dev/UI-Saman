@@ -16,6 +16,9 @@ public partial class SFHeartEcho : ComponentBase
     protected string _echoDate = string.Empty;
 
     private bool _PopupShowReport = false, _EnableSave = true;
+    protected bool _CloseConfirmPopupVisible;
+    protected bool _CloseConfirmResult;
+    private bool _CloseConfirmSaveRequested;
     private List<BLL.Models.ADR> AdrSFEchoAorticRootSizeList = new();
     private List<BLL.Models.ADR> AdrSFEchoChamberList = new();
     private List<BLL.Models.ADR> AdrSFEchoDiastolicFunctionList = new();
@@ -212,9 +215,47 @@ public partial class SFHeartEcho : ComponentBase
 
     protected void DoCancel()
     {
-        if (SFRecID == -1) NavigationManager.NavigateTo("./Page");
+        _CloseConfirmResult = false;
+        _CloseConfirmSaveRequested = false;
+        _CloseConfirmPopupVisible = true;
+    }
 
-        if (SFRecID >= 0) SFClose();
+    private Task CloseConfirmResultChanged(bool result)
+    {
+        _CloseConfirmResult = result;
+        _CloseConfirmSaveRequested = result;
+        return Task.CompletedTask;
+    }
+
+    private async Task CloseConfirmClosed()
+    {
+        _CloseConfirmPopupVisible = false;
+
+        if (_CloseConfirmSaveRequested)
+        {
+            _EnableSave = false;
+            LoadingPanelText = "در حال ذخیره ...";
+            PanelVisible = true;
+
+            await Task.Run(() => DoSave());
+
+            PanelVisible = false;
+            _EnableSave = true;
+        }
+
+        await CloseWithoutConfirm();
+    }
+
+    private async Task CloseWithoutConfirm()
+    {
+        if (SFRecID == -1)
+        {
+            NavigationManager.NavigateTo("./Page");
+            return;
+        }
+
+        if (SFRecID >= 0)
+            await SFClose();
     }
 
     #region Inject

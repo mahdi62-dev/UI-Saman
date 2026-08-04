@@ -1,0 +1,198 @@
+@page "/InpatientWard"
+@using BLL.Models
+@layout MainLayout
+
+<PageTitle>سامان سلامت - بخش بستری</PageTitle>
+
+<div class="inw-page rtl">
+    <div class="card shadow inw-shell">
+        <div class="card-body inw-body">
+            <div class="inw-toolbar border-bottom">
+                <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain">
+                    <TitleTemplate>
+                        <div>
+                            <h6 class="title mb-0">بخش بستری</h6>
+                            <small class="text-muted">نمای جامع بیماران بستری، تخت‌ها و عملیات بالینی بخش</small>
+                        </div>
+                    </TitleTemplate>
+                    <Items>
+                        @if (CanWardToolbar("Toolbar.InpatientWard.Refresh"))
+                        {
+                            <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-refresh" Tooltip="بارگذاری" Click="@LoadData" />
+                        }
+                        @if (CanWardToolbar("Toolbar.InpatientWard.FinalAdmission"))
+                        {
+                            <DxToolbarItem IconCssClass="tb-icon tb-icon-check-circle" Tooltip="تایید نهایی پذیرش بستری" Click="@FinalizeAdmission" Enabled="@(_selectedPatient != null && !CanClinicalOperations)" />
+                        }
+                        @if (CanWardToolbar("Toolbar.InpatientWard.Service"))
+                        {
+                            <DxToolbarItem IconCssClass="tb-icon tb-icon-servicereg" Tooltip="ثبت خدمت" Click="@OpenServicePage" Enabled="@CanClinicalOperations" />
+                        }
+                        @if (CanWardToolbar("Toolbar.InpatientWard.Drug"))
+                        {
+                            <DxToolbarItem IconCssClass="tb-icon tb-icon-pills" Tooltip="دارو و لوازم" Click="@OpenDrugPage" Enabled="@CanClinicalOperations" />
+                        }
+                        @if (CanWardToolbar("Toolbar.InpatientWard.Order"))
+                        {
+                            <DxToolbarItem IconCssClass="tb-icon tb-icon-document" Tooltip="اوردر پزشک" Click="@(() => ShowComingSoon("اوردر پزشک"))" Enabled="@(_selectedPatient != null)" />
+                        }
+                        @if (CanWardToolbar("Toolbar.InpatientWard.Vital"))
+                        {
+                            <DxToolbarItem IconCssClass="tb-icon tb-icon-check-circle" Tooltip="علائم حیاتی" Click="@(() => ShowComingSoon("علائم حیاتی"))" Enabled="@(_selectedPatient != null)" />
+                        }
+                        @if (CanWardToolbar("Toolbar.InpatientWard.NursingNote"))
+                        {
+                            <DxToolbarItem IconCssClass="tb-icon tb-icon-edit" Tooltip="یادداشت پرستاری" Click="@(() => ShowComingSoon("یادداشت پرستاری"))" Enabled="@(_selectedPatient != null)" />
+                        }
+                        @if (CanWardToolbar("Toolbar.InpatientWard.TransferBed"))
+                        {
+                            <DxToolbarItem IconCssClass="tb-icon tb-icon-transfer-files" Tooltip="جابجایی تخت" Click="@(() => ShowComingSoon("جابجایی تخت"))" Enabled="@(_selectedPatient != null)" />
+                        }
+                        @if (CanWardToolbar("Toolbar.InpatientWard.Profile"))
+                        {
+                            <DxToolbarItem IconCssClass="tb-icon tb-icon-enccur-profile" Tooltip="پرونده بیمار" Click="@OpenPatientProfile" Enabled="@(_selectedPatient != null)" />
+                        }
+                    </Items>
+                </DxToolbar>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(_message))
+            {
+                <div class="alert @(_messageIsError ? "alert-danger" : "alert-info") py-2 my-2">@_message</div>
+            }
+
+            <div class="inw-kpi-row">
+                <div class="inw-kpi inw-kpi-primary"><span>بیماران بستری</span><strong>@TotalPatients</strong></div>
+                <div class="inw-kpi inw-kpi-success"><span>تخت خالی</span><strong>@TotalFreeBeds</strong></div>
+                <div class="inw-kpi inw-kpi-danger"><span>تخت اشغال</span><strong>@TotalOccupiedBeds</strong></div>
+                <div class="inw-kpi inw-kpi-secondary"><span>بلوکه/غیرفعال</span><strong>@TotalBlockedBeds</strong></div>
+                <div class="inw-kpi inw-kpi-warning"><span>اشغال کل</span><strong>@TotalOccupancy.ToString("0.##")%</strong></div>
+            </div>
+
+            <div class="inw-layout">
+                <aside class="inw-ward-panel">
+                    <div class="inw-panel-title">
+                        <span>بخش‌های مجاز</span>
+                        <DxButton Text="همه" SizeMode="SizeMode.Small" RenderStyle="ButtonRenderStyle.Secondary" Click="@(() => SelectWard(null))" />
+                    </div>
+                    <div class="inw-ward-search p-2 border-bottom">
+                        <input class="form-control form-control-sm" placeholder="جستجوی بخش..." value="@_wardSearchText" @oninput="@WardSearchChanged" />
+                    </div>
+                    <div class="inw-ward-list">
+                        @foreach (var w in FilteredSummaryList)
+                        {
+                            <div class="inw-ward-card @(_selectedWard?.WardID == w.WardID ? "active" : "")" @onclick="@(() => SelectWard(w))" role="button">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <strong>@w.WardName</strong>
+                                    <span class="badge bg-primary">@w.PatientCount بیمار</span>
+                                </div>
+                                <div class="inw-ward-metrics">
+                                    <span class="text-success">خالی: @w.FreeBedCount</span>
+                                    <span class="text-danger">پر: @w.OccupiedBedCount</span>
+                                    <span class="text-secondary">بلوکه: @w.BlockedBedCount</span>
+                                </div>
+                                <div class="progress mt-2" style="height:6px">
+                                    <div class="progress-bar bg-info" style="width:@w.OccupancyPercent%"></div>
+                                </div>
+                                <small class="text-muted">اشغال: @w.OccupancyPercent.ToString("0.##")%</small>
+                            </div>
+                        }
+                    </div>
+                </aside>
+
+                <main class="inw-main-panel">
+                    <div class="inw-filter-bar">
+                        <div class="input-group input-group-sm inw-search">
+                            <span class="input-group-text">جستجو</span>
+                            <input class="form-control" placeholder="کد پذیرش، نام، نام خانوادگی، کد ملی..." value="@_searchText" @oninput="@SearchChanged" />
+                        </div>
+                        <DxButton Text="@(_showOnlyRiskPatients ? "نمایش همه بیماران" : "بیماران ریسکی")" RenderStyle="@(_showOnlyRiskPatients ? ButtonRenderStyle.Warning : ButtonRenderStyle.Secondary)" SizeMode="SizeMode.Small" Click="@ToggleRiskPatients" />
+                    </div>
+
+                    @if (_selectedWard != null)
+                    {
+                        <div class="alert alert-light border py-2 mb-2 small">
+                            بخش انتخاب‌شده: <strong>@_selectedWard.WardName</strong>
+                            <span class="text-muted mx-2">|</span>
+                            بیماران بارگذاری‌شده: <strong>@_patientList.Count</strong>
+                            <span class="text-muted mx-2">|</span>
+                            قابل نمایش با فیلتر فعلی: <strong>@FilteredPatients.Count()</strong>
+                        </div>
+                    }
+
+                    <div class="inw-patient-table-wrap">
+                        <table class="table table-sm table-hover align-middle inw-table">
+                            <thead class="table-light">
+                            <tr>
+                                <th>کد پذیرش</th>
+                                <th>بیمار</th>
+                                <th>سن/جنس</th>
+                                <th>بخش</th>
+                                <th>اتاق/تخت</th>
+                                <th>تشخیص</th>
+                                <th>وضعیت</th>
+                                <th>ریسک‌ها</th>
+                                <th>همراه/اضطراری</th>
+                                <th>مدت</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            @foreach (var p in FilteredPatients)
+                            {
+                                <tr class="@PatientRowClass(p)" role="button" @onclick="@(() => SelectPatient(p))">
+                                    <td><strong>@p.EncID</strong><br /><small class="text-muted">@p.StartDate</small></td>
+                                    <td><strong>@p.FullName</strong><br /><small class="text-muted">@p.NationalCode</small></td>
+                                    <td>@p.Age سال<br /><small>@p.GenderName</small></td>
+                                    <td>@p.WardName</td>
+                                    <td>@p.RoomName<br /><strong>@p.BedDisplayName</strong></td>
+                                    <td>@p.AdmissionDiagnosis<br /><small class="text-muted">@p.ICD10Code</small></td>
+                                    <td><span class="badge @(p.EncStatus >= 23 ? "bg-success" : "bg-warning text-dark")">@p.EncStatusName</span></td>
+                                    <td>
+                                        @if (p.IsolationRequired) { <span class="badge bg-danger me-1">ایزوله</span> }
+                                        @if (p.FallRisk) { <span class="badge bg-warning text-dark me-1">سقوط</span> }
+                                        @if (p.PressureUlcerRisk) { <span class="badge bg-warning text-dark me-1">زخم</span> }
+                                        @if (p.InfectionRisk) { <span class="badge bg-danger me-1">عفونت</span> }
+                                    </td>
+                                    <td>@p.CompanionFullName<br /><small class="text-muted">@p.EmergencyContactMobile</small></td>
+                                    <td>@p.StayDays روز</td>
+                                </tr>
+                            }
+                            @if (!FilteredPatients.Any())
+                            {
+                                <tr><td colspan="9" class="text-center text-muted py-4">بیماری برای نمایش وجود ندارد.</td></tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                </main>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .inw-page { height: 100%; min-height: 0; overflow: hidden; }
+    .inw-shell, .inw-body { height: 100%; min-height: 0; overflow: hidden; }
+    .inw-body { display: flex; flex-direction: column; padding: .75rem 1rem; }
+    .inw-toolbar { flex: 0 0 auto; }
+    .inw-kpi-row { display: grid; grid-template-columns: repeat(5, minmax(130px, 1fr)); gap: .6rem; padding: .65rem 0; flex: 0 0 auto; }
+    .inw-kpi { border-radius: 14px; padding: .75rem; background: #fff; border: 1px solid #edf2f7; box-shadow: 0 8px 20px rgba(15,23,42,.05); display: flex; justify-content: space-between; align-items: center; }
+    .inw-kpi span { color: #64748b; font-size: .78rem; }
+    .inw-kpi strong { font-size: 1.15rem; }
+    .inw-kpi-primary strong { color:#2563eb; } .inw-kpi-success strong { color:#16a34a; } .inw-kpi-danger strong { color:#dc2626; } .inw-kpi-secondary strong { color:#64748b; } .inw-kpi-warning strong { color:#d97706; }
+    .inw-layout { flex: 1; min-height: 0; display: flex; gap: .75rem; overflow: hidden; }
+    .inw-ward-panel { width: 330px; min-width: 330px; height: 100%; display: flex; flex-direction: column; overflow: hidden; border: 1px solid #edf2f7; border-radius: 14px; background: #fff; }
+    .inw-panel-title { padding: .65rem .75rem; border-bottom: 1px solid #edf2f7; display: flex; justify-content: space-between; align-items: center; font-weight: 700; }
+    .inw-ward-list { flex: 1; min-height: 0; overflow: auto; padding: .55rem; }
+    .inw-ward-card { border: 1px solid #edf2f7; border-radius: 12px; padding: .65rem; margin-bottom: .55rem; background: #fff; transition: all .15s ease; }
+    .inw-ward-card:hover, .inw-ward-card.active { border-color: #38bdf8; background: #f0f9ff; box-shadow: 0 8px 18px rgba(14,165,233,.12); }
+    .inw-ward-metrics { display: flex; gap: .65rem; font-size: .75rem; margin-top: .4rem; flex-wrap: wrap; }
+    .inw-main-panel { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; overflow: hidden; }
+    .inw-filter-bar { flex: 0 0 auto; display: flex; gap: .5rem; align-items: center; padding: .55rem; border: 1px solid #edf2f7; border-radius: 14px; background: #fff; margin-bottom: .55rem; }
+    .inw-search { max-width: 520px; }
+    .inw-patient-table-wrap { flex: 1; min-height: 0; overflow: auto; border: 1px solid #edf2f7; border-radius: 14px; background: #fff; }
+    .inw-table { font-size: .78rem; white-space: nowrap; margin-bottom: 0; }
+    .inw-table thead { position: sticky; top: 0; z-index: 1; }
+    .inw-table th, .inw-table td { padding: .45rem .55rem; vertical-align: middle; }
+    @@media(max-width: 1200px) { .inw-layout { flex-direction: column; overflow: auto; } .inw-ward-panel { width: 100%; min-width: 0; min-height: 260px; } .inw-kpi-row { grid-template-columns: repeat(2, 1fr); } }
+</style>

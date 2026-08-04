@@ -86,8 +86,8 @@
                             </div>
                             <div class="filter-btn-wrapper">
                                 <DxButton RenderStyle="ButtonRenderStyle.Primary"
-                                          IconCssClass="tb-icon tb-icon-search"
-                                          Text="چاپ"
+                                          IconCssClass="tb-icon tb-icon-report"
+                                          Text="اجرای گزارش"
                                           Click="@DoRepRun" />
                             </div>
                         </div>
@@ -101,6 +101,7 @@
                                 PageSize="@GridPageSize"
                                 PagerPosition="GridPagerPosition.Bottom"
                                 PageSizeSelectorVisible="true"
+                                PageSizeSelectorAllRowsItemVisible="false"
                                 CustomizeSummaryDisplayText="GridCustomizeSummaryDisplayText"
                                 SizeMode="SizeMode.Small"
                                 ShowGroupPanel="true"
@@ -312,6 +313,21 @@
     </FooterContentTemplate>
 </DxPopup>
 
+<DxPopup @bind-Visible="@_SqlErrorPopupVisible"
+         HeaderText="خطای اجرای SQL گزارش"
+         Width="70vw"
+         Height="70vh"
+         ShowFooter="true"
+         CloseOnOutsideClick="false"
+         CssClass="rtl">
+    <BodyContentTemplate>
+        <pre class="report-sql-error-box">@_SqlErrorText</pre>
+    </BodyContentTemplate>
+    <FooterContentTemplate>
+        <DxButton Text="بستن" RenderStyle="ButtonRenderStyle.Primary" Click="@(() => _SqlErrorPopupVisible = false)" />
+    </FooterContentTemplate>
+</DxPopup>
+
 <style>
     /* ==================== صفحه اصلی ==================== */
     .report-page {
@@ -478,8 +494,28 @@
     /* ==================== اسکرول گرید ==================== */
     .grid-scroll {
         flex: 1;
+        min-height: 320px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .report-grid {
+        flex: 1;
+        height: 100% !important;
         min-height: 0;
-        overflow: auto;
+        overflow: hidden;
+    }
+
+    .report-grid .dxbl-grid {
+        height: 100% !important;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .report-grid .dxbl-grid-table {
+        width: 100% !important;
     }
 
         .grid-scroll::-webkit-scrollbar {
@@ -726,6 +762,21 @@
     .rtl {
         direction: rtl;
         text-align: right;
+    }
+
+    .report-sql-error-box {
+        direction: ltr;
+        text-align: left;
+        white-space: pre-wrap;
+        overflow: auto;
+        height: 100%;
+        min-height: 45vh;
+        background: #1e1e1e;
+        color: #ffdddd;
+        border-radius: 8px;
+        padding: 12px;
+        font-family: Consolas, 'Courier New', monospace;
+        font-size: 0.85rem;
     }
 </style>
 

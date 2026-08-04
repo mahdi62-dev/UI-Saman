@@ -31,6 +31,8 @@ public partial class ReportRun : ComponentBase, IDisposable
     protected string PageTitle = "/ گزارشگیری";
     protected string ReportSelectName = "";
     protected string SelectedReport = "";
+    protected bool _SqlErrorPopupVisible;
+    protected string _SqlErrorText = string.Empty;
     protected DxTreeView treeView;
     protected int Year { get; set; }
     protected int Mon { get; set; }
@@ -95,14 +97,42 @@ public partial class ReportRun : ComponentBase, IDisposable
         reportRun.FilterCaption = "";
     }
 
-    private void DoRepRun()
+    private async Task DoRepRun()
     {
-        reportRun.FilterCaption = "";
-        GetFilterControls();
-        TSQL = reportRun.TSQL;
-        TSQL = TSQL.Replace("--filter--", RepFilter ?? "");
-        dtRepResult = bllReportRun.RepRun(reportRun.RepType, Date1, Date2, Year, Mon, TSQL);
-        reportRun.FilterCaption = Date + StartDate + EndDate;
+        try
+        {
+            _SqlErrorPopupVisible = false;
+            _SqlErrorText = string.Empty;
+
+            reportRun.FilterCaption = "";
+            GetFilterControls();
+            TSQL = reportRun.TSQL ?? string.Empty;
+            TSQL = TSQL.Replace("--filter--", RepFilter ?? "");
+            dtRepResult = bllReportRun.RepRun(reportRun.RepType, Date1, Date2, Year, Mon, TSQL);
+            reportRun.FilterCaption = Date + StartDate + EndDate;
+
+            await InvokeAsync(StateHasChanged);
+            await Task.Delay(100);
+            await CalculateGridPageSize();
+            MyGrid?.AutoFitColumnWidths();
+        }
+        catch (Exception ex)
+        {
+            dtRepResult = new DataTable();
+            _SqlErrorText = BuildSqlErrorText(ex, TSQL);
+            _SqlErrorPopupVisible = true;
+        }
+    }
+
+    private static string BuildSqlErrorText(Exception ex, string? tsql)
+    {
+        var msg = ex.Message;
+        if (ex.InnerException != null)
+            msg += Environment.NewLine + ex.InnerException.Message;
+
+        return "خطا در اجرای کوئری گزارش:" + Environment.NewLine + Environment.NewLine +
+               msg + Environment.NewLine + Environment.NewLine +
+               "TSQL:" + Environment.NewLine + (tsql ?? string.Empty);
     }
 
     private void GetFilterControls()
@@ -257,7 +287,11 @@ public partial class ReportRun : ComponentBase, IDisposable
 
     private const string ReportRunJs = @"
 window.reportRun = window.reportRun || {
-    getGridHeight: function (element) { return element ? element.clientHeight : 600; },
+    getGridHeight: function (element) {
+        if (!element) return 600;
+        const h = element.clientHeight || element.offsetHeight || 600;
+        return h;
+    },
     _handler: null,
     initResize: function (dotNetRef) {
         if (this._handler) window.removeEventListener('resize', this._handler);
@@ -565,7 +599,9 @@ ${container.innerHTML}
         try
         {
             var height = await JS.InvokeAsync<double>("reportRun.getGridHeight", gridContainer);
-            var rows = (int)Math.Max(10, (height - 120) / 36);
+            // ارتفاع‌های ثابت گرید: toolbar + group panel + filter row + header + pager + summary
+            // تعداد ردیف بر اساس فضای واقعی صفحه محاسبه می‌شود تا pager و بدنه گرید ثابت بمانند.
+            var rows = (int)Math.Max(5, Math.Floor((height - 170) / 34));
             if (rows != GridPageSize) { GridPageSize = rows; StateHasChanged(); }
         }
         catch { }

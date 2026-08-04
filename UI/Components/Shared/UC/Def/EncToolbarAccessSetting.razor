@@ -1,0 +1,176 @@
+@page "/EncToolbarAccessSetting"
+@using BLL.Models
+@using Microsoft.AspNetCore.Components.Forms
+
+@layout MainLayout
+
+<div class="enc-toolbar-access-page rtl">
+    <div class="card shadow enc-toolbar-access-card">
+        <div class="card-body enc-toolbar-access-body">
+            <div class="border-bottom enc-toolbar-access-toolbar">
+                <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain">
+                    <TitleTemplate Context="toolbarAccessTitleContext">
+                        <div>
+                            <h6 class="title mb-0">تنظیم دسترسی آیتم‌های تولبار پذیرش</h6>
+                            <small class="text-muted">بر اساس واحد ModID و در صورت نیاز بخش DepID</small>
+                        </div>
+                    </TitleTemplate>
+                    <Items>
+                        <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره تنظیمات" Click="@DoSave" Enabled="@CanSave" />
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-refresh" Tooltip="بارگذاری مجدد" Click="@LoadSettings" />
+                    </Items>
+                </DxToolbar>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(_message))
+            {
+                <div class="alert @(_messageIsError ? "alert-danger" : "alert-success") py-2 my-2">@_message</div>
+            }
+
+            <div class="access-filter-card">
+                <div class="row gx-2 gy-1 align-items-end">
+                    <div class="col-lg-5 col-md-6 col-sm-12">
+                        <label class="control-label">واحد / Mod</label>
+                        <DxComboBox Data="@_modList"
+                                    Value="@_selectedModID"
+                                    ValueChanged="@((int value) => OnModChanged(value))"
+                                    TextFieldName="Name"
+                                    ValueFieldName="ID"
+                                    ListRenderMode="ListRenderMode.Entire"
+                                    FilteringMode="DataGridFilteringMode.Contains"
+                                    DropDownWidthMode="DropDownWidthMode.EditorWidth" />
+                    </div>
+                    <div class="col-lg-2 col-md-3 col-sm-12">
+                        <label class="control-label">DepID</label>
+                        <InputNumber class="form-control form-control-sm" @bind-Value="@_selectedDepID" />
+                    </div>
+                    <div class="col-lg-3 col-md-3 col-sm-12">
+                        <DxButton Text="اعمال / بارگذاری" RenderStyle="ButtonRenderStyle.Primary" CssClass="w-100 access-load-btn" Click="@LoadSettings" />
+                    </div>
+                    <div class="col-lg-2 col-md-12 col-sm-12">
+                        <small class="text-muted">DepID=0 یعنی همه بخش‌ها</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="access-grid-wrap">
+                <DxGrid Data="@_items"
+                        KeyFieldName="ActionNameEn"
+                        PageSize="20"
+                        PageSizeSelectorVisible="true"
+                        PageSizeSelectorAllRowsItemVisible="false"
+                        PagerPosition="GridPagerPosition.Bottom"
+                        ShowFilterRow="true"
+                        FilterMenuButtonDisplayMode="GridFilterMenuButtonDisplayMode.Default"
+                        CssClass="access-grid"
+                        ColumnCaptionAlignment="GridTextAlignment.Right"
+                        TextWrapEnabled="true"
+                        VirtualScrollingEnabled="false">
+                    <Columns>
+                        <DxGridDataColumn Caption="نمایش" FieldName="IsVisible" Width="8%" TextAlignment="GridTextAlignment.Center">
+                            <CellDisplayTemplate>
+                                @{
+                                    var item = (EncToolbarAccess)context.DataItem;
+                                }
+                                <DxCheckBox Checked="@item.IsVisible"
+                                            CheckedChanged="@((bool value) => OnVisibleChanged(item, value))" />
+                            </CellDisplayTemplate>
+                        </DxGridDataColumn>
+                        <DxGridDataColumn Caption="عنوان" FieldName="Caption" Width="24%" />
+                        <DxGridDataColumn Caption="کلید" FieldName="ActionNameEn" Width="30%" />
+                        <DxGridDataColumn Caption="ModID" FieldName="ModID" Width="8%" />
+                        <DxGridDataColumn Caption="DepID" FieldName="DepID" Width="8%" />
+                        <DxGridDataColumn Caption="غیرفعال" FieldName="IsDisable" Width="8%" TextAlignment="GridTextAlignment.Center">
+                            <CellDisplayTemplate>
+                                @{
+                                    var item = (EncToolbarAccess)context.DataItem;
+                                }
+                                <DxCheckBox Checked="@item.IsDisable"
+                                            CheckedChanged="@((bool value) => OnDisableChanged(item, value))" />
+                            </CellDisplayTemplate>
+                        </DxGridDataColumn>
+                    </Columns>
+                </DxGrid>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .enc-toolbar-access-page {
+        height: 100%;
+        min-height: 0;
+        overflow: hidden;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    .enc-toolbar-access-card,
+    .enc-toolbar-access-body {
+        height: 100%;
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    .enc-toolbar-access-body {
+        display: flex;
+        flex-direction: column;
+        padding: .75rem 1rem;
+    }
+
+    .enc-toolbar-access-toolbar,
+    .access-filter-card {
+        flex: 0 0 auto;
+    }
+
+    .access-filter-card {
+        background: #fff;
+        border: 1px solid #edf2f7;
+        border-radius: 12px;
+        padding: .65rem;
+        margin-top: .5rem;
+    }
+
+        .access-filter-card .control-label {
+            font-size: .8rem;
+            color: #475569;
+            margin-bottom: .15rem;
+        }
+
+    .access-load-btn {
+        min-height: 30px;
+        height: 30px;
+        padding-block: .15rem;
+    }
+
+    .access-grid-wrap {
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+        border-radius: 12px;
+        margin-top: .5rem;
+    }
+
+    .access-grid {
+        height: 100%;
+        min-height: 0;
+        font-size: .8rem;
+    }
+
+        .access-grid .dxbl-grid-table {
+            width: 100% !important;
+            table-layout: fixed;
+        }
+
+        .access-grid th {
+            font-size: .72rem !important;
+            line-height: 1.05;
+        }
+
+        .access-grid th,
+        .access-grid td {
+            white-space: normal !important;
+            overflow-wrap: anywhere;
+            padding-inline: .25rem !important;
+        }
+</style>

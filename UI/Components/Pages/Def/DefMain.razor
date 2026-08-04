@@ -1,51 +1,202 @@
-﻿@page "/DefMain"
+@page "/DefMain"
 
 @layout MainLayout
 
 @inject NavigationManager UriHelper
 <PageTitle>سامان سلامت - @PageTitle</PageTitle>
 
+<div class="container-fluid def-page">
+    <div class="row g-3 def-row">
 
-<div class="container-fluid h-99">
-    <div class="row h-99">
-        <div class="col-md-3 col-sm-12 stretch-card">
-            <div class="card shadow h-99">
+        <!-- راست: Tree - پنل لیست تنظیمات -->
+        <div class="def-col @(isDefListExpanded ? "expanded" : "collapsed")"
+             @onmouseenter="ExpandDefList"
+             @onmouseleave="CollapseDefList">
+
+            <span class="def-col-label">لیست تنظیمات</span>
+
+            <div class="card def-card h-100">
                 <div class="card-body shadow">
-                    <div class="col-md-12 text-center">
-                        <h5 class="card-title">لیست تنظیمات</h5>
+                    <div class="col-md-12 text-center h-100 d-flex flex-column">
+                        <h5 class="card-title text-center w-100 mb-0">لیست تنظیمات</h5>
 
-                        <DxTreeView @ref="@treeDefList"
-                                    Data="@AdrDefineList"
-                                    AnimationType="LayoutAnimationType.Slide"
-                                    FilterMinLength="2"
-                                    ShowFilterPanel="true"
-                                    Target="_blank"
-                                    FilterMode="NavigationFilterMode.EntireBranch"
-                                    AllowSelectNodes="true"
-                                    SelectionChanged="@DefTreeSelectChanged"
-                                    CssClass="rtl"
-                                    NodeExpandCollapseAction="TreeViewNodeExpandCollapseAction.NodeClick"
-                                    CollapseButtonIconCssClass="oi oi-minus"
-                                    ExpandButtonIconCssClass="oi oi-plus">
-                            <DataMappings>
-                                <DxTreeViewDataMapping Text="Name"
-                                                       Key="ID"
-                                                       ParentKey="ParentID"
-                                                       Target="SelectedGroup"/>
-                            </DataMappings>
-                        </DxTreeView>
-
+                        <div class="def-tree-scroll rtl mt-2">
+                            <DxTreeView @ref="@treeDefList"
+                                        Data="@AdrDefineList"
+                                        AnimationType="LayoutAnimationType.Slide"
+                                        FilterMinLength="2"
+                                        ShowFilterPanel="true"
+                                        Target="_blank"
+                                        FilterMode="NavigationFilterMode.EntireBranch"
+                                        AllowSelectNodes="true"
+                                        SelectionChanged="@DefTreeSelectChanged"
+                                        CssClass="rtl w-100"
+                                        NodeExpandCollapseAction="TreeViewNodeExpandCollapseAction.NodeClick"
+                                        CollapseButtonIconCssClass="oi oi-minus"
+                                        ExpandButtonIconCssClass="oi oi-plus">
+                                <DataMappings>
+                                    <DxTreeViewDataMapping Text="Name"
+                                                           Key="ID"
+                                                           ParentKey="ParentID"
+                                                           Target="SelectedGroup" />
+                                </DataMappings>
+                            </DxTreeView>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
 
-
-        <div class="col-md-9 col-sm-12 stretch-card">
-            @if (selectedType is not null)
-            {
-                <DynamicComponent Type="selectedType"/>
-            }
+        <!-- چپ: محتوای انتخاب‌شده -->
+        <div class="def-col-content @(isDefListExpanded ? "content-shrink" : "content-expand")">
+            <div class="card def-card h-100">
+                <div class="card-body shadow def-content-body">
+                    @if (selectedType is not null)
+                    {
+                        <DynamicComponent Type="selectedType" />
+                    }
+                </div>
+            </div>
         </div>
     </div>
 </div>
+
+<style>
+    .def-page {
+        padding: 0.75rem;
+        margin: 0;
+        height: calc(100vh - 60px);
+        overflow: hidden;
+        background: #f8f9fa;
+    }
+
+    .def-row {
+        height: 100%;
+        margin: 0 !important;
+        flex-wrap: nowrap;
+    }
+
+    .def-col {
+        transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        padding: 0 !important;
+        margin: 0 !important;
+        height: 100%;
+        overflow: hidden;
+    }
+
+        .def-col.expanded {
+            width: 340px;
+            min-width: 340px;
+        }
+
+        .def-col.collapsed {
+            width: 56px;
+            min-width: 56px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+            .def-col.collapsed .def-card {
+                display: none;
+            }
+
+    .def-col-label {
+        display: none;
+        color: white;
+        font-size: 1rem;
+        font-weight: 600;
+        white-space: nowrap;
+        writing-mode: vertical-rl;
+        transform: rotate(180deg);
+        letter-spacing: 2px;
+        user-select: none;
+    }
+
+    .def-col.collapsed .def-col-label {
+        display: block;
+    }
+
+    .def-col-content {
+        flex: 1;
+        padding: 0 !important;
+        margin: 0 !important;
+        height: 100%;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        min-width: 0;
+    }
+
+        .def-col-content.content-shrink,
+        .def-col-content.content-expand {
+            margin-right: 12px !important;
+        }
+
+    .def-card {
+        border: none;
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        background: white;
+        height: 100%;
+        animation: defSlideIn 0.4s ease-out;
+    }
+
+        .def-card .card-body {
+            padding: 1rem;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+    @@keyframes defSlideIn {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .def-tree-scroll {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+        padding-right: 4px;
+    }
+
+        .def-tree-scroll::-webkit-scrollbar,
+        .def-content-body::-webkit-scrollbar {
+            width: 6px;
+            height: 8px;
+        }
+
+        .def-tree-scroll::-webkit-scrollbar-track,
+        .def-content-body::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+
+        .def-tree-scroll::-webkit-scrollbar-thumb,
+        .def-content-body::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px;
+        }
+
+            .def-tree-scroll::-webkit-scrollbar-thumb:hover,
+            .def-content-body::-webkit-scrollbar-thumb:hover {
+                background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+            }
+
+    .def-content-body {
+        overflow: auto;
+    }
+</style>

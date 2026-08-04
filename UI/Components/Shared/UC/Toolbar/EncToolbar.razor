@@ -1,29 +1,118 @@
 ﻿@if (!_AppDataState.IsMobileLayout)
 {
-    <DxToolbarItem BeginGroup="true" Name="Center" IconCssClass="tb-icon tb-icon-encprofile" Tooltip="پروفایل" Click="@DoEncCur"/>
-    <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-encnew" Tooltip="پذیرش" Click="@DoEncNew"/>
-    <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-servicereg" Tooltip="ثبت سرویس" Click="@DoPage"/>
-    @* <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-service-drug" Tooltip="ثبت دارو و لوازم" Click="@DoDrug" /> *@
-    <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-calendar" Tooltip="نوبت دهی" Click="@DoSch"/>
-    <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-encsearch" Tooltip="لیست مراجعین" Click="@DoEncSearch"/>
-    <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-attach" Tooltip="اسکن مدارک" Click="@DoAttach"/>
-    <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-drdesk" Tooltip="Dr Desktop" Click="@DoDrDesk"/>
-    <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-dremr" Tooltip="Dr EMR" Click="@DoWebPanel"/>
+    @if (IsInpatientAdmissionToolbar)
+    {
+        @if (Can("Toolbar.Enc.Profile"))
+        {
+            <DxToolbarItem BeginGroup="true" Name="Center" IconCssClass="tb-icon tb-icon-encprofile" Tooltip="لیست/پروفایل بیماران بستری" Click="@DoEncCur" />
+        }
+        @if (Can("Toolbar.Enc.New"))
+        {
+            <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-hospital-reception" Tooltip="پذیرش بستری" Click="@DoEncNew" />
+        }
+    }
+    else
+    {
+        @if (Can("Toolbar.Enc.Profile"))
+        {
+            <DxToolbarItem BeginGroup="true" Name="Center" IconCssClass="tb-icon tb-icon-encprofile" Tooltip="پروفایل" Click="@DoEncCur" />
+        }
+        @if (Can("Toolbar.Enc.New"))
+        {
+            <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-encnew" Tooltip="پذیرش" Click="@DoEncNew" />
+        }
+        @if (Can("Toolbar.Enc.Page"))
+        {
+            <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-servicereg" Tooltip="ثبت سرویس" Click="@DoPage" />
+        }
+        @if (Can("Toolbar.Enc.Sch"))
+        {
+            <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-calendar" Tooltip="نوبت دهی" Click="@DoSch" />
+        }
+        @if (Can("Toolbar.Enc.Search"))
+        {
+            <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-encsearch" Tooltip="لیست مراجعین" Click="@DoEncSearch" />
+        }
+        @if (Can("Toolbar.Enc.Attach"))
+        {
+            <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-attach" Tooltip="اسکن مدارک" Click="@DoAttach" />
+        }
+        @if (Can("Toolbar.Enc.LabAnswer"))
+        {
+            <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-analytics" Tooltip="جوابدهی آزمایشات" Click="@DoLabAnswer" />
+        }
+        @if (Can("Toolbar.Enc.LabHistory"))
+        {
+            <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-report-list" Tooltip="سوابق آزمایشات بیمار" Click="@DoLabHistory" />
+        }
+        @if (Can("Toolbar.Enc.DrDesk"))
+        {
+            <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-drdesk" Tooltip="Dr Desktop" Click="@DoDrDesk" />
+        }
+        @if (Can("Toolbar.Enc.WebPanel"))
+        {
+            <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-dremr" Tooltip="Dr EMR" Click="@DoWebPanel" />
+        }
+    }
 }
 else
 {
     <DxToolbarItem BeginGroup="true" IconCssClass="tb-icon tb-icon-home-1" Alignment="ToolbarItemAlignment.Left">
         <Items>
-
-            <DxToolbarItem BeginGroup="true" Name="Center" IconCssClass="tb-icon tb-icon-encprofile" Tooltip="پروفایل" Text="پروفایل" Click="@DoEncCur"/>
-            <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-encnew" Tooltip="پذیرش" Text="پذیرش" Click="@DoEncNew"/>
-            <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-servicereg" Tooltip="ثبت سرویس" Text="ثبت سرویس" Click="@DoPage"/>
-            <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-calendar" Tooltip="نوبت دهی" Text="نوبت دهی" Click="@DoSch"/>
-            <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-encsearch" Tooltip="لیست مراجعین" Text="لیست مراجعین" Click="@DoEncSearch"/>
-            <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-attach" Tooltip="اسکن مدارک" Text="اسکن مدارک" Click="@DoAttach"/>
-            <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-drdesk" Tooltip="Dr Desktop" Text="Dr Desktop" Click="@DoDrDesk"/>
-            <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-dremr" Tooltip="Dr EMR" Text="Dr EMR" Click="@DoWebPanel"/>
-
+            @if (IsInpatientAdmissionToolbar)
+            {
+                @if (Can("Toolbar.Enc.Profile"))
+                {
+                    <DxToolbarItem BeginGroup="true" Name="Center" IconCssClass="tb-icon tb-icon-encprofile" Tooltip="لیست/پروفایل بیماران بستری" Text="بیماران بستری" Click="@DoEncCur" />
+                }
+                @if (Can("Toolbar.Enc.New"))
+                {
+                    <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-hospital-reception" Tooltip="پذیرش بستری" Text="پذیرش بستری" Click="@DoEncNew" />
+                }
+            }
+            else
+            {
+                @if (Can("Toolbar.Enc.Profile"))
+                {
+                    <DxToolbarItem BeginGroup="true" Name="Center" IconCssClass="tb-icon tb-icon-encprofile" Tooltip="پروفایل" Text="پروفایل" Click="@DoEncCur" />
+                }
+                @if (Can("Toolbar.Enc.New"))
+                {
+                    <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-encnew" Tooltip="پذیرش" Text="پذیرش" Click="@DoEncNew" />
+                }
+                @if (Can("Toolbar.Enc.Page"))
+                {
+                    <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-servicereg" Tooltip="ثبت سرویس" Text="ثبت سرویس" Click="@DoPage" />
+                }
+                @if (Can("Toolbar.Enc.Sch"))
+                {
+                    <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-calendar" Tooltip="نوبت دهی" Text="نوبت دهی" Click="@DoSch" />
+                }
+                @if (Can("Toolbar.Enc.Search"))
+                {
+                    <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-encsearch" Tooltip="لیست مراجعین" Text="لیست مراجعین" Click="@DoEncSearch" />
+                }
+                @if (Can("Toolbar.Enc.Attach"))
+                {
+                    <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-attach" Tooltip="اسکن مدارک" Text="اسکن مدارک" Click="@DoAttach" />
+                }
+                @if (Can("Toolbar.Enc.LabAnswer"))
+                {
+                    <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-analytics" Tooltip="جوابدهی آزمایشات" Text="جوابدهی آزمایشات" Click="@DoLabAnswer" />
+                }
+                @if (Can("Toolbar.Enc.LabHistory"))
+                {
+                    <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-report-list" Tooltip="سوابق آزمایشات بیمار" Text="سوابق آزمایشات" Click="@DoLabHistory" />
+                }
+                @if (Can("Toolbar.Enc.DrDesk"))
+                {
+                    <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-drdesk" Tooltip="Dr Desktop" Text="Dr Desktop" Click="@DoDrDesk" />
+                }
+                @if (Can("Toolbar.Enc.WebPanel"))
+                {
+                    <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-dremr" Tooltip="Dr EMR" Text="Dr EMR" Click="@DoWebPanel" />
+                }
+            }
         </Items>
     </DxToolbarItem>
 }

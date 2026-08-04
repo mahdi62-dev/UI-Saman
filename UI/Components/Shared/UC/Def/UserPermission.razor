@@ -1,0 +1,520 @@
+@page "/UserPermission"
+
+@layout MainLayout
+
+<div class="row user-permission-page permission-page border rtl">
+    <div class="col-lg-12 col-md-12 col-sm-12 mb-3 stretch-card permission-main-col">
+        <div class="card shadow permission-shell">
+            <div class="card-body permission-shell-body">
+                    <div class="row permission-title-row">
+                        <div class="col-lg-12 col-md-12 col-sm-12 stretch-card permission-title-col">
+                            <div class="card shadow permission-title-card">
+                                <div class="card-body permission-title-card-body">
+                                    <div class="permission-header d-flex justify-content-between align-items-center border-bottom mt-2">
+                                
+                                    <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain" Title="سامان سلامت">
+                                        <TitleTemplate>
+                                            <h6 class="title">دسترسی کاربران</h6>
+                                        </TitleTemplate>
+                                            <Items>
+                                                <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-refresh" Tooltip="بارگذاری مجدد" Click="@DoRefresh" />
+                                                <DxToolbarItem IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره دسترسی‌ها" Click="@DoSave" Enabled="@(_IsEnableSave && CanSavePermission && _resu.ResuID > 0)" />
+                                            </Items>
+                                        </DxToolbar>
+                                    </div>
+
+                                    <div class="row g-3 permission-content-row">
+                        <div class="col-xl-4 col-lg-5 col-md-5 col-sm-12 permission-side-col">
+                            <div class="permission-user-card border rounded p-3 h-100">
+                                <div class="d-flex align-items-center justify-content-between mb-2">
+                                    <label class="control-label fw-bold mb-0">انتخاب پرسنل / کاربر</label>
+                                    @if (_resu.ResuID > 0)
+                                    {
+                                        <span class="badge bg-success-subtle text-success">کاربر تعریف شده</span>
+                                    }
+                                    else if (_resu.PersID > 0)
+                                    {
+                                        <span class="badge bg-warning-subtle text-warning">فاقد نام کاربری</span>
+                                    }
+                                </div>
+
+                                <DxComboBox Data="@_userList"
+                                            ValueFieldName="@nameof(_resu.ResuID)"
+                                            TextFieldName="@nameof(_resu.PersName)"
+                                            AllowUserInput="true"
+                                            ListRenderMode="ListRenderMode.Entire"
+                                            FilteringMode="DataGridFilteringMode.Contains"
+                                            @bind-Value="@_resu.ResuID"
+                                            SelectedItemChanged="@((BLL.Models.SAC.UserPermission r) => SelectUserChanged(r))"
+                                            SearchMode="ListSearchMode.AutoSearch"
+                                            SearchFilterCondition="ListSearchFilterCondition.Contains"
+                                            SearchTextParseMode="ListSearchTextParseMode.GroupWordsByAnd"
+                                            EditFormat="{1}"
+                                            CssClass="w-100 permission-user-combo"
+                                            DropDownWidthMode="DropDownWidthMode.EditorWidth">
+
+                                    <DxListEditorColumn FieldName="@nameof(_resu.PersID)"
+                                                        Caption="کد پرسنلی"
+                                                        Width="90px" />
+
+                                    <DxListEditorColumn FieldName="@nameof(_resu.PersName)"
+                                                        Caption="نام پرسنل"
+                                                        Width="260px" />
+
+                                    <DxListEditorColumn FieldName="@nameof(_resu.ResuName)"
+                                                        Caption="نام کاربری"
+                                                        Width="150px" />
+
+                                    <DxListEditorColumn FieldName="@nameof(_resu.ResuID)"
+                                                        Caption="کد دسترسی"
+                                                        Width="80px" />
+                                </DxComboBox>
+
+                                <div class="account-panel mt-3">
+                                    <div class="account-panel-title">اطلاعات ورود</div>
+
+                                    <div class="row">
+                                        <div class="col-12 mt-2">
+                                            <label class="control-label">نام پرسنل</label>
+                                            <DxTextBox Text="@_resu.PersName" ReadOnly="true" CssClass="w-100" />
+                                        </div>
+
+                                        <div class="col-md-6 col-sm-12 mt-2">
+                                            <label class="control-label">نام کاربری</label>
+                                            <DxTextBox @bind-Text="@_resu.ResuName" CssClass="w-100" Enabled="@(_resu.PersID > 0 && CanSavePermission)" />
+                                        </div>
+
+                                        <div class="col-md-6 col-sm-12 mt-2">
+                                            <label class="control-label">پسورد</label>
+                                            <div class="password-field-wrapper">
+                                                <input type="@(_ShowPassword ? "text" : "password")"
+                                                       class="form-control form-control-sm password-field-input"
+                                                       @bind="@_resu.Drowssap"
+                                                       @bind:event="oninput"
+                                                       disabled="@(!(_resu.PersID > 0 && CanSavePermission))" />
+
+                                                <button type="button"
+                                                        class="password-eye-btn"
+                                                        title="@(_ShowPassword ? "مخفی کردن پسورد" : "نمایش پسورد")"
+                                                        @onclick="@TogglePasswordVisibility"
+                                                        disabled="@(!(_resu.PersID > 0 && CanSavePermission))">
+                                                    @if (_ShowPassword)
+                                                    {
+                                                        <svg class="password-eye-icon" viewBox="0 0 24 24" aria-hidden="true">
+                                                            <path d="M2 4.3 3.3 3 21 20.7 19.7 22l-3.1-3.1A11.7 11.7 0 0 1 12 20C5 20 1.4 13.9 1.2 13.6L1 13l.2-.6A16.7 16.7 0 0 1 5.4 7L2 4.3Zm5.1 4.4A12.8 12.8 0 0 0 3.3 13C4.2 14.4 7.2 18 12 18c1 0 2-.2 2.9-.5l-2-2A3.5 3.5 0 0 1 8.5 11l-1.4-2.3Zm3.1 3.1a1.7 1.7 0 0 0 2 2l-2-2ZM12 6c7 0 10.6 6.1 10.8 6.4l.2.6-.2.6a16 16 0 0 1-3.1 4.3l-1.4-1.4A13.2 13.2 0 0 0 20.7 13C19.8 11.6 16.8 8 12 8c-.8 0-1.6.1-2.3.3L8.1 6.7C9.3 6.2 10.6 6 12 6Zm.2 3.5a3.5 3.5 0 0 1 3.3 3.3l-3.3-3.3Z" />
+                                                        </svg>
+                                                    }
+                                                    else
+                                                    {
+                                                        <svg class="password-eye-icon" viewBox="0 0 24 24" aria-hidden="true">
+                                                            <path d="M12 5c7.2 0 10.7 7.3 10.8 7.6l.2.4-.2.4C22.7 13.7 19.2 21 12 21S1.3 13.7 1.2 13.4L1 13l.2-.4C1.3 12.3 4.8 5 12 5Zm0 14c5.3 0 8.3-4.8 8.8-6-.5-1.2-3.5-6-8.8-6s-8.3 4.8-8.8 6c.5 1.2 3.5 6 8.8 6Zm0-10a4 4 0 1 1 0 8 4 4 0 0 1 0-8Zm0 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z" />
+                                                        </svg>
+                                                    }
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <div class="col-md-6 col-sm-12 mt-3 d-flex align-items-center">
+                                            <DxCheckBox @bind-Checked="@_resu.IsDisable" Enabled="@(_resu.PersID > 0 && CanSavePermission)">
+                                                غیرفعال
+                                            </DxCheckBox>
+                                        </div>
+
+                                        <div class="col-md-6 col-sm-12 mt-3 text-end">
+                                            <DxButton Text="ذخیره/ایجاد کاربر"
+                                                      RenderStyle="ButtonRenderStyle.Primary"
+                                                      Click="@DoSaveAccount"
+                                                      Enabled="@(_resu.PersID > 0 && CanSavePermission)" />
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="mt-3 permission-summary">
+                                    <div class="d-flex justify-content-between mb-2">
+                                        <span>کل دسترسی‌ها</span>
+                                        <strong>@_PermissionCount</strong>
+                                    </div>
+                                    <div class="d-flex justify-content-between mb-2 text-success">
+                                        <span>دسترسی‌های مجاز</span>
+                                        <strong>@_AllowedCount</strong>
+                                    </div>
+                                    <div class="d-flex justify-content-between mb-2 text-warning">
+                                        <span>تغییرات ذخیره‌نشده</span>
+                                        <strong>@_ChangedCount</strong>
+                                    </div>
+                                </div>
+
+                                <div class="copy-permission-panel mt-3">
+                                    <div class="account-panel-title">کپی دسترسی از کاربر دیگر</div>
+
+                                    <DxComboBox Data="@_userList"
+                                                ValueFieldName="@nameof(_copyFromUser.ResuID)"
+                                                TextFieldName="@nameof(_copyFromUser.PersName)"
+                                                AllowUserInput="true"
+                                                ListRenderMode="ListRenderMode.Entire"
+                                                FilteringMode="DataGridFilteringMode.Contains"
+                                                @bind-Value="@_copyFromUser.ResuID"
+                                                SelectedItemChanged="@((BLL.Models.SAC.UserPermission r) => SelectCopyUserChanged(r))"
+                                                SearchMode="ListSearchMode.AutoSearch"
+                                                SearchFilterCondition="ListSearchFilterCondition.Contains"
+                                                SearchTextParseMode="ListSearchTextParseMode.GroupWordsByAnd"
+                                                EditFormat="{1}"
+                                                CssClass="w-100 permission-user-combo"
+                                                DropDownWidthMode="DropDownWidthMode.EditorWidth">
+                                        <DxListEditorColumn FieldName="@nameof(_copyFromUser.PersName)" Caption="نام پرسنل" Width="300px" />
+                                        <DxListEditorColumn FieldName="@nameof(_copyFromUser.ResuName)" Caption="نام کاربری" Width="160px" />
+                                        <DxListEditorColumn FieldName="@nameof(_copyFromUser.ResuID)" Caption="کد دسترسی" Width="80px" />
+                                    </DxComboBox>
+
+                                    <DxButton Text="کپی دسترسی‌ها به کاربر جاری"
+                                              CssClass="mt-2 w-100"
+                                              RenderStyle="ButtonRenderStyle.Secondary"
+                                              Click="@DoCopyPermission"
+                                              Enabled="@(_HasSelectedUser && CanSavePermission && _copyFromUser.ResuID > 0 && _copyFromUser.ResuID != _resu.ResuID)" />
+                                </div>
+
+                                <div class="mt-3 d-grid gap-2">
+                                    <DxButton Text="دادن همه دسترسی‌ها"
+                                              RenderStyle="ButtonRenderStyle.Success"
+                                              Click="@AllowAll"
+                                              Enabled="@(_HasSelectedUser && CanSavePermission)" />
+
+                                    <DxButton Text="حذف همه دسترسی‌ها"
+                                              RenderStyle="ButtonRenderStyle.Danger"
+                                              Click="@DenyAll"
+                                              Enabled="@(_HasSelectedUser && CanSavePermission)" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-xl-8 col-lg-7 col-md-7 col-sm-12 permission-grid-col">
+                            <div class="permission-grid-card border rounded p-2 h-100">
+                                <div class="permission-tree-actions border-bottom pb-2 mb-2 d-flex gap-2 align-items-center flex-wrap">
+                                    <DxButton Text="انتخاب زیرمجموعه" RenderStyle="ButtonRenderStyle.Secondary" Click="@CheckSelectedChildren" Enabled="@(_HasSelectedUser && CanSavePermission && _selectedPermissionItem is not null)" />
+                                    <DxButton Text="حذف زیرمجموعه" RenderStyle="ButtonRenderStyle.Secondary" Click="@UncheckSelectedChildren" Enabled="@(_HasSelectedUser && CanSavePermission && _selectedPermissionItem is not null)" />
+                                    <DxButton Text="باز کردن همه" RenderStyle="ButtonRenderStyle.Secondary" Click="@ExpandAllTree" Enabled="@(_permissionList.Any())" />
+                                    <DxButton Text="بستن همه" RenderStyle="ButtonRenderStyle.Secondary" Click="@CollapseAllTree" Enabled="@(_permissionList.Any())" />
+                                    <small class="text-muted">روی شاخه کلیک کن؛ سپس با این دکمه‌ها یا راست‌کلیک روی درخت، کل زیرمجموعه انتخاب/حذف می‌شود.</small>
+                                </div>
+                                <div class="permission-tree-scroll rtl" @oncontextmenu="@TreeContextToggleChildren" @oncontextmenu:preventDefault="true">
+                                    <DxTreeView @key="@TreeKey"
+                                                @ref="@treePermissionList"
+                                                Data="@_permissionList"
+                                                AnimationType="LayoutAnimationType.Slide"
+                                                FilterMinLength="2"
+                                                ShowFilterPanel="true"
+                                                FilterMode="NavigationFilterMode.EntireBranch"
+                                                AllowSelectNodes="true"
+                                                SelectionChanged="@PermissionTreeSelectChanged"
+                                                NodeExpandCollapseAction="TreeViewNodeExpandCollapseAction.NodeClick"
+                                                CollapseButtonIconCssClass="oi oi-minus"
+                                                ExpandButtonIconCssClass="oi oi-plus"
+                                                CheckMode="TreeViewCheckMode.Multiple"
+                                                CheckNodeByClick="true"
+                                                CheckedChanged="@CheckingChanged"
+                                                CssClass="permission-tree">
+                                        <DataMappings>
+                                            <DxTreeViewDataMapping Text="ActionName"
+                                                                   Key="ActionID"
+                                                                   ParentKey="ParentID" />
+                                        </DataMappings>
+                                    </DxTreeView>
+                                </div>
+                            </div>
+                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<UI.Components.Shared.UC.MassagePopup.MassagePopup PopupVisible="@_PopMsgVisible"
+                                                   PopupHeaderText="@_PopMsgHeaderText"
+                                                   PopupMessage="@_PopMsgBodyMessage"
+                                                   PopupClosed="@PopMsgClosed"
+                                                   ButtonText1="@_ButtonText1"
+                                                   IsWarningMessage="@_IsWarningMessage">
+</UI.Components.Shared.UC.MassagePopup.MassagePopup>
+
+<style>
+    /* الگوی فیکس و اسکرول مشابه ReportRun */
+    .user-permission-page.permission-page {
+        margin: 0;
+        height: calc(100vh - 76px);
+        max-height: calc(100vh - 76px);
+        min-height: 0;
+        overflow: hidden;
+        background: transparent;
+        box-sizing: border-box;
+    }
+
+    .user-permission-page .permission-main-col {
+        height: 100%;
+        min-height: 0;
+        padding: 0 !important;
+        overflow: hidden;
+    }
+
+    .user-permission-page .permission-shell {
+        height: 100%;
+        min-height: 0;
+        border: var(--bs-card-border-width) solid var(--bs-card-border-color);
+        border-radius: var(--bs-card-border-radius);
+        background: #ffffff;
+        box-shadow: var(--bs-box-shadow) !important;
+        overflow: hidden;
+    }
+
+    .user-permission-page .permission-shell-body {
+        height: 100%;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        padding: 1rem;
+    }
+
+
+
+    .user-permission-page .permission-title-row {
+        flex: 1;
+        min-height: 0;
+        margin: 0 !important;
+        overflow: hidden;
+    }
+
+    .user-permission-page .permission-title-col {
+        height: 100%;
+        min-height: 0;
+        padding: 0 !important;
+        overflow: hidden;
+    }
+
+    .user-permission-page .permission-title-card {
+        height: 100%;
+        min-height: 0;
+        border: var(--bs-card-border-width) solid var(--bs-card-border-color);
+        border-radius: var(--bs-card-border-radius);
+        background: #ffffff;
+        box-shadow: var(--bs-box-shadow) !important;
+        overflow: hidden;
+    }
+
+    .user-permission-page .permission-title-card-body {
+        height: 100%;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        padding: 0.75rem 1rem;
+    }
+
+    .user-permission-page .permission-header {
+        background: #fff;
+        flex-shrink: 0;
+    }
+
+    .user-permission-page .permission-content-row {
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+        margin: 0 !important;
+        align-items: stretch;
+    }
+
+    .user-permission-page .permission-side-col,
+    .user-permission-page .permission-grid-col {
+        height: 100%;
+        min-height: 0;
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    .user-permission-page .permission-user-card,
+    .user-permission-page .permission-grid-card {
+        background: #ffffff;
+        border-color: #e5e7eb !important;
+        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+        border-radius: 14px !important;
+        flex: 1;
+        height: 100%;
+        max-height: 100%;
+        min-height: 0;
+    }
+
+    .user-permission-page .permission-user-card {
+        overflow-y: auto;
+        overflow-x: hidden;
+        box-sizing: border-box;
+    }
+
+    .user-permission-page .permission-grid-card {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    .user-permission-page .permission-tree-actions {
+        flex-shrink: 0;
+        background: #fff;
+    }
+
+    .user-permission-page .permission-tree-scroll {
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
+    }
+
+    .user-permission-page .permission-user-card::-webkit-scrollbar,
+    .user-permission-page .permission-tree-scroll::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+    }
+
+    .user-permission-page .permission-user-card::-webkit-scrollbar-track,
+    .user-permission-page .permission-tree-scroll::-webkit-scrollbar-track {
+        background: #f1f1f1;
+        border-radius: 10px;
+    }
+
+    .user-permission-page .permission-user-card::-webkit-scrollbar-thumb,
+    .user-permission-page .permission-tree-scroll::-webkit-scrollbar-thumb {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 10px;
+    }
+
+    .user-permission-page .permission-user-card::-webkit-scrollbar-thumb:hover,
+    .user-permission-page .permission-tree-scroll::-webkit-scrollbar-thumb:hover {
+        background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+    }
+
+     .user-permission-page .permission-tree {
+        min-width: 620px;
+    }
+
+    .user-permission-page .permission-tree .dxbl-treeview-node {
+        min-height: 30px;
+    }
+
+    .user-permission-page .account-panel {
+        background: transparent;
+        border: 0;
+        border-radius: 0;
+        padding: 0;
+    }
+
+    .user-permission-page .account-panel-title {
+        color: #0f766e;
+        font-weight: 700;
+        padding-bottom: 6px;
+        border-bottom: 1px solid #e5e7eb;
+        margin-bottom: 6px;
+    }
+
+    .user-permission-page .permission-summary,
+    .user-permission-page .copy-permission-panel {
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        border-radius: 14px;
+        padding: 12px 14px;
+    }
+
+
+    .user-permission-page .password-field-wrapper {
+        position: relative;
+        width: 100%;
+        display: block;
+    }
+
+    .user-permission-page .password-field-input {
+        width: 100%;
+        height: 31px;
+        direction: ltr;
+        text-align: left;
+        padding-left: 38px !important;
+        padding-right: 8px !important;
+        box-sizing: border-box;
+    }
+
+    .user-permission-page .password-eye-btn {
+        position: absolute;
+        left: 4px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 30px;
+        height: 26px;
+        padding: 0;
+        margin: 0;
+        border: 0;
+        border-radius: 6px;
+        background: transparent;
+        color: #475569;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        z-index: 2;
+        opacity: 0.8;
+        transition: all 0.15s ease-in-out;
+    }
+
+    .user-permission-page .password-eye-btn:hover:not(:disabled) {
+        background: #eef2ff;
+        color: #1d4ed8;
+        opacity: 1;
+    }
+
+    .user-permission-page .password-eye-btn:disabled {
+        cursor: not-allowed;
+        opacity: 0.35;
+    }
+
+    .user-permission-page .password-eye-icon {
+        width: 18px;
+        height: 18px;
+        min-width: 18px;
+        min-height: 18px;
+        fill: currentColor;
+        display: block;
+        pointer-events: none;
+    }
+
+    .user-permission-page .permission-user-combo {
+        min-height: 34px;
+    }
+
+    @@media (max-width: 767.98px) {
+        .user-permission-page.permission-page {
+            height: calc(100vh - 76px);
+            max-height: none;
+            overflow: auto;
+        }
+
+        .user-permission-page .permission-row,
+        .user-permission-page .permission-shell-body,
+        .user-permission-page .permission-content-row,
+        .user-permission-page .permission-side-col,
+        .user-permission-page .permission-grid-col {
+            height: auto;
+            min-height: 0;
+            overflow: visible;
+        }
+
+        .user-permission-page .permission-user-card,
+        .user-permission-page .permission-grid-card {
+            height: auto;
+            max-height: none;
+        }
+
+        .user-permission-page .permission-tree-scroll {
+            max-height: 55vh;
+        }
+    }
+</style>

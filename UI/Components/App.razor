@@ -1,4 +1,4 @@
-@using Microsoft.AspNetCore.Mvc.ViewFeatures
+﻿@using Microsoft.AspNetCore.Mvc.ViewFeatures
 @inject IFileVersionProvider FileVersionProvider
 
 <!DOCTYPE html>
@@ -41,23 +41,19 @@
 
     <script>
         // ─── Blazor 8 Web App Reconnect Configuration ───
-        // در blazor.web.js از "circuit" به عنوان key استفاده می‌شود
+        // تلاش اتصال مجدد را طولانی‌تر نگه می‌داریم تا در قطعی‌های چند دقیقه‌ای شبکه،
+        // Circuit فرصت برگشت داشته باشد و کاربر مجبور به F5 نشود.
         Blazor.start({
             circuit: {
                 reconnectionOptions: {
-                    maxRetries: 10,
-                    retryIntervalMilliseconds: [
-                        0,      // تلاش ۱: بلافاصله
-                        2000,   // تلاش ۲: ۲ ثانیه
-                        4000,   // تلاش ۳: ۴ ثانیه
-                        8000,   // تلاش ۴: ۸ ثانیه
-                        15000,  // تلاش ۵: ۱۵ ثانیه
-                        20000,  // تلاش ۶: ۲۰ ثانیه
-                        25000,  // تلاش ۷: ۲۵ ثانیه
-                        30000,  // تلاش ۸: ۳۰ ثانیه
-                        30000,  // تلاش ۹: ۳۰ ثانیه
-                        30000   // تلاش ۱۰: ۳۰ ثانیه
-                    ]
+                    maxRetries: 2147483647,
+                    retryIntervalMilliseconds: function (previousAttempts, maxRetries) {
+                        if (previousAttempts === 0) return 0;
+
+                        // 0s, 2s, 4s, 8s, 15s, سپس هر 30 ثانیه
+                        const intervals = [0, 2000, 4000, 8000, 15000, 30000];
+                        return intervals[Math.min(previousAttempts, intervals.length - 1)];
+                    }
                 },
                 configureSignalR: function (builder) {
                     builder.configureLogging(
@@ -69,6 +65,7 @@
     </script>
 
     <script src=@AppendVersion("js/reconnect.js")></script>
+    <script src=@AppendVersion("js/appSession.js")></script>
 </body>
 </html>
 

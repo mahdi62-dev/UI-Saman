@@ -4,337 +4,519 @@
 @layout MainLayout
 
 <PageTitle>سامان نوین/فرم تعریف خدمات</PageTitle>
-<div class="row overflow-auto h-99">
-<div class="col-12 stretch-card">
-<div style="max-height: 40rem;">
+<div class="row overflow-auto h-99 service-def-page">
+    <div class="col-12 stretch-card">
+        <div class="service-page-shell">
 
-<div class="row">
-    <div class="col-lg-12 col-md-12 col-sm-12 mb-3 stretch-card">
-        <div class="card shadow">
-            <div class="card-body">
-                <div class="border-bottom mt-2">
-                    <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain" Title="سامان سلامت">
-                        <TitleTemplate>
-                            <h6 class="title">لیست خدمات</h6>
-                        </TitleTemplate>
-                    </DxToolbar>
-                </div>
-                <div class="row">
-                    <DxGrid @ref="@MyGrid"
-                            Data="@_ServiceList"
-                            KeyFieldName="ServiceID"
-                            ShowFilterRow="true"
-                            PageSizeSelectorAllRowsItemVisible="true"
-                            SizeMode="SizeMode.Small"
-                            ShowGroupPanel="true"
-                            CssClass="grid-size p-0"
-                            ColumnCaptionAlignment="GridTextAlignment.Right"
-                            SelectionMode="GridSelectionMode.Single"
-                            AllowSelectRowByClick="true"
-                            RowClick="OnRowClick"
-                            VirtualScrollingEnabled="true"
-                            FocusedRowEnabled="true">
+            <div class="row service-list-row">
+                <div class="col-lg-12 col-md-12 col-sm-12 stretch-card service-list-col">
+                    <div class="card shadow service-card service-list-card">
+                        <div class="card-body service-card-body">
 
-                        <ToolbarTemplate>
-                            <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain">
-
-                                <DxToolbarItem Text="انتخاب ستون" BeginGroup="true" Click="ColumnChooserButton_Click" IconCssClass="grid-toolbar-column-chooser"/>
-                                <DxToolbarItem Text="خروجی" IconCssClass="grid-toolbar-export">
+                            <div class="border-bottom mt-2">
+                                <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain" Title="سامان سلامت">
+                                    <TitleTemplate>
+                                        <h6 class="title">لیست خدمات</h6>
+                                    </TitleTemplate>
                                     <Items>
-                                        <DxToolbarItem Text="To XLSX" Click="ExportXlsxItem_Click"/>
+                                        <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-edit" Tooltip="ویرایش خدمت انتخاب‌شده" Click="@DoEditSelected" Enabled="@(_Ser.ServiceID > 0)"/>
+                                        <DxToolbarItem IconCssClass="tb-icon tb-icon-new" Tooltip="خدمت جدید" Click="@DoNew"/>
+                                        <DxToolbarItem IconCssClass="tb-icon tb-icon-refresh" Tooltip="ایجاد نسخه جدید از خدمت انتخاب‌شده" Click="@DoNewVersion" Enabled="@(_Ser.ServiceID > 0)"/>
                                     </Items>
-                                </DxToolbarItem>
-                            </DxToolbar>
-                        </ToolbarTemplate>
+                                </DxToolbar>
+                            </div>
 
-                        <Columns>
-                            <DxGridDataColumn Caption="غیر فعال" FieldName="IsDisable" Width="5%" FilterRowValue="false"/>
-                            <DxGridDataColumn Caption="ID" FieldName="ServiceID" Width="7%" TextAlignment="GridTextAlignment.Right"/>
-                            <DxGridDataColumn Caption="کد" FieldName="ServiceCode" Width="10%" TextAlignment="GridTextAlignment.Right"/>
-                            <DxGridDataColumn Caption="نام" FieldName="Name" Width="60%" TextAlignment="GridTextAlignment.Right"/>
-                            <DxGridDataColumn Caption="نوع سرویس" FieldName="ServiceTypeName" Width="15%" TextAlignment="GridTextAlignment.Right"/>
-                            <DxGridDataColumn Caption="گروه سرویس" FieldName="ServiceCategoryName" Width="15%" TextAlignment="GridTextAlignment.Right"/>
-                            <DxGridDataColumn Caption="کل کا" FieldName="TotalK" Width="5%" TextAlignment="GridTextAlignment.Right"/>
-                            <DxGridDataColumn Caption="کا حرفه ای" FieldName="ProK" Width="5%" TextAlignment="GridTextAlignment.Right"/>
-                            <DxGridDataColumn Caption="کا فنی" FieldName="TechK" Width="5%" TextAlignment="GridTextAlignment.Right"/>
-                            <DxGridDataColumn Caption="کا بیهوشی" FieldName="AnesK" Width="5%" TextAlignment="GridTextAlignment.Right"/>
-                            <DxGridDataColumn Caption="شروع" FieldName="StartDate" Width="12%" TextAlignment="GridTextAlignment.Right"/>
-                            <DxGridDataColumn Caption="پایان" FieldName="EndDate" Width="12%" TextAlignment="GridTextAlignment.Right"/>
-                            <DxGridDataColumn Caption="نوع مبلغ" FieldName="IsTech" Width="15%" TextAlignment="GridTextAlignment.Center"/>
-                            <DxGridDataColumn Caption="مبلغ" FieldName="Price" Width="15%" TextAlignment="GridTextAlignment.Right"/>
-                            <DxGridDataColumn Caption="مبلغ حرفه ای" FieldName="PricePro" Width="15%" TextAlignment="GridTextAlignment.Right"/>
-                            <DxGridDataColumn Caption="مبلغ فنی" FieldName="PriceTech" Width="15%" TextAlignment="GridTextAlignment.Right"/>
-                        </Columns>
+                            <div class="row service-grid-wrap" @ref="_gridHost">
+                                <DxGrid @ref="@MyGrid"
+                                        Data="@_ServiceList"
+                                        KeyFieldName="ServiceID"
+                                        ShowFilterRow="true"
+                                        PageSizeSelectorAllRowsItemVisible="true"
+                                        SizeMode="SizeMode.Small"
+                                        ShowGroupPanel="true"
+                                        CssClass="grid-size p-0"
+                                        ColumnCaptionAlignment="GridTextAlignment.Right"
+                                        SelectionMode="GridSelectionMode.Single"
+                                        AllowSelectRowByClick="true"
+                                        RowClick="OnRowClick"
+                                        VirtualScrollingEnabled="false"
+                                        FocusedRowEnabled="true"
+                                        PageSize="@_GridPageSize"
+                                        PagerPosition="GridPagerPosition.Bottom"
+                                        PageSizeSelectorVisible="true"
+                                        TextWrapEnabled="false"
+                                        CustomizeElement="Grid_CustomizeElement"
+                                        FilterMenuButtonDisplayMode="GridFilterMenuButtonDisplayMode.Always">
 
-                        <TotalSummary>
-                            <DxGridSummaryItem SummaryType="GridSummaryItemType.Count" FieldName="ServiceID"/>
-                        </TotalSummary>
-                    </DxGrid>
+                                    <ToolbarTemplate>
+                                        <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain">
+
+                                            <DxToolbarItem Text="انتخاب ستون" BeginGroup="true" Click="ColumnChooserButton_Click" IconCssClass="grid-toolbar-column-chooser"/>
+                                            <DxToolbarItem Text="خروجی" IconCssClass="grid-toolbar-export">
+                                                <Items>
+                                                    <DxToolbarItem Text="To XLSX" Click="ExportXlsxItem_Click"/>
+                                                </Items>
+                                            </DxToolbarItem>
+                                        </DxToolbar>
+                                    </ToolbarTemplate>
+
+                                    <Columns>
+                                        <DxGridDataColumn Caption="وضعیت" FieldName="EndDate" Width="90px" TextAlignment="GridTextAlignment.Center" FilterMenuButtonDisplayMode="GridFilterMenuButtonDisplayMode.Never">
+                                            <CellDisplayTemplate>
+                                                @{
+                                                    var service = (BLL.Models.Service)context.DataItem;
+                                                    var isActive = string.IsNullOrWhiteSpace(service.EndDate);
+                                                }
+                                                <span class="badge @(isActive ? "bg-success-subtle text-success" : "bg-secondary-subtle text-secondary")">
+                                                    @(isActive ? "فعال" : "بسته")
+                                                </span>
+                                            </CellDisplayTemplate>
+                                        </DxGridDataColumn>
+                                        <DxGridDataColumn Caption="غیر فعال" FieldName="IsDisable" Width="90px" FilterRowValue="false" TextAlignment="GridTextAlignment.Center"/>
+                                        <DxGridDataColumn Caption="ID" FieldName="ServiceID" Width="80px" TextAlignment="GridTextAlignment.Right"/>
+                                        <DxGridDataColumn Caption="کد" FieldName="ServiceCode" Width="110px" TextAlignment="GridTextAlignment.Right"/>
+                                        <DxGridDataColumn Caption="نام" FieldName="Name" Width="40%" TextAlignment="GridTextAlignment.Right"/>
+                                        <DxGridDataColumn Caption="نوع سرویس" FieldName="ServiceTypeName" Width="140px" TextAlignment="GridTextAlignment.Right"/>
+                                        <DxGridDataColumn Caption="گروه سرویس" FieldName="ServiceCategoryName" Width="160px" TextAlignment="GridTextAlignment.Right"/>
+                                        <DxGridDataColumn Caption="شروع" FieldName="StartDate" Width="135px" TextAlignment="GridTextAlignment.Right"/>
+                                        <DxGridDataColumn Caption="پایان" FieldName="EndDate" Width="135px" TextAlignment="GridTextAlignment.Right"/>
+                                        <DxGridDataColumn Caption="مبلغ" FieldName="Price" Width="120px" TextAlignment="GridTextAlignment.Right"/>
+                                        <DxGridDataColumn Caption="مبلغ حرفه ای" FieldName="PricePro" Width="120px" TextAlignment="GridTextAlignment.Right" Visible="false"/>
+                                        <DxGridDataColumn Caption="مبلغ فنی" FieldName="PriceTech" Width="120px" TextAlignment="GridTextAlignment.Right" Visible="false"/>
+                                        <DxGridDataColumn Caption="کل کا" FieldName="TotalK" Width="90px" TextAlignment="GridTextAlignment.Right" Visible="false"/>
+                                        <DxGridDataColumn Caption="کا حرفه ای" FieldName="ProK" Width="90px" TextAlignment="GridTextAlignment.Right" Visible="false"/>
+                                        <DxGridDataColumn Caption="کا فنی" FieldName="TechK" Width="90px" TextAlignment="GridTextAlignment.Right" Visible="false"/>
+                                        <DxGridDataColumn Caption="کا بیهوشی" FieldName="AnesK" Width="90px" TextAlignment="GridTextAlignment.Right" Visible="false"/>
+                                        <DxGridDataColumn Caption="نوع مبلغ" FieldName="IsTech" Width="100px" TextAlignment="GridTextAlignment.Center" Visible="false"/>
+                                        <DxGridDataColumn Caption="مبلغ B" FieldName="PriceB" Width="120px" TextAlignment="GridTextAlignment.Right" Visible="false"/>
+                                        <DxGridDataColumn Caption="مبلغ C" FieldName="PriceC" Width="120px" TextAlignment="GridTextAlignment.Right" Visible="false"/>
+                                        <DxGridDataColumn Caption="مبلغ D" FieldName="PriceD" Width="120px" TextAlignment="GridTextAlignment.Right" Visible="false"/>
+                                    </Columns>
+
+                                    <TotalSummary>
+                                        <DxGridSummaryItem SummaryType="GridSummaryItemType.Count" FieldName="ServiceID"/>
+                                    </TotalSummary>
+                                </DxGrid>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
+
+            <DxPopup @bind-Visible="@_ServicePopupVisible"
+                     HeaderText="@_ServicePopupHeader"
+                     Width="92vw"
+                     Height="86vh"
+                     CloseOnOutsideClick="false"
+                     ShowFooter="false"
+                     Scrollable="true"
+                     BodyCssClass="service-popup-body"
+                     CssClass="service-popup">
+                <BodyContentTemplate>
+                    <div class="row service-popup-row">
+                        <div class="col-lg-12 col-md-12 col-sm-12 stretch-card">
+                            <div class="card shadow service-card h-100">
+                                <div class="card-body service-card-body">
+                                    <div class="border-bottom mt-2">
+                                        <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain" Title="سامان سلامت">
+                                            <TitleTemplate Context="serviceToolbarTitleContext">
+                                                <h6 class="title">فرم تعریف خدمات</h6>
+                                            </TitleTemplate>
+
+                                            <Items>
+                                                <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره" Click="@DoSave" Enabled="_IsEnabled" />
+                                            </Items>
+                                        </DxToolbar>
+                                    </div>
+
+                                    @if (!string.IsNullOrWhiteSpace(_ServiceMessage))
+                                    {
+                                        <div class="alert @( _ServiceMessageIsError ? "alert-danger" : "alert-success") py-2 mt-2 mb-2" role="alert">
+                                            @_ServiceMessage
+                                        </div>
+                                    }
+
+                                    <div class="service-version-hint mt-2 mb-1">
+                                        <span class="badge bg-info-subtle text-info">نکته نسخه‌بندی</span>
+                                        <small class="text-muted pe-2">برای نسخه‌بندی خدمت، ابتدا خدمت را از لیست انتخاب کنید و دکمه «ایجاد نسخه جدید» را بزنید؛ رکورد قبلی با تاریخ پایان اکنون بسته می‌شود و یک رکورد جدید با همان مشخصات و تاریخ شروع اکنون ایجاد می‌گردد. سپس تغییرات را روی رکورد جدید انجام دهید و ذخیره کنید.</small>
+                                    </div>
+
+                                    <div class="row service-form-row">
+
+
+                                        <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+                                            <label class="control-label d-block pb-1">غیر فعال</label>
+                                            <div style="border: 1px solid #ced4da; border-radius: 0.1875rem;">
+                                                <DxCheckBox @bind-Checked="@_Ser.IsDisable" Enabled="@_IsEnabled">
+                                                    <small class="pe-2">غیر فعال</small>
+                                                </DxCheckBox>
+                                            </div>
+                                        </div>
+
+                                        <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+                                            <label class="control-label">کد مرکز</label>
+                                            <DxMaskedInput @bind-Value="@_Ser.CenterID"
+                                                           Mask="@MaskValid.MaskNum"
+                                                           MaskMode="@MaskMode.RegEx"
+                                                           Enabled="@_IsEnabled">
+                                                <DxRegExMaskProperties PlaceholdersVisible="false" />
+                                            </DxMaskedInput>
+                                        </div>
+
+                                        <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+                                            <label class="control-label">ID</label>
+                                            <DxMaskedInput @bind-Value="@_Ser.ServiceID"
+                                                           Mask="@MaskValid.MaskNum"
+                                                           MaskMode="@MaskMode.RegEx"
+                                                           Enabled="false">
+                                                <DxRegExMaskProperties PlaceholdersVisible="false" />
+                                            </DxMaskedInput>
+                                        </div>
+
+                                        <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+                                            <label class="control-label">نوع سرویس</label>
+                                            <DxComboBox Data="@AdrServiceTypeList"
+                                                        @bind-Value="@_Ser.ServiceType"
+                                                        SelectedItemChanged="@((BLL.Models.ADR item) => OnServiceTypeChanged(item))"
+                                                        ListRenderMode="ListRenderMode.Entire"
+                                                        FilteringMode="DataGridFilteringMode.Contains"
+                                                        TextFieldName="Name"
+                                                        ValueFieldName="ID"
+                                                        DropDownWidthMode="DropDownWidthMode.EditorWidth"
+                                                        Enabled="@_IsEnabled" />
+                                        </div>
+
+                                        <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+                                            <label class="control-label">گروه سرویس</label>
+                                            <DxComboBox Data="@AdrServiceCategoryList"
+                                                        @bind-Value="@_Ser.ServiceCategory"
+                                                        SelectedItemChanged="@((BLL.Models.ADR item) => OnServiceCategoryChanged(item))"
+                                                        ListRenderMode="ListRenderMode.Entire"
+                                                        FilteringMode="DataGridFilteringMode.Contains"
+                                                        TextFieldName="Name"
+                                                        ValueFieldName="ID"
+                                                        DropDownWidthMode="DropDownWidthMode.EditorWidth"
+                                                        Enabled="@_IsEnabled" />
+                                        </div>
+
+                                        <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+                                            <label class="control-label">کد خدمت</label>
+                                            <DxMaskedInput @bind-Value="@_Ser.ServiceCode"
+                                                           Mask="@MaskValid.MaskNum"
+                                                           MaskMode="@MaskMode.RegEx"
+                                                           Enabled="@_IsEnabled">
+                                                <DxRegExMaskProperties PlaceholdersVisible="false" />
+                                            </DxMaskedInput>
+                                        </div>
+
+                                        <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+                                            <label class="control-label">کد خدمت 2</label>
+                                            <DxMaskedInput @bind-Value="@_Ser.ServiceCode2"
+                                                           Mask="@MaskValid.MaskNum"
+                                                           MaskMode="@MaskMode.RegEx"
+                                                           Enabled="@_IsEnabled">
+                                                <DxRegExMaskProperties PlaceholdersVisible="false" />
+                                            </DxMaskedInput>
+                                        </div>
+
+                                        <div class="col-lg-6 col-md-6 col-sm-12 mt-2">
+                                            <label class="control-label">نام</label>
+                                            <DxTextBox @bind-Text="@_Ser.Name"
+                                                       Enabled="@_IsEnabled">
+                                            </DxTextBox>
+                                        </div>
+
+                                        <div class="col-lg-6 col-md-6 col-md-4 col-sm-12 mt-2">
+                                            <label class="control-label">شرح نام</label>
+                                            <DxTextBox @bind-Text="@_Ser.Namelong"
+                                                       Enabled="@_IsEnabled">
+                                            </DxTextBox>
+                                        </div>
+
+                                        <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+                                            <label class="control-label">مبلغ</label>
+                                            <DxMaskedInput @bind-Value="@_Ser.Price"
+                                                           Mask="@MaskValid.MaskNum"
+                                                           MaskMode="@MaskMode.RegEx"
+                                                           Enabled="@_IsEnabled">
+                                                <DxRegExMaskProperties PlaceholdersVisible="false" />
+                                            </DxMaskedInput>
+                                        </div>
+
+                                        <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+                                            <label class="control-label">مبلغ B</label>
+                                            <DxMaskedInput @bind-Value="@_Ser.PriceB"
+                                                           Mask="@MaskValid.MaskNum"
+                                                           MaskMode="@MaskMode.RegEx"
+                                                           Enabled="@_IsEnabled">
+                                                <DxRegExMaskProperties PlaceholdersVisible="false" />
+                                            </DxMaskedInput>
+                                        </div>
+
+                                        <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+                                            <label class="control-label">مبلغ C</label>
+                                            <DxMaskedInput @bind-Value="@_Ser.PriceC"
+                                                           Mask="@MaskValid.MaskNum"
+                                                           MaskMode="@MaskMode.RegEx"
+                                                           Enabled="@_IsEnabled">
+                                                <DxRegExMaskProperties PlaceholdersVisible="false" />
+                                            </DxMaskedInput>
+                                        </div>
+
+                                        <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+                                            <label class="control-label">مبلغ D</label>
+                                            <DxMaskedInput @bind-Value="@_Ser.PriceD"
+                                                           Mask="@MaskValid.MaskNum"
+                                                           MaskMode="@MaskMode.RegEx"
+                                                           Enabled="@_IsEnabled">
+                                                <DxRegExMaskProperties PlaceholdersVisible="false" />
+                                            </DxMaskedInput>
+                                        </div>
+
+                                        <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+                                            <label class="control-label">مبلغ حرفه ای</label>
+                                            <DxMaskedInput @bind-Value="@_Ser.PricePro"
+                                                           Mask="@MaskValid.MaskNum"
+                                                           MaskMode="@MaskMode.RegEx"
+                                                           Enabled="@_IsEnabled">
+                                                <DxRegExMaskProperties PlaceholdersVisible="false" />
+                                            </DxMaskedInput>
+                                        </div>
+
+                                        <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+                                            <label class="control-label">مبلغ فنی</label>
+                                            <DxMaskedInput @bind-Value="@_Ser.PriceTech"
+                                                           Mask="@MaskValid.MaskNum"
+                                                           MaskMode="@MaskMode.RegEx"
+                                                           Enabled="@_IsEnabled">
+                                                <DxRegExMaskProperties PlaceholdersVisible="false" />
+                                            </DxMaskedInput>
+                                        </div>
+
+                                        <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+                                            <label class="control-label">MapIDA</label>
+                                            <DxMaskedInput @bind-Value="@_Ser.MapIDA"
+                                                           Mask="@MaskValid.MaskNum"
+                                                           MaskMode="@MaskMode.RegEx"
+                                                           Enabled="@_IsEnabled">
+                                                <DxRegExMaskProperties PlaceholdersVisible="false" />
+                                            </DxMaskedInput>
+                                        </div>
+
+                                        <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+                                            <label class="control-label">MapIDB</label>
+                                            <DxMaskedInput @bind-Value="@_Ser.MapIDB"
+                                                           Mask="@MaskValid.MaskNum"
+                                                           MaskMode="@MaskMode.RegEx"
+                                                           Enabled="@_IsEnabled">
+                                                <DxRegExMaskProperties PlaceholdersVisible="false" />
+                                            </DxMaskedInput>
+                                        </div>
+
+                                        <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+                                            <label class="control-label">تاریخ شروع</label>
+                                            <UI.Components.Shared.UC.UcDateTime @bind-SDateTime="@_Ser.StartDate" Enabled="@_IsEnabled" />
+                                        </div>
+
+                                        <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+                                            <label class="control-label">تاریخ پایان</label>
+                                            <UI.Components.Shared.UC.UcDateTime @bind-SDateTime="@_Ser.EndDate" Enabled="@_IsEnabled" />
+                                        </div>
+
+                                        <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+                                            <label class="control-label d-block pb-1">Tech</label>
+                                            <div style="border: 1px solid #ced4da; border-radius: 0.1875rem;">
+                                                <DxCheckBox @bind-Checked="@_Ser.IsTech" Enabled="@_IsEnabled">
+                                                    <small class="pe-2">Tech</small>
+                                                </DxCheckBox>
+                                            </div>
+                                        </div>
+
+                                        <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+                                            <label class="control-label d-block pb-1">ManualPrice</label>
+                                            <div style="border: 1px solid #ced4da; border-radius: 0.1875rem;">
+                                                <DxCheckBox @bind-Checked="@_Ser.IsManualPrice" Enabled="@_IsEnabled">
+                                                    <small class="pe-2">ManualPrice</small>
+                                                </DxCheckBox>
+                                            </div>
+                                        </div>
+
+                                        <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+                                            <label class="control-label d-block pb-1">OIC</label>
+                                            <div style="border: 1px solid #ced4da; border-radius: 0.1875rem;">
+                                                <DxCheckBox @bind-Checked="@_Ser.IsOIC" Enabled="@_IsEnabled">
+                                                    <small class="pe-2">OIC</small>
+                                                </DxCheckBox>
+                                            </div>
+                                        </div>
+
+                                        <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+                                            <label class="control-label">نوع قیمت</label>
+                                            <DxComboBox Data="@AdrServicePriceTypeList"
+                                                        @bind-Value="@_Ser.ServicePriceType"
+                                                        ListRenderMode="ListRenderMode.Entire"
+                                                        FilteringMode="DataGridFilteringMode.Contains"
+                                                        TextFieldName="Name"
+                                                        ValueFieldName="ID"
+                                                        DropDownWidthMode="DropDownWidthMode.EditorWidth"
+                                                        Enabled="@_IsEnabled" />
+                                        </div>
+
+                                        <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+                                            <label class="control-label">واحد</label>
+                                            <DxComboBox Data="@AdrServiceUnitList"
+                                                        @bind-Value="@_Ser.ServiceUnit"
+                                                        ListRenderMode="ListRenderMode.Entire"
+                                                        FilteringMode="DataGridFilteringMode.Contains"
+                                                        TextFieldName="Name"
+                                                        ValueFieldName="ID"
+                                                        DropDownWidthMode="DropDownWidthMode.EditorWidth"
+                                                        Enabled="@_IsEnabled" />
+                                        </div>
+
+                                        <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+                                            <label class="control-label">واحد2</label>
+                                            <DxComboBox Data="@AdrServiceUnit2List"
+                                                        @bind-Value="@_Ser.ServiceUnit2"
+                                                        ListRenderMode="ListRenderMode.Entire"
+                                                        FilteringMode="DataGridFilteringMode.Contains"
+                                                        TextFieldName="Name"
+                                                        ValueFieldName="ID"
+                                                        DropDownWidthMode="DropDownWidthMode.EditorWidth"
+                                                        Enabled="@_IsEnabled" />
+                                        </div>
+
+                                        <div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
+                                            <label class="control-label">واحد2</label>
+                                            <DxComboBox Data="@AdrServiceStatusList"
+                                                        @bind-Value="@_Ser.ServiceStatus"
+                                                        ListRenderMode="ListRenderMode.Entire"
+                                                        FilteringMode="DataGridFilteringMode.Contains"
+                                                        TextFieldName="Name"
+                                                        ValueFieldName="ID"
+                                                        DropDownWidthMode="DropDownWidthMode.EditorWidth"
+                                                        Enabled="@_IsEnabled" />
+                                        </div>
+
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </BodyContentTemplate>
+            </DxPopup>
+
         </div>
     </div>
 </div>
 
-<div class="row">
-<div class="col-lg-12 col-md-12 col-sm-12 mb-3 stretch-card">
-<div class="card shadow">
-<div class="card-body">
-<div class="border-bottom mt-2">
-    <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain" Title="سامان سلامت">
-        <TitleTemplate>
-            <h6 class="title">فرم تعریف خدمات</h6>
-        </TitleTemplate>
-
-        <Items>
-            <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-printer" Tooltip="پرینت"/>
-            <DxToolbarItem IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره" Click="@DoSave" Enabled="_IsEnabled"/>
-            <DxToolbarItem IconCssClass="tb-icon tb-icon-new" Tooltip="جدید" Click="@DoNew"/>
-        </Items>
-    </DxToolbar>
-</div>
-<div class="row">
-
-
-<div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
-    <label class="control-label d-block pb-1">غیر فعال</label>
-    <div style="border: 1px solid #ced4da; border-radius: 0.1875rem;">
-        <DxCheckBox @bind-Checked="@_Ser.IsDisable" Enabled="@_IsEnabled">
-            <small class="pe-2">غیر فعال</small>
-        </DxCheckBox>
-    </div>
-</div>
-
-<div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
-    <label class="control-label">کد مرکز</label>
-    <DxMaskedInput @bind-Value="@_Ser.CenterID"
-                   Mask="@MaskValid.MaskNum"
-                   MaskMode="@MaskMode.RegEx"
-                   Enabled="@_IsEnabled">
-        <DxRegExMaskProperties PlaceholdersVisible="false"/>
-    </DxMaskedInput>
-</div>
-
-<div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
-    <label class="control-label">ID</label>
-    <DxMaskedInput @bind-Value="@_Ser.ServiceID"
-                   Mask="@MaskValid.MaskNum"
-                   MaskMode="@MaskMode.RegEx"
-                   Enabled="false">
-        <DxRegExMaskProperties PlaceholdersVisible="false"/>
-    </DxMaskedInput>
-</div>
-
-<div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
-    <label class="control-label">کد خدمت</label>
-    <DxMaskedInput @bind-Value="@_Ser.ServiceCode"
-                   Mask="@MaskValid.MaskNum"
-                   MaskMode="@MaskMode.RegEx"
-                   Enabled="@_IsEnabled">
-        <DxRegExMaskProperties PlaceholdersVisible="false"/>
-    </DxMaskedInput>
-</div>
-
-<div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
-    <label class="control-label">کد خدمت 2</label>
-    <DxMaskedInput @bind-Value="@_Ser.ServiceCode2"
-                   Mask="@MaskValid.MaskNum"
-                   MaskMode="@MaskMode.RegEx"
-                   Enabled="@_IsEnabled">
-        <DxRegExMaskProperties PlaceholdersVisible="false"/>
-    </DxMaskedInput>
-</div>
-
-<div class="col-lg-6 col-md-6 col-sm-12 mt-2">
-    <label class="control-label">نام</label>
-    <DxTextBox @bind-Text="@_Ser.Name"
-               Enabled="@_IsEnabled">
-    </DxTextBox>
-</div>
-
-<div class="col-lg-6 col-md-6 col-md-4 col-sm-12 mt-2">
-    <label class="control-label">شرح نام</label>
-    <DxTextBox @bind-Text="@_Ser.Namelong"
-               Enabled="@_IsEnabled">
-    </DxTextBox>
-</div>
-
-<div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
-    <label class="control-label">مبلغ</label>
-    <DxMaskedInput @bind-Value="@_Ser.Price"
-                   Mask="@MaskValid.MaskNum"
-                   MaskMode="@MaskMode.RegEx"
-                   Enabled="@_IsEnabled">
-        <DxRegExMaskProperties PlaceholdersVisible="false"/>
-    </DxMaskedInput>
-</div>
-
-<div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
-    <label class="control-label">مبلغ B</label>
-    <DxMaskedInput @bind-Value="@_Ser.PriceB"
-                   Mask="@MaskValid.MaskNum"
-                   MaskMode="@MaskMode.RegEx"
-                   Enabled="@_IsEnabled">
-        <DxRegExMaskProperties PlaceholdersVisible="false"/>
-    </DxMaskedInput>
-</div>
-
-<div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
-    <label class="control-label">مبلغ C</label>
-    <DxMaskedInput @bind-Value="@_Ser.PriceC"
-                   Mask="@MaskValid.MaskNum"
-                   MaskMode="@MaskMode.RegEx"
-                   Enabled="@_IsEnabled">
-        <DxRegExMaskProperties PlaceholdersVisible="false"/>
-    </DxMaskedInput>
-</div>
-
-<div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
-    <label class="control-label">مبلغ D</label>
-    <DxMaskedInput @bind-Value="@_Ser.PriceD"
-                   Mask="@MaskValid.MaskNum"
-                   MaskMode="@MaskMode.RegEx"
-                   Enabled="@_IsEnabled">
-        <DxRegExMaskProperties PlaceholdersVisible="false"/>
-    </DxMaskedInput>
-</div>
-
-<div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
-    <label class="control-label">مبلغ حرفه ای</label>
-    <DxMaskedInput @bind-Value="@_Ser.PricePro"
-                   Mask="@MaskValid.MaskNum"
-                   MaskMode="@MaskMode.RegEx"
-                   Enabled="@_IsEnabled">
-        <DxRegExMaskProperties PlaceholdersVisible="false"/>
-    </DxMaskedInput>
-</div>
-
-<div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
-    <label class="control-label">مبلغ فنی</label>
-    <DxMaskedInput @bind-Value="@_Ser.PriceTech"
-                   Mask="@MaskValid.MaskNum"
-                   MaskMode="@MaskMode.RegEx"
-                   Enabled="@_IsEnabled">
-        <DxRegExMaskProperties PlaceholdersVisible="false"/>
-    </DxMaskedInput>
-</div>
-
-<div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
-    <label class="control-label">MapIDA</label>
-    <DxMaskedInput @bind-Value="@_Ser.MapIDA"
-                   Mask="@MaskValid.MaskNum"
-                   MaskMode="@MaskMode.RegEx"
-                   Enabled="@_IsEnabled">
-        <DxRegExMaskProperties PlaceholdersVisible="false"/>
-    </DxMaskedInput>
-</div>
-
-<div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
-    <label class="control-label">MapIDB</label>
-    <DxMaskedInput @bind-Value="@_Ser.MapIDB"
-                   Mask="@MaskValid.MaskNum"
-                   MaskMode="@MaskMode.RegEx"
-                   Enabled="@_IsEnabled">
-        <DxRegExMaskProperties PlaceholdersVisible="false"/>
-    </DxMaskedInput>
-</div>
-
-<div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
-    <label class="control-label">تاریخ شروع</label>
-    <UI.Components.Shared.UC.UcDate @bind-SDateTime="@_Ser.StartDate" Enabled="@_IsEnabled"/>
-</div>
-
-<div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
-    <label class="control-label">تاریخ پایان</label>
-    <UI.Components.Shared.UC.UcDate @bind-SDateTime="@_Ser.EndDate" Enabled="@_IsEnabled"/>
-</div>
-
-<div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
-    <label class="control-label d-block pb-1">Tech</label>
-    <div style="border: 1px solid #ced4da; border-radius: 0.1875rem;">
-        <DxCheckBox @bind-Checked="@_Ser.IsTech" Enabled="@_IsEnabled">
-            <small class="pe-2">Tech</small>
-        </DxCheckBox>
-    </div>
-</div>
-
-<div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
-    <label class="control-label d-block pb-1">ManualPrice</label>
-    <div style="border: 1px solid #ced4da; border-radius: 0.1875rem;">
-        <DxCheckBox @bind-Checked="@_Ser.IsManualPrice" Enabled="@_IsEnabled">
-            <small class="pe-2">ManualPrice</small>
-        </DxCheckBox>
-    </div>
-</div>
-
-<div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
-    <label class="control-label d-block pb-1">OIC</label>
-    <div style="border: 1px solid #ced4da; border-radius: 0.1875rem;">
-        <DxCheckBox @bind-Checked="@_Ser.IsOIC" Enabled="@_IsEnabled">
-            <small class="pe-2">OIC</small>
-        </DxCheckBox>
-    </div>
-</div>
-
-<div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
-    <label class="control-label">نوع قیمت</label>
-    <DxComboBox Data="@AdrServicePriceTypeList"
-                @bind-Value="@_Ser.ServicePriceType"
-                ListRenderMode="ListRenderMode.Entire"
-                FilteringMode="DataGridFilteringMode.Contains"
-                TextFieldName="Name"
-                ValueFieldName="ID"
-                DropDownWidthMode="DropDownWidthMode.EditorWidth"
-                Enabled="@_IsEnabled"/>
-</div>
-
-<div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
-    <label class="control-label">واحد</label>
-    <DxComboBox Data="@AdrServiceUnitList"
-                @bind-Value="@_Ser.ServiceUnit"
-                ListRenderMode="ListRenderMode.Entire"
-                FilteringMode="DataGridFilteringMode.Contains"
-                TextFieldName="Name"
-                ValueFieldName="ID"
-                DropDownWidthMode="DropDownWidthMode.EditorWidth"
-                Enabled="@_IsEnabled"/>
-</div>
-
-<div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
-    <label class="control-label">واحد2</label>
-    <DxComboBox Data="@AdrServiceUnit2List"
-                @bind-Value="@_Ser.ServiceUnit2"
-                ListRenderMode="ListRenderMode.Entire"
-                FilteringMode="DataGridFilteringMode.Contains"
-                TextFieldName="Name"
-                ValueFieldName="ID"
-                DropDownWidthMode="DropDownWidthMode.EditorWidth"
-                Enabled="@_IsEnabled"/>
-</div>
-
-<div class="col-lg-5ths col-md-4 col-sm-12 mt-2">
-    <label class="control-label">واحد2</label>
-    <DxComboBox Data="@AdrServiceStatusList"
-                @bind-Value="@_Ser.ServiceStatus"
-                ListRenderMode="ListRenderMode.Entire"
-                FilteringMode="DataGridFilteringMode.Contains"
-                TextFieldName="Name"
-                ValueFieldName="ID"
-                DropDownWidthMode="DropDownWidthMode.EditorWidth"
-                Enabled="@_IsEnabled"/>
-</div>
-
-</div>
-</div>
-</div>
-</div>
-</div>
-
-</div>
-</div>
-</div>
-
 
 <style>
-    .grid-size { max-height: 350px; }
+    .service-def-page {
+        height: 100%;
+        max-height: 100%;
+        min-height: 0;
+        overflow: hidden;
+        margin: 0 !important;
+    }
+
+    .service-def-page > .col-12 {
+        height: 100%;
+        min-height: 0;
+        overflow: hidden;
+        padding: 0 !important;
+    }
+
+    .service-def-page .service-card {
+        border: var(--bs-card-border-width) solid var(--bs-card-border-color);
+        border-radius: var(--bs-card-border-radius);
+        background: #fff;
+        overflow: hidden;
+    }
+
+    .service-def-page .service-card-body {
+        padding: 1rem;
+        height: 100%;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    .service-def-page .service-page-shell,
+    .service-def-page .service-list-row,
+    .service-def-page .service-list-col,
+    .service-def-page .service-list-card {
+        height: 100%;
+        min-height: 0;
+    }
+
+    .service-def-page .service-list-row {
+        margin: 0;
+    }
+
+    .service-def-page .service-list-col {
+        padding: 0;
+    }
+
+    .service-def-page .service-grid-wrap {
+        flex: 1;
+        height: 100%;
+        min-height: 0;
+        margin: 0;
+        overflow: hidden;
+    }
+
+    .service-def-page .grid-size {
+        height: 100%;
+        max-height: 100%;
+        min-height: 0;
+        border-radius: 10px;
+        overflow: hidden;
+    }
+
+    .service-popup .service-popup-body {
+        height: 100%;
+        overflow: auto;
+    }
+
+    .service-popup .service-popup-row {
+        height: 100%;
+        margin: 0;
+    }
+
+    .service-def-page .service-active-row {
+        background: rgba(25, 135, 84, 0.06) !important;
+    }
+
+    .service-def-page .service-closed-row {
+        background: rgba(108, 117, 125, 0.06) !important;
+        color: #64748b;
+    }
+
+    .service-def-page .service-disabled-row {
+        background: rgba(220, 53, 69, 0.07) !important;
+        color: #7f1d1d;
+    }
+
+    .service-def-page .service-form-row {
+        background: #fff;
+        border: 1px solid #edf2f7;
+        border-radius: 12px;
+        padding: 0.25rem 0.5rem 0.75rem;
+        margin-top: 0.25rem;
+    }
+
+    .service-def-page .service-version-hint {
+        background: #f8fafc;
+        border: 1px dashed #cbd5e1;
+        border-radius: 10px;
+        padding: 0.5rem 0.75rem;
+    }
+
+    .service-def-page .control-label {
+        font-size: 0.82rem;
+        color: #475569;
+        margin-bottom: 0.25rem;
+    }
 </style>

@@ -16,6 +16,11 @@ public partial class ReportToolbar : ComponentBase
         NavigationManager.NavigateTo("ReportDef");
     }
 
+    protected void DoReportSqlEditor()
+    {
+        NavigationManager.NavigateTo("ReportSqlEditor");
+    }
+
     #region inject
 
     [Inject] private IJSRuntime JSRuntime { get; set; }

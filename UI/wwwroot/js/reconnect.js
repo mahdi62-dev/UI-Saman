@@ -1,41 +1,37 @@
-/**
+﻿/**
  * سامان نوین سلامت — مدیریت اتصال مجدد Blazor Server
- * 
- * مشکل: وقتی تب مرورگر idle می‌شود یا اینترنت قطع می‌شود،
- *        SignalR Circuit بسته می‌شود و کاربر باید Reload کند.
- * 
- * راه‌حل: Reconnect خودکار با حفظ state صفحه
+ *
+ * هدف:
+ * 1) نمایش پیام مناسب هنگام قطع شبکه/SignalR
+ * 2) ادامه تلاش برای reconnect در قطعی‌های چند دقیقه‌ای
+ * 3) تلاش مجدد هنگام برگشت شبکه (online)
+ * 4) عدم Reload خودکار؛ اگر Circuit واقعاً از بین رفت، کاربر خودش Reload می‌کند
  */
 
 (function () {
     'use strict';
 
-    // ───── تنظیمات ─────
     const CONFIG = {
-        maxRetries:       10,        // حداکثر تلاش مجدد
-        baseDelay:        1000,      // تاخیر اولیه (ms)
-        maxDelay:         30000,     // حداکثر تاخیر (ms)
-        keepAliveInterval: 20000,    // فاصله ping برای زنده نگه داشتن
-        idleCheckInterval: 500,      // بررسی وضعیت اتصال
+        maxRetries: 2147483647,
+        keepAliveInterval: 20000,
+        manualReconnectDelay: 800
     };
 
-    // ───── State ─────
-    let retryCount    = 0;
+    let retryCount = 0;
     let keepAliveTimer = null;
     let isReconnecting = false;
+    let manualReconnectInProgress = false;
+    let lastConnectionUpAt = Date.now();
 
-    // ───── انتظار برای lod شدن Blazor ─────
     function waitForBlazor(callback, attempts = 0) {
         if (typeof Blazor !== 'undefined' && Blazor.defaultReconnectionHandler) {
             callback();
-        } else if (attempts < 50) {
-            setTimeout(() => waitForBlazor(callback, attempts + 1), 200);
+        } else if (attempts < 80) {
+            setTimeout(() => waitForBlazor(callback, attempts + 1), 250);
         }
     }
 
-    // ───── ساخت UI اعلان اتصال ─────
     function createReconnectUI() {
-        // اگر قبلاً ساخته شده حذف کن
         const existing = document.getElementById('saman-reconnect-ui');
         if (existing) existing.remove();
 
@@ -57,7 +53,7 @@
                     padding:32px 40px;
                     text-align:center;
                     box-shadow:0 20px 60px rgba(0,0,0,0.3);
-                    min-width:320px;
+                    min-width:340px;
                     font-family:Tahoma,sans-serif;
                 ">
                     <div id="saman-reconnect-spinner" style="
@@ -71,12 +67,10 @@
                     <div style="font-size:16px;font-weight:700;color:#1e293b;margin-bottom:8px;">
                         در حال برقراری مجدد اتصال...
                     </div>
-                    <div id="saman-reconnect-msg" style="font-size:13px;color:#64748b;margin-bottom:16px;">
+                    <div id="saman-reconnect-msg" style="font-size:13px;color:#64748b;margin-bottom:16px;line-height:1.9;">
                         لطفاً صبر کنید
                     </div>
-                    <div id="saman-reconnect-counter" style="
-                        font-size:12px;color:#94a3b8;margin-bottom:16px;
-                    "></div>
+                    <div id="saman-reconnect-counter" style="font-size:12px;color:#94a3b8;margin-bottom:16px;"></div>
                     <button id="saman-reconnect-btn" onclick="window.samanReconnect.forceReload()" style="
                         display:none;
                         background:#ef4444;color:#fff;
@@ -91,7 +85,6 @@
             </div>
         `;
 
-        // CSS animation
         const style = document.createElement('style');
         style.textContent = `
             @keyframes saman-spin {
@@ -105,39 +98,41 @@
 
     function showOverlay(msg, showBtn) {
         const overlay = document.getElementById('saman-reconnect-overlay');
-        const msgEl   = document.getElementById('saman-reconnect-msg');
-        const btn     = document.getElementById('saman-reconnect-btn');
+        const msgEl = document.getElementById('saman-reconnect-msg');
+        const btn = document.getElementById('saman-reconnect-btn');
         const counter = document.getElementById('saman-reconnect-counter');
 
         if (!overlay) return;
-
         overlay.style.display = 'block';
-        if (msgEl)   msgEl.textContent   = msg;
-        if (counter) counter.textContent = retryCount > 0
-            ? `تلاش ${retryCount} از ${CONFIG.maxRetries}`
-            : '';
+        if (msgEl) msgEl.textContent = msg || 'در حال اتصال مجدد...';
+        if (counter) counter.textContent = retryCount > 0 ? `تلاش ${retryCount} از ${CONFIG.maxRetries}` : '';
         if (btn) btn.style.display = showBtn ? 'inline-block' : 'none';
     }
 
     function hideOverlay() {
         const overlay = document.getElementById('saman-reconnect-overlay');
         if (overlay) overlay.style.display = 'none';
-        retryCount   = 0;
+        retryCount = 0;
         isReconnecting = false;
+        manualReconnectInProgress = false;
+        lastConnectionUpAt = Date.now();
     }
 
-    // ───── Keep-Alive ping ─────
+    function isOverlayVisible() {
+        const overlay = document.getElementById('saman-reconnect-overlay');
+        return !!overlay && overlay.style.display !== 'none';
+    }
+
     function startKeepAlive() {
         stopKeepAlive();
         keepAliveTimer = setInterval(async () => {
             try {
-                // یک fetch ساده برای زنده نگه داشتن اتصال
-                await fetch(window.location.href, {
-                    method: 'HEAD',
+                await fetch(window.location.origin + '/healthz', {
+                    method: 'GET',
                     cache: 'no-store'
                 });
             } catch {
-                // سکوت — Reconnect خودش handle می‌کند
+                // SignalR reconnect flow handles disconnection.
             }
         }, CONFIG.keepAliveInterval);
     }
@@ -149,107 +144,96 @@
         }
     }
 
-    // ───── محاسبه تاخیر با Exponential Backoff ─────
-    function calcDelay(retry) {
-        const delay = Math.min(
-            CONFIG.baseDelay * Math.pow(1.5, retry),
-            CONFIG.maxDelay
-        );
-        // کمی jitter برای جلوگیری از thundering herd
-        return delay + Math.random() * 1000;
+    async function tryManualReconnect(reason) {
+        if (manualReconnectInProgress) return;
+        if (!window.Blazor || typeof window.Blazor.reconnect !== 'function') return;
+
+        manualReconnectInProgress = true;
+        showOverlay(reason || 'در حال تلاش برای اتصال مجدد...', false);
+
+        try {
+            const reconnected = await window.Blazor.reconnect();
+            if (reconnected) {
+                console.log('[Saman] manual reconnect succeeded');
+                hideOverlay();
+                startKeepAlive();
+            } else {
+                console.warn('[Saman] manual reconnect failed; circuit may be gone');
+                showOverlay('اتصال قبلی پیدا نشد. اگر اتصال برقرار نشد، صفحه را مجدداً بارگذاری کنید.', true);
+            }
+        } catch (e) {
+            console.warn('[Saman] manual reconnect error:', e?.message || e);
+            showOverlay('اتصال مجدد انجام نشد. در حال تلاش خودکار...', retryCount >= CONFIG.maxRetries - 5);
+        } finally {
+            manualReconnectInProgress = false;
+        }
     }
 
-    // ───── Override کردن Reconnect Handler ─────
     function setupReconnectHandler() {
-        if (!Blazor.defaultReconnectionHandler) return;
-
         const handler = Blazor.defaultReconnectionHandler;
+        if (!handler) return;
 
-        // ── وقتی اتصال قطع شد ──
         handler.onConnectionDown = function (options, error) {
-            if (isReconnecting) return;
             isReconnecting = true;
             retryCount = 0;
-
-            console.warn('[Saman] اتصال قطع شد:', error?.message ?? 'نامشخص');
-            showOverlay('ارتباط با سرور قطع شد. در حال تلاش مجدد...', false);
             stopKeepAlive();
+
+            console.warn('[Saman] Blazor connection down:', error?.message || 'unknown');
+            showOverlay('ارتباط با سرور قطع شد. در حال تلاش مجدد...', false);
         };
 
-        // ── در هر تلاش مجدد ──
         handler.onConnectionRetry = function (retryInfo) {
-            retryCount = retryInfo.retryCount ?? (retryCount + 1);
-            const delay = Math.round(calcDelay(retryCount) / 1000);
-
-            console.log(`[Saman] تلاش ${retryCount}/${CONFIG.maxRetries} — ${delay}s`);
+            retryCount = retryInfo?.retryCount ?? (retryCount + 1);
+            const showReload = false;
 
             showOverlay(
-                `در حال اتصال مجدد... (${delay} ثانیه)`,
-                retryCount >= CONFIG.maxRetries - 2  // دکمه Reload نزدیک آخر
+                retryCount >= CONFIG.maxRetries
+                    ? 'امکان اتصال مجدد وجود ندارد. لطفاً صفحه را مجدداً بارگذاری کنید.'
+                    : 'در حال اتصال مجدد...',
+                showReload
             );
-
-            if (retryCount >= CONFIG.maxRetries) {
-                showOverlay(
-                    'امکان اتصال مجدد وجود ندارد. لطفاً صفحه را مجدداً بارگذاری کنید.',
-                    true
-                );
-            }
         };
 
-        // ── وقتی اتصال برقرار شد ──
         handler.onConnectionUp = function () {
-            console.log('[Saman] اتصال برقرار شد ✅');
+            console.log('[Saman] Blazor connection up');
             hideOverlay();
             startKeepAlive();
         };
     }
 
-    // ───── بررسی Visibility تب ─────
-    // وقتی کاربر به تب برمی‌گردد، یک ping می‌زنیم
     document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') {
-            console.log('[Saman] تب فعال شد — بررسی اتصال...');
-            // اگر Blazor disconnect شده، باید خودش reconnect کند
-            // ما فقط یک ping می‌زنیم که Circuit زنده بماند
-            setTimeout(() => {
-                try {
-                    if (window.Blazor) {
-                        // trigger یک render
-                        const phantom = new MouseEvent('click', { bubbles: false });
-                        document.dispatchEvent(phantom);
-                    }
-                } catch { /* ignore */ }
-            }, 300);
+        if (document.visibilityState === 'visible' && isOverlayVisible()) {
+            setTimeout(() => tryManualReconnect('در حال بررسی اتصال مجدد...'), CONFIG.manualReconnectDelay);
         }
     });
 
-    // ───── بررسی وضعیت اینترنت ─────
     window.addEventListener('online', () => {
-        console.log('[Saman] اینترنت وصل شد');
-        // Blazor خودش reconnect می‌کند، ما فقط نمایش می‌دهیم
+        console.log('[Saman] browser online');
+        if (isOverlayVisible() || isReconnecting) {
+            setTimeout(() => tryManualReconnect('شبکه وصل شد؛ در حال اتصال مجدد...'), CONFIG.manualReconnectDelay);
+        }
     });
 
     window.addEventListener('offline', () => {
-        console.warn('[Saman] اینترنت قطع شد');
-        showOverlay('اتصال اینترنت قطع شده است...', false);
+        console.warn('[Saman] browser offline');
+        isReconnecting = true;
+        stopKeepAlive();
+        showOverlay('اتصال شبکه قطع شده است...', false);
     });
 
-    // ───── API عمومی ─────
     window.samanReconnect = {
         forceReload: function () {
-            // Reload با حفظ URL
             window.location.reload();
         },
         hide: hideOverlay,
-        show: showOverlay
+        show: showOverlay,
+        tryReconnect: tryManualReconnect
     };
 
-    // ───── شروع ─────
     createReconnectUI();
     waitForBlazor(() => {
         setupReconnectHandler();
         startKeepAlive();
-        console.log('[Saman] سیستم مدیریت اتصال فعال شد');
+        console.log('[Saman] reconnect manager is active');
     });
-
 })();

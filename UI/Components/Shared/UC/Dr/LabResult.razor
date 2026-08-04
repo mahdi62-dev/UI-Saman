@@ -1,4 +1,4 @@
-﻿<div class="col-lg-12 col-md-12">
+<div class="col-lg-12 col-md-12">
 
     <div class="border-bottom mt-2">
         <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain">
@@ -58,7 +58,19 @@
                                    TextChanged="(string v) => context.FilterRowValue = v"/>
                     </FilterRowCellTemplate>
                 </DxGridDataColumn>
-                <DxGridDataColumn Caption="Result" FieldName="ValStr1" Width="80%"/>
+                <DxGridDataColumn Caption="Result" FieldName="ValStr1" Width="80%" TextAlignment="GridTextAlignment.Left">
+                    <CellDisplayTemplate>
+                        <div class="lab-result-ltr-left">@Convert.ToString(context.Value)</div>
+                    </CellDisplayTemplate>
+                    <CellEditTemplate>
+                        @{
+                            var item = (BLL.Models.ADR)context.EditModel;
+                        }
+                        <DxTextBox @bind-Text="@item.ValStr1"
+                                   BindValueMode="BindValueMode.OnInput"
+                                   CssClass="lab-result-editor-ltr-left" />
+                    </CellEditTemplate>
+                </DxGridDataColumn>
             </Columns>
         </DxGrid>
     </div>
@@ -92,3 +104,22 @@
 </DxPopup>
 
 <Toast @ref="MyToast"/>
+
+<style>
+    .lab-result-ltr-left {
+        width: 100%;
+        direction: ltr !important;
+        text-align: left !important;
+        unicode-bidi: plaintext;
+        font-family: IRANSansXEnNum !important;
+    }
+
+    .lab-result-editor-ltr-left,
+    .lab-result-editor-ltr-left input,
+    .lab-result-editor-ltr-left .dxbl-text-edit-input {
+        direction: ltr !important;
+        text-align: left !important;
+        unicode-bidi: plaintext;
+        font-family: IRANSansXEnNum !important;
+    }
+</style>

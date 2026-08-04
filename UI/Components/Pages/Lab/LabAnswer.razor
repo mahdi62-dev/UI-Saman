@@ -1,0 +1,286 @@
+@page "/LabAnswer"
+@using APP
+@using BLL.Models
+
+@layout MainLayout
+
+<PageTitle>سامان سلامت - جوابدهی آزمایشات</PageTitle>
+
+<div class="lab-answer-page rtl">
+    <div class="card shadow lab-answer-card">
+        <div class="card-body lab-answer-body">
+            <div class="border-bottom lab-answer-toolbar">
+                <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain">
+                    <TitleTemplate>
+                        <div>
+                            <h6 class="title mb-0">جوابدهی آزمایشات</h6>
+                            <small class="text-muted">@PatientCaption</small>
+                        </div>
+                    </TitleTemplate>
+                    <Items>
+                        <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-refresh" Tooltip="جستجو / بارگذاری لیست کاری" Click="@LoadWorkList" />
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره جواب" Click="@DoSave" Enabled="@CanSave" />
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-edit" Tooltip="برگشت از نهایی جهت اصلاح" Click="@DoUnfinalize" Enabled="@IsLocked" />
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-printer" Tooltip="چاپ" Click="@DoPrint" Enabled="@(_header.LabResultID > 0)" />
+                    </Items>
+                </DxToolbar>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(_message))
+            {
+                <div class="alert @(_messageIsError ? "alert-danger" : "alert-success") py-2 mt-2 mb-2">
+                    @_message
+                </div>
+            }
+
+            <div class="lab-filter-card mt-2">
+                <div class="row g-2 align-items-end">
+                    <div class="col-lg-2 col-md-3 col-sm-12">
+                        <label class="control-label">از تاریخ</label>
+                        <UI.Components.Shared.UC.UcDateTime @bind-SDateTime="@_Date1" />
+                    </div>
+                    <div class="col-lg-2 col-md-3 col-sm-12">
+                        <label class="control-label">تا تاریخ</label>
+                        <UI.Components.Shared.UC.UcDateTime @bind-SDateTime="@_Date2" />
+                    </div>
+
+                    <div class="col-lg-2 col-md-3 col-sm-12">
+                        <label class="control-label">آزمایش</label>
+                        <DxComboBox Data="@_testFilterList"
+                                    @bind-Value="@_FilterServiceCode"
+                                    TextFieldName="DisplayName"
+                                    ValueFieldName="ServiceCode"
+                                    ListRenderMode="ListRenderMode.Entire"
+                                    FilteringMode="DataGridFilteringMode.Contains" />
+                    </div>
+                    <div class="col-lg-2 col-md-3 col-sm-12">
+                        <label class="control-label">جستجو</label>
+                        <DxTextBox @bind-Text="@_SearchText" />
+                    </div>
+                    <div class="col-lg-1 col-md-3 col-sm-12">
+                        <label class="control-label">وضعیت جواب</label>
+                        <DxComboBox Data="@_statusFilterList" @bind-Value="@_StatusFilter" TextFieldName="Text" ValueFieldName="Value" />
+                    </div>
+                    <div class="col-lg-1 col-md-3 col-sm-12">
+                        <label class="control-label">وضعیت مالی</label>
+                        <DxComboBox Data="@_financialFilterList" @bind-Value="@_FinancialFilter" TextFieldName="Text" ValueFieldName="Value" />
+                    </div>
+                    <div class="col-lg-2 col-md-3 col-sm-12">
+                        <DxButton Text="جستجو" RenderStyle="ButtonRenderStyle.Primary" CssClass="w-100 lab-search-btn" Click="@LoadWorkList" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="lab-answer-layout mt-2">
+                <div class="lab-answer-side">
+                    <div class="card h-100">
+                        <div class="card-body lab-side-body">
+                            <div class="lab-side-title border-bottom pb-2">
+                                <h6 class="mb-0">لیست کاری آزمایشگاه</h6>
+                                <DxButton RenderStyle="ButtonRenderStyle.Secondary"
+                                          CssClass="lab-grid-info-btn"
+                                          Text="?"
+                                          Tooltip="راهنمای رنگ‌ها و آزمایش‌های بدون جواب"
+                                          Click="@ShowGridInfo" />
+                            </div>
+                            <DxGrid Data="@_workList"
+                                    KeyFieldName="PageID"
+                                    ShowFilterRow="true"
+                                    FilterMenuButtonDisplayMode="GridFilterMenuButtonDisplayMode.Default"
+                                    PageSize="15"
+                                    PageSizeSelectorVisible="true"
+                                    PageSizeSelectorAllRowsItemVisible="false"
+                                    PagerPosition="GridPagerPosition.Bottom"
+                                    AllowSelectRowByClick="true"
+                                    RowClick="@WorkListRowClick"
+                                    CssClass="lab-header-grid lab-grid-fit"
+                                    TextWrapEnabled="true"
+                                    VirtualScrollingEnabled="false">
+                                <Columns>
+                                    <DxGridDataColumn Caption="پذیرش" FieldName="EncID" Width="16%" />
+                                    <DxGridDataColumn Caption="بیمار" FieldName="PatientFullName" Width="34%" />
+                                    <DxGridDataColumn Caption="تعداد" FieldName="TestCount" Width="12%" />
+                                    <DxGridDataColumn Caption="مالی" FieldName="RemainAmount" Width="18%">
+                                        <CellDisplayTemplate>
+                                            @{
+                                                var row = (LabWorkListItem)context.DataItem;
+                                            }
+                                            <span class="badge @(row.RemainAmount <= 0 ? "bg-success-subtle text-success" : "bg-danger-subtle text-danger")">
+                                                @(row.RemainAmount <= 0 ? "تسویه" : row.RemainAmount.ToString("N0"))
+                                            </span>
+                                        </CellDisplayTemplate>
+                                    </DxGridDataColumn>
+                                    <DxGridDataColumn Caption="وضعیت" FieldName="StatusName" Width="20%" />
+                                </Columns>
+                            </DxGrid>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="lab-answer-main">
+                    <div class="lab-meta-card">
+                        <div class="row g-2">
+                            <div class="col-lg-2 col-md-3 col-sm-12">
+                                <label class="control-label">شماره جواب</label>
+                                <DxTextBox @bind-Text="@_header.ResultNo" />
+                            </div>
+                            <div class="col-lg-2 col-md-3 col-sm-12">
+                                <label class="control-label">شماره آزمایشگاه</label>
+                                <DxTextBox @bind-Text="@_header.LabNo" />
+                            </div>
+                            <div class="col-lg-2 col-md-3 col-sm-12">
+                                <label class="control-label">تاریخ نمونه‌گیری</label>
+                                <UI.Components.Shared.UC.UcDateTime @bind-SDateTime="@_header.SampleDate" />
+                            </div>
+                            <div class="col-lg-2 col-md-3 col-sm-12">
+                                <label class="control-label">تاریخ جواب</label>
+                                <UI.Components.Shared.UC.UcDateTime @bind-SDateTime="@_header.ResultDate" />
+                            </div>
+                            <div class="col-lg-2 col-md-3 col-sm-12">
+                                <label class="control-label">وضعیت</label>
+                                <DxComboBox Data="@_statusList" @bind-Value="@_header.ReportStatus" TextFieldName="Text" ValueFieldName="Value" Enabled="@CanEditResults" />
+                            </div>
+                            <div class="col-lg-2 col-md-3 col-sm-12">
+                                <label class="control-label">یادداشت</label>
+                                <DxTextBox @bind-Text="@_header.Note" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="lab-items-card">
+                        <DxGrid @ref="@MyGrid"
+                                Data="@_itemList"
+                                KeyFieldName="SRID"
+                                EditMode="GridEditMode.EditCell"
+                                EditModelSaving="@OnItemEditModelSaving"
+                                ShowFilterRow="true"
+                                FilterMenuButtonDisplayMode="GridFilterMenuButtonDisplayMode.Default"
+                                PageSize="@_GridPageSize"
+                                PageSizeSelectorVisible="true"
+                                PageSizeSelectorAllRowsItemVisible="false"
+                                PagerPosition="GridPagerPosition.Bottom"
+                                ColumnCaptionAlignment="GridTextAlignment.Right"
+                                TextWrapEnabled="true"
+                                VirtualScrollingEnabled="false"
+                                CustomizeElement="ItemsGrid_CustomizeElement"
+                                CssClass="lab-items-grid lab-grid-fit">
+                            <Columns>
+                                <DxGridDataColumn Caption="گروه" FieldName="CategoryName" Width="8%" GroupIndex="0" DataRowEditorVisible="false" />
+                                <DxGridDataColumn Caption="آزمایش" FieldName="ItemName" Width="15%" DataRowEditorVisible="false" />
+                                <DxGridDataColumn Caption="نتیجه" FieldName="ResultValue" Width="10%" DataRowEditorVisible="@CanEditResults">
+                                    <CellEditTemplate>
+                                        @{
+                                            var item = (LabAnswerItem)context.EditModel;
+                                        }
+                                        @if (item.AnswerType == 3)
+                                        {
+                                            <DxComboBox Data="@GetAnswerOptions(item.AnswerListADName)"
+                                                        @bind-Value="@item.ResultValue"
+                                                        TextFieldName="Name"
+                                                        ValueFieldName="Name"
+                                                        ListRenderMode="ListRenderMode.Entire"
+                                                        FilteringMode="DataGridFilteringMode.Contains" />
+                                        }
+                                        else if (item.AnswerType == 2)
+                                        {
+                                            <input class="form-control form-control-sm lab-result-input" type="number" step="any" @bind-value="@item.ResultValue" />
+                                        }
+                                        else
+                                        {
+                                            <input class="form-control form-control-sm lab-result-input" @bind-value="@item.ResultValue" />
+                                        }
+                                    </CellEditTemplate>
+                                </DxGridDataColumn>
+                                <DxGridDataColumn Caption="واحد" FieldName="Unit" Width="6%" DataRowEditorVisible="@CanEditResults" />
+                                <DxGridDataColumn Caption="رنج مرجع" FieldName="RefRange" Width="12%" DataRowEditorVisible="false" />
+                                <DxGridDataColumn Caption="نرمال از" FieldName="NormalLow" Width="6%" DataRowEditorVisible="false" />
+                                <DxGridDataColumn Caption="نرمال تا" FieldName="NormalHigh" Width="6%" DataRowEditorVisible="false" />
+                                <DxGridDataColumn Caption="بحرانی از" FieldName="CriticalLow" Width="6%" DataRowEditorVisible="false" />
+                                <DxGridDataColumn Caption="بحرانی تا" FieldName="CriticalHigh" Width="6%" DataRowEditorVisible="false" />
+                                <DxGridDataColumn Caption="رنج متنی" FieldName="TextRange" Width="11%" DataRowEditorVisible="false" />
+                                <DxGridDataColumn Caption="Flag" FieldName="Flag" Width="5%" DataRowEditorVisible="@CanEditResults" />
+                                <DxGridDataColumn Caption="بحرانی" FieldName="IsCritical" Width="5%" DataRowEditorVisible="@CanEditResults" />
+                                <DxGridDataColumn Caption="یادداشت" FieldName="Note" Width="12%" DataRowEditorVisible="@CanEditResults" />
+                            </Columns>
+                        </DxGrid>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<DxPopup @bind-Visible="@_GridInfoPopupVisible"
+         HeaderText="راهنمای گرید آزمایش‌ها"
+         Width="520px"
+         Height="auto"
+         CloseOnOutsideClick="true"
+         ShowFooter="false">
+    <BodyContentTemplate>
+        <div class="lab-grid-info-popup">@_GridInfoText</div>
+    </BodyContentTemplate>
+</DxPopup>
+
+<style>
+    .lab-answer-page { height: calc(100vh - 60px); overflow: hidden; padding: .75rem; background: #f8f9fa; }
+    .lab-answer-card, .lab-answer-body { height: 100%; min-height: 0; overflow: hidden; }
+    .lab-answer-body { display: flex; flex-direction: column; padding: .75rem 1rem; }
+    .lab-answer-toolbar, .lab-filter-card { flex-shrink: 0; }
+    .lab-filter-card { background: #fff; border: 1px solid #edf2f7; border-radius: 12px; padding: .55rem .75rem; }
+    .lab-filter-card .control-label { font-size: .78rem; margin-bottom: .12rem; }
+    .lab-search-btn { min-height: 30px; height: 30px; padding-block: .15rem; }
+    .lab-answer-layout { flex: 1; min-height: 0; display: flex; gap: .75rem; overflow: hidden; }
+    .lab-answer-side { width: 380px; min-width: 380px; min-height: 0; overflow: hidden; }
+    .lab-answer-main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: .75rem; overflow: hidden; }
+    .lab-side-body { height: 100%; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+    .lab-header-grid, .lab-history-grid { height: 100%; min-height: 0; }
+    .lab-grid-fit { width: 100%; max-width: 100%; min-width: 0; overflow: hidden; }
+    .lab-meta-card { flex: 0 0 auto; background: #fff; border: 1px solid #edf2f7; border-radius: 12px; padding: .75rem; }
+    .lab-items-card { flex: 1; min-height: 0; overflow: hidden; border-radius: 12px; }
+    .lab-items-grid { flex: 1; height: 100%; min-height: 0; }
+    .lab-items-card { display: flex; flex-direction: column; }
+    .lab-side-title { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+    .lab-side-title h6 { font-size: .88rem; color: #334155; }
+    .lab-grid-info-btn { min-width: 26px !important; width: 26px !important; height: 26px !important; min-height: 26px !important; border-radius: 50% !important; padding: 0 !important; font-weight: 700; }
+    .lab-grid-info-popup { white-space: pre-line; line-height: 1.9; direction: rtl; text-align: right; padding: .5rem; }
+    .lab-category-complete, .lab-category-complete * { color: #198754 !important; font-weight: 700 !important; }
+    .lab-category-incomplete, .lab-category-incomplete * { color: #dc3545 !important; font-weight: 700 !important; }
+
+    .lab-items-grid, .lab-header-grid { font-size: .78rem; }
+    .lab-items-grid .dxbl-grid-table, .lab-header-grid .dxbl-grid-table {
+        width: 100% !important;
+        max-width: 100% !important;
+        table-layout: fixed;
+    }
+    .lab-items-grid th, .lab-items-grid td,
+    .lab-header-grid th, .lab-header-grid td {
+        white-space: normal !important;
+        overflow-wrap: anywhere;
+        word-break: normal;
+        padding-inline: .25rem !important;
+    }
+    .lab-items-grid th, .lab-header-grid th {
+        font-size: .70rem !important;
+        line-height: 1.05;
+    }
+
+    .lab-answered-row { background: rgba(13, 110, 253, 0.10) !important; }
+    .lab-final-row { background: rgba(108, 117, 125, 0.10) !important; color: #475569; }
+    .lab-canceled-row { background: rgba(220, 53, 69, 0.10) !important; color: #7f1d1d; }
+
+    .lab-items-grid .dxbl-text-edit,
+    .lab-items-grid input,
+    .lab-header-grid .dxbl-text-edit,
+    .lab-header-grid input {
+        min-width: 0 !important;
+        width: 100% !important;
+    }
+    @@media(max-width: 1200px) {
+        .lab-answer-page { overflow: auto; }
+        .lab-answer-layout { flex-direction: column; overflow: visible; }
+        .lab-answer-side { width: 100%; min-width: 0; min-height: 260px; }
+        .lab-answer-card, .lab-answer-body { height: auto; overflow: visible; }
+        .lab-items-card { min-height: 55vh; }
+    }
+</style>

@@ -1,4 +1,4 @@
-﻿@page "/SFHearthEcho"
+@page "/SFHearthEcho"
 @using APP
 @layout LayoutLogin
 
@@ -13,7 +13,10 @@
         <div dir="rtl" class="border-bottom mt-2">
             <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain">
                 <Items>
-                    <DxToolbarItem BeginGroup="true" Name="Center" IconCssClass="tb-icon tb-icon-close" Tooltip="ذخیره" Click="@DoCancel"/>
+                    <DxToolbarItem BeginGroup="true" Name="Center" IconCssClass="tb-icon tb-icon-close" Tooltip="بستن" Click="@DoCancel"/>
+                    <DxToolbarItem Enabled="false">
+                        <span style="display:inline-block;width:32px;"></span>
+                    </DxToolbarItem>
                     <DxToolbarItem IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره" Click="@AsyncSave" Enabled="_EnableSave"/>
                     <DxToolbarItem IconCssClass="tb-icon tb-icon-printer" Tooltip="پرینت" Click="@AsyncPrint"/>
 
@@ -1118,7 +1121,10 @@
             <div dir="rtl" class="border-top mt-2">
                 <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain" CssClass="mt-2">
                     <Items>
-                        <DxToolbarItem BeginGroup="true" Name="Center" IconCssClass="tb-icon tb-icon-close" Tooltip="ذخیره" Click="@DoCancel"/>
+                        <DxToolbarItem BeginGroup="true" Name="Center" IconCssClass="tb-icon tb-icon-close" Tooltip="بستن" Click="@DoCancel"/>
+                        <DxToolbarItem Enabled="false">
+                            <span style="display:inline-block;width:32px;"></span>
+                        </DxToolbarItem>
                         <DxToolbarItem IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره" Click="@AsyncSave" Enabled="_EnableSave"/>
                         <DxToolbarItem IconCssClass="tb-icon tb-icon-printer" Tooltip="پرینت" Click="@AsyncPrint"/>
 
@@ -1154,6 +1160,18 @@
 
 <Toast @ref="MyToast"/>
 
+@if (_CloseConfirmPopupVisible)
+{
+    <UI.Components.Shared.UC.MassagePopup.MassagePopup PopupVisible="@_CloseConfirmPopupVisible"
+                                                         PopupHeaderText="خروج از فرم"
+                                                         PopupMessage="آیا تغییرات ذخیره شود؟"
+                                                         ButtonText1="بله"
+                                                         ButtonText2="خیر"
+                                                         PopupResult="@_CloseConfirmResult"
+                                                         PopupResultChanged="@CloseConfirmResultChanged"
+                                                         PopupClosed="@CloseConfirmClosed">
+    </UI.Components.Shared.UC.MassagePopup.MassagePopup>
+}
 
 @if (_PopupReportDialogVisible)
 {

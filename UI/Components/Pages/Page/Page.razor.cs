@@ -63,6 +63,16 @@ public partial class Page : ComponentBase
     protected List<BLL.Models.Personnel> _TechPersList = new();
 
     private List<BLL.Models.ADR> AdrPageService = new();
+    protected List<BLL.Models.Dep> PageDepList = new();
+    private bool _pageServiceUserChanged;
+
+    private static readonly HashSet<int> OutpatientServiceModIDs = new()
+    {
+        9, 10, 11, 12, 13, 14, 15,
+        29, 30, 31, 32, 33, 34, 35, 36, 37
+    };
+
+    protected bool IsOutpatientServicePage => OutpatientServiceModIDs.Contains(_AppDataState.DS.ModID);
 
     protected string InvInfo = "";
     protected string PageTitle = "/ ثبت سرویس";
@@ -94,10 +104,11 @@ public partial class Page : ComponentBase
     protected override void OnInitialized()
     {
         FormSetting();
-        Load();
         _DrList = _bllDr.GetDrList(null);
         _TechPersList = _bllPersonnel.GetPersList("PersType = 5 AND IsDisable=0", "SortID");
         AdrPageService = _bllADR.GetAdrListSP("PageService");
+        PageDepListLoad();
+        Load();
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -135,14 +146,68 @@ public partial class Page : ComponentBase
     public void ComboBoxDefaultValue()
     {
         _dr.DrID = uiRegDrDefaultValue;
+
+        if (IsOutpatientServicePage)
+        {
+            ApplyDefaultPageDepFromAdmission(force: _page.PageID <= 0 && !_pageServiceUserChanged);
+            return;
+        }
+
         _page.PageService = uiPageServiceDefaultValue;
+    }
+
+    private void ApplyDefaultPageDepFromAdmission(bool force = false)
+    {
+        if (!IsOutpatientServicePage) return;
+        if (PageDepList == null || PageDepList.Count == 0) return;
+
+        // برای برگه جدید، بخش پیش‌فرض همیشه از بخش پذیرش بیمار بیاید؛
+        // بعد از تغییر دستی کاربر دیگر override نمی‌کنیم.
+        if (force || _page.PageService <= 0)
+        {
+            var encDepID = _AppDataState.EncCur.DepID;
+            if (encDepID > 0 && PageDepList.Any(d => d.DepID == encDepID))
+                _page.PageService = encDepID;
+            else if (_AppDataState.DS.DepID > 0 && PageDepList.Any(d => d.DepID == _AppDataState.DS.DepID))
+                _page.PageService = _AppDataState.DS.DepID;
+            else
+                _page.PageService = PageDepList.FirstOrDefault()?.DepID ?? 0;
+        }
+
+        var dep = PageDepList.FirstOrDefault(d => d.DepID == _page.PageService);
+        _PageServiceName = dep?.Name ?? string.Empty;
+    }
+
+    public void PageDepListLoad()
+    {
+        if (!IsOutpatientServicePage)
+        {
+            PageDepList = new List<BLL.Models.Dep>();
+            return;
+        }
+
+        var depList = _bllDep.GetDepList();
+        PageDepList = depList
+            .Where(d => _AppDataState.HasPageDepAccess(d.DepID))
+            .OrderBy(d => d.Name)
+            .ToList();
+
+        ApplyDefaultPageDepFromAdmission(force: _page.PageID <= 0 && !_pageServiceUserChanged);
+    }
+
+    private int GetServiceLoadDepID()
+    {
+        if (IsOutpatientServicePage && _page.PageService > 0 && PageDepList.Any(d => d.DepID == _page.PageService))
+            return _page.PageService;
+
+        return _AppDataState.DS.DepID;
     }
 
     public void ServiceListLoad()
     {
         BLL.Models.Service s = new();
 
-        s.DepID = _AppDataState.DS.DepID;
+        s.DepID = GetServiceLoadDepID();
         s.FuncType = 2;
         _ServiceList = _bllService.ServiceCRUD(s);
     }
@@ -160,7 +225,7 @@ public partial class Page : ComponentBase
     {
         BLL.Models.Service s = new();
 
-        s.DepID = _AppDataState.DS.DepID;
+        s.DepID = GetServiceLoadDepID();
         s.Name = e.Value.ToString();
         s.FuncType = 1; //Search
 
@@ -236,18 +301,35 @@ public partial class Page : ComponentBase
             }
         }
 
-        //for ServicePackage
+        // for ServicePackage
+        // پکیج فقط انتخاب می‌شود؛ اضافه شدن آیتم‌های پکیج با دکمه «ثبت» انجام می‌شود.
         else if (s.ServiceID > 0 && serviceType < 0)
         {
-            ServicePackageItemLoad(s.ServiceID);
-
+            _IsDrug = false;
+            InvInfo = "";
+            _serviceReg = new BLL.Models.ServiceReg();
             _ServicePackageList1 = new List<BLL.Models.Service>();
             _ServicePackageList = new List<BLL.Models.Service>();
         }
     }
 
+    protected void SelectPageDepChanged(BLL.Models.Dep dep)
+    {
+        if (!IsOutpatientServicePage) return;
+        if (dep == null) return;
+        if (!_AppDataState.HasPageDepAccess(dep.DepID)) return;
+
+        _pageServiceUserChanged = true;
+        _PageServiceName = dep.Name;
+        _page.PageService = dep.DepID;
+        ServiceListLoad();
+    }
+
     protected void SelectPageServiceChanged(BLL.Models.ADR ps)
     {
+        if (IsOutpatientServicePage) return;
+        if (ps == null) return;
+
         var depid = _AppDataState.DS.DepID;
 
         _PageServiceName = ps.Name;
@@ -261,54 +343,109 @@ public partial class Page : ComponentBase
 
     protected void ServicePackageItemLoad(int servicePackageID)
     {
-        _ServicePackageList = _bllService.ServicePakageItem(servicePackageID);
+        // پکیج باید به صورت یکجا و مستقل از DoAdd اضافه شود؛
+        // DoAdd بعد از هر ثبت، state سرویس انتخابی را پاک می‌کند و باعث می‌شد فقط آیتم اول پکیج ثبت شود.
+        var packageItems = _bllService.ServicePakageItem(servicePackageID)
+            .Where(s => s != null && s.ServiceID > 0)
+            .ToList();
 
-        foreach (var s in _ServicePackageList)
-            _ServicePackageList1.Add(_ServiceList.Where(r => r.ServiceCode == s.ServiceCode).FirstOrDefault());
+        _ServicePackageList = packageItems;
+        _ServicePackageList1 = new List<BLL.Models.Service>();
 
-        if (_ServicePackageList1.Count > 0)
-            foreach (var s in _ServicePackageList1)
+        if (packageItems.Count == 0)
+        {
+            _PopupBodyMassage = "برای این پکیج خدمت فعالی تعریف نشده است.";
+            _PopupHeaderText = "پیام";
+            _ButtonText1 = "تائید";
+            _IsWarningMessage = true;
+            _PopupDialogVisible = true;
+            return;
+        }
+
+        var addedCount = 0;
+
+        foreach (var s in packageItems)
+        {
+            var sr = new BLL.Models.ServiceReg
             {
-                _serviceReg.ServiceID = s.ServiceID;
-                _serviceReg.ServiceCode = s.ServiceCode;
-                _serviceReg.ServiceName = s.Name;
-                _serviceReg.ServiceCategory = s.ServiceCategory;
-                _serviceReg.ServiceUnitName = s.ServiceUnitName;
-                _serviceReg.IsManualPrice = s.IsManualPrice;
+                CRUD = 0,
+                ServiceID = s.ServiceID,
+                ServiceCode = s.ServiceCode,
+                ServiceName = s.Name,
+                ServiceCategory = s.ServiceCategory,
+                ServiceUnitName = s.ServiceUnitName,
+                IsManualPrice = s.IsManualPrice,
+                Num = s.ServiceNum > 0 ? s.ServiceNum : 1,
+                DrID = _dr.DrID,
+                DrName = _dr.Name,
+                PersID = _personnel.PersID,
+                RecNO = _ServiceRegList.Count + 1
+            };
 
-                _servicePrice = new BLL.Models.ServicePrice();
-                _servicePrice.CRUD = 1;
-                _servicePrice.FuncType = 100;
-                _servicePrice.RegDate = _page.Date;
-                _servicePrice.ServiceID = _serviceReg.ServiceID;
-                _servicePrice.EncID = _AppDataState.EncCur.EncID;
-                _servicePrice.DrID = _serviceReg.DrID;
-                _servicePrice.IsOIC = _serviceReg.IsOIC;
-                _servicePrice.ManualPrice = 0;
-                _servicePrice.IsOpr = false;
+            if (s.ServiceCategory == 41 || s.ServiceCategory == 51)
+            {
+                var invInfo = _bllStorage.GetItemData(_AppDataState.InvStorage.StorageID,
+                    _AppDataState.InvStorage.StoragePeriodID,
+                    s.ServiceCategory, s.ServiceCode);
 
-                _servicePrice = _bllServicePrice.ServicePriceCRUD(_servicePrice);
-
-                if (!_serviceReg.IsManualPrice)
-                    _serviceReg.TotalPrice = _servicePrice.TotalPrice;
-
-
-                _serviceReg.RecNO = _ServiceRegList.Count + 1;
-
-                IsNotManualPriceInput = false;
-                if (_serviceReg.IsManualPrice)
+                var stockAfter = invInfo.StockNum - sr.Num;
+                if (stockAfter < 0)
                 {
-                    IsNotManualPriceInput = true;
-                    _serviceReg.TotalAmount = 0;
+                    _PopupBodyMassage = $"موجودی خدمت/کالا «{s.Name}» کافی نیست. تعداد کسری: {Math.Abs(stockAfter)} از موجودی {invInfo.StockNum}";
+                    _PopupHeaderText = "پیام";
+                    _ButtonText1 = "تائید";
+                    _IsWarningMessage = true;
+                    _PopupDialogVisible = true;
+                    continue;
                 }
-
-                DoAdd();
             }
+
+            var price = new BLL.Models.ServicePrice
+            {
+                CRUD = 1,
+                FuncType = 100,
+                RegDate = _page.Date,
+                ServiceID = sr.ServiceID,
+                EncID = _AppDataState.EncCur.EncID,
+                DrID = sr.DrID,
+                IsOIC = sr.IsOIC,
+                ManualPrice = 0,
+                IsOpr = false
+            };
+
+            price = _bllServicePrice.ServicePriceCRUD(price);
+
+            if (!sr.IsManualPrice)
+                sr.TotalPrice = price.TotalPrice;
+
+            sr.TotalAmount = Convert.ToInt64(sr.TotalPrice * sr.Num);
+
+            _ServiceRegList.Add(sr);
+            addedCount++;
+        }
+
+        if (addedCount == 0) return;
+
+        _serviceReg = new BLL.Models.ServiceReg();
+        _selService = new BLL.Models.Service();
+        InvInfo = "";
+        IsNotManualPriceInput = false;
+
+        DoPageSave();
+        ServiceListLoad();
+        _PageServiceEnabled = false;
     }
 
     protected void DoAdd()
     {
         if (!CheckValidation()) return;
+
+        // اگر آیتم انتخاب‌شده پکیج باشد، با دکمه ثبت همه خدمات زیرمجموعه پکیج اضافه شوند.
+        if (_selService.ServiceID > 0 && _selService.ServiceType < 0)
+        {
+            ServicePackageItemLoad(_selService.ServiceID);
+            return;
+        }
 
         if (_IsDrug)
         {
@@ -368,6 +505,7 @@ public partial class Page : ComponentBase
         _page.EncID = _AppDataState.EncCur.EncID;
         _serviceReg = new BLL.Models.ServiceReg();
         _ServiceRegList = new List<BLL.Models.ServiceReg>();
+        _pageServiceUserChanged = false;
 
         _encSidebar.PageNew(_page);
 
@@ -448,6 +586,20 @@ public partial class Page : ComponentBase
         }
     }
 
+
+    protected void ServiceRegStaffChanged(BLL.Models.ServiceReg row, int drID, int persID)
+    {
+        if (!_AppDataState.IsPageUnlockedForEdit) return;
+        if (row == null || row.SRID <= 0) return;
+
+        row.DrID = drID;
+        row.PersID = persID;
+        row.DrName = _DrList.FirstOrDefault(x => x.DrID == drID)?.Name ?? row.DrName;
+        row.PersName = _TechPersList.FirstOrDefault(x => x.PersID == persID)?.Name ?? row.PersName;
+
+        _bllServiceReg.UpdateServiceRegStaff(row.SRID, row.DrID, row.PersID);
+    }
+
     protected void DoEncCur()
     {
         NavigationManager.NavigateTo("./EncCur");
@@ -455,7 +607,16 @@ public partial class Page : ComponentBase
 
     private void OnPageChanged()
     {
+        if (_AppDataState.PageCur != null && _AppDataState.PageCur.PageID > 0)
+            _page = _AppDataState.PageCur;
+
+        if (IsOutpatientServicePage && _page.PageID <= 0 && !_pageServiceUserChanged)
+            ApplyDefaultPageDepFromAdmission(force: true);
+        else if (IsOutpatientServicePage)
+            ApplyDefaultPageDepFromAdmission();
+
         ServiceRegLoad(_page.PageID);
+        ServiceListLoad();
         DoChechIsEnableRepList();
     }
 
@@ -731,7 +892,9 @@ public partial class Page : ComponentBase
             UiRequired = Convert.ToBoolean(row["IsRequired"]);
             UiVisible = Convert.ToBoolean(row["Visible"]);
 
-            if (row["DefaultValue"] != DBNull.Value) UiDefaultValue = Convert.ToInt32(row["DefaultValue"]);
+            UiDefaultValue = 0;
+            if (row["DefaultValue"] != DBNull.Value && int.TryParse(row["DefaultValue"]?.ToString(), out var defaultValue))
+                UiDefaultValue = defaultValue;
 
 
             if (UiName == "DrTechAssist")

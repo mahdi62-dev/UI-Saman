@@ -1,4 +1,4 @@
-﻿using BLL.Models;
+using BLL.Models;
 using DevExpress.Blazor;
 using Microsoft.AspNetCore.Components;
 using UI.APK;
@@ -21,6 +21,18 @@ public partial class DefMain : ComponentBase
 
     private DxTreeView treeDefList;
 
+    protected bool isDefListExpanded;
+
+    private void ExpandDefList()
+    {
+        isDefListExpanded = true;
+    }
+
+    private void CollapseDefList()
+    {
+        isDefListExpanded = false;
+    }
+
 
     protected override void OnInitialized()
     {
@@ -40,7 +52,12 @@ public partial class DefMain : ComponentBase
 
         _adrDef = AdrDefineList.Find(adr => adr.Name == e.NodeInfo.Text);
 
-        if (!string.IsNullOrEmpty(_adrDef.ValStr1)) selectedType = _UIVal.Components[_adrDef.ValStr1];
+        if (!string.IsNullOrEmpty(_adrDef.ValStr1))
+        {
+            selectedType = _UIVal.Components.TryGetValue(_adrDef.ValStr1, out var componentType)
+                ? componentType
+                : null;
+        }
     }
 
     private void FormNull()

@@ -1,4 +1,4 @@
-using System.Data;
+﻿using System.Data;
 using System.Text.RegularExpressions;
 using API.APP;
 using APP;
@@ -17,12 +17,17 @@ namespace UI.Components.Pages.Enc;
 
 public partial class Enc : ComponentBase
 {
+    protected bool Can(string permissionKey) => _AppDataState.HasPermission(permissionKey);
+
     private readonly MaskValid _appMaskValid = new();
     private readonly ADR _bllADR = new();
     private readonly Dep _bllDep = new();
     private readonly BLL.Dr _bllDr = new();
 
     private readonly BLL.Enc _bllEnc = new();
+    private readonly BLL.EncInpatient _bllEncInpatient = new();
+    private readonly BLL.InpatientBedSetting _bllInpatientBedSetting = new();
+    private readonly BLL.PatientDebtBLL _bllPatientDebt = new();
     private readonly Insurance _bllInsurance = new();
     private readonly Reflection _bllReflection = new();
     private readonly BLL.Sch _bllSch = new();
@@ -32,6 +37,9 @@ public partial class Enc : ComponentBase
     protected int _BirthDateDiff;
     private List _bllList = new();
     protected bool _IsSubmitting;
+    protected bool _patientDebtPopupVisible;
+    protected bool _patientDebtConfirmed;
+    protected List<BLL.Models.PatientDebt> _patientDebtList = new();
 
     protected string _PopupBodyMassage, _PopupHeaderText, _PopupButtonText1, _PopupButtonText2;
     protected bool _PopupIsWarningMessage, _PopupDialogVisible, _PopupResult;
@@ -44,6 +52,17 @@ public partial class Enc : ComponentBase
     private List<BLL.Models.ADR> AdrEncChiefComplaintList = new();
     private List<BLL.Models.ADR> AdrEncServiceList = new();
     private List<BLL.Models.ADR> AdrEncUnderlyingDiseaseList = new();
+    private List<BLL.Models.ADR> AdrInpatientAdmissionTypeList = new();
+    private List<BLL.Models.ADR> AdrInpatientAdmissionSourceList = new();
+    protected List<InpWard> InpatientWardList = new();
+    protected List<InpRoom> InpatientRoomList = new();
+    protected List<InpBed> InpatientBedList = new();
+    protected bool BedAvailabilityPopupVisible;
+    protected List<BedAvailabilityRow> BedAvailabilityRows = new();
+    protected IEnumerable<InpWard> ActiveInpatientWardList => InpatientWardList.Where(x => x.IsActive);
+    protected IEnumerable<InpRoom> FilteredInpatientRoomList => InpatientRoomList.Where(x => x.IsActive && (encInpatient.WardID <= 0 || x.WardID == encInpatient.WardID));
+    // در پذیرش بستری فقط تخت آزاد نمایش داده می‌شود؛ اگر در حالت ویرایش تخت قبلی انتخاب شده باشد همان تخت هم حفظ می‌شود.
+    protected IEnumerable<InpBed> FilteredInpatientBedList => InpatientBedList.Where(x => x.IsActive && (encInpatient.RoomID <= 0 || x.RoomID == encInpatient.RoomID) && (x.BedStatus == 0 || x.BedID == encInpatient.BedID));
     private List<BLL.Models.ADR> AdrGenderList = new();
     private List<BLL.Models.ADR> AdrJobList = new();
     private List<BLL.Models.ADR> AdrMaritalList = new();
@@ -52,8 +71,18 @@ public partial class Enc : ComponentBase
     private List<BLL.Models.ADR> AdrReligionList = new();
     protected string curDateTime;
 
+    private readonly int _InpatientFormID = 101;
+    private DataTable _dtInpatientFormSetting = new();
+    protected Dictionary<string, string> InpatientRequiredErrors { get; set; } = new();
+
 
     private BLL.Models.Enc enc = new();
+    protected BLL.Models.EncInpatient encInpatient = new();
+    private int _loadedInpatientBedID;
+
+    // خیلی مهم: نمایش کارت بستری فقط باید بر اساس مسیر جاری برنامه باشد، نه ModID رکوردی که ممکن است از قبل در State/جستجو لود شده باشد.
+    // اگر enc.ModID را هم شرط کنیم، در پذیرش سرپایی با لود شدن یک بیمار/پذیرش قدیمی بستری، کارت بستری اشتباهی نمایش داده می‌شود.
+    protected bool IsInpatientAdmission => _AppDataState.DS.ModID == 1;
     private List<BLL.Models.Dep> EncDepList = new();
     private List<BLL.Models.Dr> EncDrList = new();
     protected bool EncEdit = true;
@@ -146,6 +175,7 @@ public partial class Enc : ComponentBase
         curDateTime = _appSDate.ShamsiDate();
 
         FormSetting();
+        InpatientFormSetting();
 
         AdrGenderList = _bllADR.GetAdrListSP("Gender");
         AdrMaritalList = _bllADR.GetAdrListSP("MaritalStatus");
@@ -156,11 +186,16 @@ public partial class Enc : ComponentBase
         AdrJobList = _bllADR.GetAdrListSP("Job");
         AdrCityList = _bllADR.GetAdrListSpTSQL("SELECT * FROM SamanHIS.dbo.vADRCity");
         AdrRecommenderList = _bllADR.GetAdrListSP("Recommender");
-        EncDepList = _bllDep.GetDepList("ModID = " + _AppDataState.DS.ModID);
+        EncDepList = _bllDep.GetDepList("ModID = " + _AppDataState.DS.ModID)
+            .Where(d => _AppDataState.HasEncDepAccess(d.DepID))
+            .ToList();
         AdrEncServiceList = _bllADR.GetAdrListSP("EncService");
         EncDrList = _bllDr.GetDrList(null);
         AdrEncChiefComplaintList = _bllADR.GetAdrListSP("ChiefComplaint");
         AdrEncUnderlyingDiseaseList = _bllADR.GetAdrListSP("UnderlyingDisease");
+        AdrInpatientAdmissionTypeList = _bllADR.GetAdrListHIS("InpatientAdmissionType");
+        AdrInpatientAdmissionSourceList = _bllADR.GetAdrListHIS("InpatientAdmissionSource");
+        LoadInpatientBedDefinitions();
         InsuranceList = _bllInsurance.GetInsuranceList(null);
         Insurance2List = _bllInsurance.GetInsurance2List(null);
         AdrRefPRList = _bllADR.GetAdrListSP("RefPR");
@@ -188,6 +223,7 @@ public partial class Enc : ComponentBase
         if (_AppDataState.EncState.EncEditMode || _AppDataState.EncState.PatientEditMode)
         {
             PatientAndEncLoad();
+            LoadInpatientInfo();
             return;
         }
 
@@ -195,6 +231,7 @@ public partial class Enc : ComponentBase
         if (!_AppDataState.EncState.EncEditMode && !_AppDataState.EncState.PatientEditMode)
         {
             enc = _AppDataState.EncCur = new BLL.Models.Enc();
+            encInpatient = new BLL.Models.EncInpatient();
             ComboBoxDefaultValue();
         }
 
@@ -331,6 +368,7 @@ public partial class Enc : ComponentBase
         enc.CRUD = 1;
         enc.EncID = EncID;
         enc = _bllEnc.EncCRUD(enc);
+        LoadInpatientInfo();
 
         //if (_AppDataState.EncState.EncNew)
         //    enc = _AppDataState.EncCur = new BLL.Models.Enc();
@@ -389,30 +427,279 @@ public partial class Enc : ComponentBase
     }
 
 
+    private bool HasActiveInpatientAdmission()
+    {
+        if (!IsInpatientAdmission) return false;
+        if (string.IsNullOrWhiteSpace(enc.NationalCode)) return false;
+
+        try
+        {
+            var nationalCode = _ConvertNumberEnglish.toEnglishNumber(enc.NationalCode ?? "").Trim();
+
+            // نکته مهم:
+            // در پذیرش جدید، ممکن است با وارد کردن کد ملی، آخرین پذیرش فعال بیمار داخل enc لود شده باشد.
+            // اگر همان EncID را به عنوان Exclude بفرستیم، کنترل تکراری آن پذیرش فعال را نادیده می‌گیرد
+            // و اجازه می‌دهد یک پذیرش بستری جدید برای همان کد ملی ساخته شود.
+            // فقط در حالت ویرایش واقعی پذیرش، EncID جاری را exclude می‌کنیم.
+            var excludeEncID = _AppDataState.EncState.EncEditMode ? enc.EncID : 0;
+            var dt = _bllEnc.ActiveInpatientByPatientOrNational(enc.PatientID, nationalCode, excludeEncID);
+            if (dt.Rows.Count == 0) return false;
+
+            var row = dt.Rows[0];
+            var fullName = $"{row["FirstName"]} {row["LastName"]}".Trim();
+            var wardName = row.Table.Columns.Contains("WardName") ? row["WardName"]?.ToString() : "";
+            var roomName = row.Table.Columns.Contains("RoomName") ? row["RoomName"]?.ToString() : "";
+            var bedNo = row.Table.Columns.Contains("BedNo") ? row["BedNo"]?.ToString() : "";
+            var bedName = row.Table.Columns.Contains("BedName") ? row["BedName"]?.ToString() : "";
+            var encStatusName = row.Table.Columns.Contains("EncStatusName") ? row["EncStatusName"]?.ToString() : "";
+            var encID = row["EncID"]?.ToString();
+
+            _PopupHeaderText = "پذیرش بستری تکراری";
+            _PopupButtonText1 = "تائید";
+            _PopupButtonText2 = null;
+            _PopupIsWarningMessage = true;
+            _PopupDialogVisible = true;
+            _PopupBodyMassage =
+                $"بیمار {fullName} با کد ملی {nationalCode} در حال حاضر پذیرش بستری فعال دارد.\n" +
+                $"کد پذیرش: {encID}\n" +
+                $"وضعیت: {encStatusName}\n" +
+                $"بخش: {wardName}\n" +
+                $"اتاق/تخت: {roomName} {bedNo} {bedName}\n\n" +
+                "تا زمانی که ترخیص نهایی نشده، امکان پذیرش بستری مجدد وجود ندارد.";
+
+            return true;
+        }
+        catch
+        {
+            // اگر کنترل تکراری به هر دلیل خطا داد، فعلاً جلوی پذیرش را نمی‌گیریم تا روند پذیرش متوقف نشود.
+            return false;
+        }
+    }
+
+    private bool HasUnavailableInpatientBed()
+    {
+        if (!IsInpatientAdmission) return false;
+        if (encInpatient.BedID <= 0) return false;
+
+        try
+        {
+            var excludeEncID = _AppDataState.EncState.EncEditMode ? enc.EncID : 0;
+            var dt = _bllEncInpatient.ActiveAdmissionByBed(encInpatient.BedID, excludeEncID);
+            if (dt.Rows.Count == 0) return false;
+
+            var row = dt.Rows[0];
+            var bedStatusName = row.Table.Columns.Contains("BedStatusName") ? row["BedStatusName"]?.ToString() : "";
+            var wardName = row.Table.Columns.Contains("WardName") ? row["WardName"]?.ToString() : "";
+            var roomName = row.Table.Columns.Contains("RoomName") ? row["RoomName"]?.ToString() : "";
+            var bedNo = row.Table.Columns.Contains("BedNo") ? row["BedNo"]?.ToString() : "";
+            var bedName = row.Table.Columns.Contains("BedName") ? row["BedName"]?.ToString() : "";
+            var encID = row.Table.Columns.Contains("EncID") ? row["EncID"]?.ToString() : "";
+            var firstName = row.Table.Columns.Contains("FirstName") ? row["FirstName"]?.ToString() : "";
+            var lastName = row.Table.Columns.Contains("LastName") ? row["LastName"]?.ToString() : "";
+            var nationalCode = row.Table.Columns.Contains("NationalCode") ? row["NationalCode"]?.ToString() : "";
+            var encStatusName = row.Table.Columns.Contains("EncStatusName") ? row["EncStatusName"]?.ToString() : "";
+
+            _PopupHeaderText = "تخت قابل انتخاب نیست";
+            _PopupButtonText1 = "تائید";
+            _PopupButtonText2 = null;
+            _PopupIsWarningMessage = true;
+            _PopupDialogVisible = true;
+            _PopupBodyMassage =
+                $"تخت انتخاب‌شده در حال حاضر قابل اختصاص به بیمار جدید نیست.\n" +
+                $"وضعیت تخت: {bedStatusName}\n" +
+                $"بخش: {wardName}\n" +
+                $"اتاق/تخت: {roomName} {bedNo} {bedName}\n" +
+                (string.IsNullOrWhiteSpace(encID)
+                    ? ""
+                    : $"\nدر حال حاضر برای بیمار {firstName} {lastName} با کد ملی {nationalCode} و پذیرش {encID} ثبت شده است.\nوضعیت پذیرش: {encStatusName}\n") +
+                "لطفاً یک تخت آزاد انتخاب کنید.";
+
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+
     protected void DoSave()
     {
-        if (!string.IsNullOrEmpty(enc.BirthDate))
+        NormalizePatientLookupValues();
+        if (!ValidateBirthDateBeforeSave())
+        {
+            return;
+        }
+
+        if (!string.IsNullOrEmpty(enc.BirthDate) && enc.BirthDate.Length >= 10)
             _BirthDateDiff =
                 _appSDate.GetPersianDaysDiffDate(enc.BirthDate.Substring(0, 10), curDateTime.Substring(0, 10));
 
-        if (!CheckValidation() || !IsUniqueNationalCode() || _IsSubmitting) return;
+        if (!CheckValidation() || !IsUniqueNationalCode() || HasActiveInpatientAdmission() || HasUnavailableInpatientBed() || _IsSubmitting)
+        {
+            return;
+        }
 
         _IsSubmitting = true;
 
-        if (_AppDataState.EncState.PatientEditMode) PatientSave();
+        if (_AppDataState.EncState.PatientEditMode)
+        {
+            PatientSave();
+            if (HasActiveInpatientAdmission()) { _IsSubmitting = false; return; }
+            if (ShouldStopForPatientDebt()) { _IsSubmitting = false; return; }
+        }
 
         if (_AppDataState.EncState.EncEditMode) EncSave();
 
         if (!_AppDataState.EncState.PatientEditMode && !_AppDataState.EncState.EncEditMode)
         {
             PatientSave();
+            // بعد از ذخیره/شناسایی PatientID دوباره کنترل می‌کنیم؛
+            // چون ممکن است قبل از PatientSave فقط کد ملی در State کامل نبوده باشد.
+            if (HasActiveInpatientAdmission() || HasUnavailableInpatientBed()) { _IsSubmitting = false; return; }
+            if (ShouldStopForPatientDebt()) { _IsSubmitting = false; return; }
             EncSave();
         }
+
+        FinishAdmissionSave();
+    }
+
+    private void FinishAdmissionSave()
+    {
+        SaveInpatientInfo();
 
         if (_AppDataState.EncState.Sch != null && _AppDataState.EncState.Sch.SchID > 0)
             _bllSch.SchEncNew(-1, enc.EncID, _AppDataState.EncState.Sch.SchID);
 
+        _patientDebtConfirmed = false;
+        _IsSubmitting = false;
         _AppDataState.EncCur = enc;
+        NavigationManager.NavigateTo("./EncCur");
+    }
+
+    private void NormalizePatientLookupValues()
+    {
+        // بعضی ComboBoxها در حالت خالی ممکن است مقدار منفی مثل -2 بدهند؛
+        // این مقادیر نباید به SP بیمار برسند.
+        if (enc.Gender < 0) enc.Gender = 0;
+        if (enc.MaritalStatus < 0) enc.MaritalStatus = 0;
+        if (enc.Country < 0) enc.Country = 0;
+        if (enc.BirthArea < 0) enc.BirthArea = 0;
+        if (enc.Religion < 0) enc.Religion = 0;
+        if (enc.Job < 0) enc.Job = 0;
+        if (enc.EducationLevel < 0) enc.EducationLevel = 0;
+        if (enc.City < 0) enc.City = 0;
+    }
+
+    private bool ValidateBirthDateBeforeSave()
+    {
+        if (string.IsNullOrWhiteSpace(enc.BirthDate)) return true;
+
+        try
+        {
+            var birthDate = enc.BirthDate.Trim();
+            if (birthDate.Length < 10)
+            {
+                ShowBirthDateError("تاریخ تولد معتبر نیست. لطفاً تاریخ تولد را کامل وارد کنید.");
+                return false;
+            }
+
+            var birthYear = Convert.ToInt32(birthDate.Substring(0, 4));
+            if (birthYear < 1300)
+            {
+                ShowBirthDateError("سال تاریخ تولد معتبر نیست.");
+                return false;
+            }
+
+            var today = curDateTime.Substring(0, 10);
+            var diffDays = _appSDate.GetPersianDaysDiffDate(birthDate.Substring(0, 10), today);
+
+            // اگر تاریخ تولد بعد از امروز باشد، SP محاسبه سن منفی می‌کند و روی ستون/تابع tinyint خطای overflow می‌دهد.
+            if (diffDays < 0)
+            {
+                ShowBirthDateError("تاریخ تولد نمی‌تواند از تاریخ روز بزرگتر باشد.");
+                return false;
+            }
+
+            return true;
+        }
+        catch
+        {
+            ShowBirthDateError("تاریخ تولد معتبر نیست. لطفاً تاریخ تولد را بررسی کنید.");
+            return false;
+        }
+    }
+
+    private void ShowBirthDateError(string message)
+    {
+        RequiredErrorBirthDate = errorLClassLabel;
+        _PopupHeaderText = "خطای تاریخ تولد";
+        _PopupBodyMassage = message;
+        _PopupButtonText1 = "تائید";
+        _PopupButtonText2 = null;
+        _PopupIsWarningMessage = true;
+        _PopupDialogVisible = true;
+    }
+
+    private bool ShouldStopForPatientDebt()
+    {
+        // فعلاً فقط پذیرش سرپایی جدید؛ برای بستری در فاز بعد همین متد قابل استفاده است.
+        if (IsInpatientAdmission) return false;
+        if (_AppDataState.EncState.EncEditMode) return false;
+        if (_patientDebtConfirmed) return false;
+        if (enc.PatientID <= 0) return false;
+
+        try
+        {
+            _patientDebtList = _bllPatientDebt.LoadByPatient(enc.PatientID);
+            if (_patientDebtList.Count == 0) return false;
+
+            _patientDebtPopupVisible = true;
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    protected async Task ContinueAdmissionWithDebt()
+    {
+        _patientDebtConfirmed = true;
+        _patientDebtPopupVisible = false;
+        _IsSubmitting = true;
+        await InvokeAsync(StateHasChanged);
+        await Task.Yield();
+
+        // بیمار قبلاً در مرحله اول PatientSave شده است؛ ادامه روال باید از ذخیره پذیرش ادامه پیدا کند
+        // تا دوباره وارد کنترل بدهی و اعتبارسنجی تکراری نشود.
+        if (_AppDataState.EncState.EncEditMode || (!_AppDataState.EncState.PatientEditMode && !_AppDataState.EncState.EncEditMode))
+            EncSave();
+
+        FinishAdmissionSave();
+    }
+
+    protected async Task CancelAdmissionByDebt()
+    {
+        // عدم پذیرش: فقط Popup بسته شود و کاربر روی همان فرم پذیرش بماند؛ هیچ تغییری در فرم انجام نمی‌شود.
+        _patientDebtConfirmed = false;
+        _patientDebtPopupVisible = false;
+        _IsSubmitting = false;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    protected void DebtEncSelected(int encID)
+    {
+        if (encID <= 0) return;
+        var selected = _bllEnc.EncLoadByID(encID);
+        if (selected.EncID <= 0) return;
+
+        _patientDebtPopupVisible = false;
+        _patientDebtConfirmed = false;
+        _IsSubmitting = false;
+        _AppDataState.EncCur = selected;
+        _AppDataState.DS.ModID = selected.ModID > 0 ? selected.ModID : _AppDataState.DS.ModID;
+        _AppDataState.DS.DepID = selected.DepID > 0 ? selected.DepID : _AppDataState.DS.DepID;
         NavigationManager.NavigateTo("./EncCur");
     }
 
@@ -474,9 +761,416 @@ public partial class Enc : ComponentBase
         enc.CRUD = enc.EncID == 0 ? 0 : 2;
         enc.ModID = _AppDataState.DS.ModID;
 
+        // EncType طبق AD/ADR:
+        // 0 = سرپایی، 1 = بستری موقت، 2 = بستری
+        // پذیرش بستری فعلی با ModID=1 ذخیره می‌شود.
+        enc.EncType = IsInpatientAdmission ? 2 : 0;
+
         enc = _bllEnc.EncCRUD(enc, _AppDataState.Oper.OperPersID);
     }
 
+
+    private void InpatientFormSetting()
+    {
+        try
+        {
+            _dtInpatientFormSetting = _bllFormSetting.FormSettingLoad(_InpatientFormID);
+        }
+        catch
+        {
+            _dtInpatientFormSetting = new DataTable();
+        }
+    }
+
+    private DataRow? InpSettingRow(string uiName)
+    {
+        if (_dtInpatientFormSetting.Rows.Count == 0 || !_dtInpatientFormSetting.Columns.Contains("UiName")) return null;
+        var safeName = uiName.Replace("'", "''");
+        return _dtInpatientFormSetting.Select($"IsUI=1 AND UiName='{safeName}'").FirstOrDefault();
+    }
+
+    protected bool InpVisible(string uiName)
+    {
+        var row = InpSettingRow(uiName);
+        if (row == null) return true;
+        return row.Table.Columns.Contains("Visible") && Convert.ToBoolean(row["Visible"]);
+    }
+
+    protected bool InpEnabled(string uiName)
+    {
+        var row = InpSettingRow(uiName);
+        if (row == null) return true;
+        var enabled = !row.Table.Columns.Contains("Enabled") || Convert.ToBoolean(row["Enabled"]);
+        var readOnly = row.Table.Columns.Contains("ReadOnly") && Convert.ToBoolean(row["ReadOnly"]);
+        var disabled = row.Table.Columns.Contains("IsDisable") && Convert.ToBoolean(row["IsDisable"]);
+        return enabled && !readOnly && !disabled;
+    }
+
+    protected bool InpRequired(string uiName)
+    {
+        var row = InpSettingRow(uiName);
+        return row != null && row.Table.Columns.Contains("IsRequired") && Convert.ToBoolean(row["IsRequired"]);
+    }
+
+    protected string InpCaption(string uiName, string fallback)
+    {
+        var row = InpSettingRow(uiName);
+        if (row == null || !row.Table.Columns.Contains("UiCaption")) return fallback;
+        var caption = row["UiCaption"]?.ToString();
+        return string.IsNullOrWhiteSpace(caption) ? fallback : caption;
+    }
+
+    protected string InpRequiredClass(string uiName) => InpatientRequiredErrors.ContainsKey(uiName) ? errorLClassLabel : "";
+    protected string InpLabelClass(string uiName) => (InpRequiredClass(uiName) + " control-label").Trim();
+
+    private void ValidateInpatientRequired(ref bool isValid)
+    {
+        InpatientRequiredErrors.Clear();
+        if (!IsInpatientAdmission) return;
+
+        var inpatientValid = true;
+
+        void Check(string uiName, bool valid)
+        {
+            if (!InpVisible(uiName) || !InpRequired(uiName)) return;
+            if (valid) return;
+            InpatientRequiredErrors[uiName] = errorLClassLabel;
+            inpatientValid = false;
+        }
+
+        Check("AdmissionType", encInpatient.AdmissionType > 0);
+        Check("AdmissionSource", encInpatient.AdmissionSource > 0);
+        Check("WardID", encInpatient.WardID > 0);
+        Check("RoomID", encInpatient.RoomID > 0);
+        Check("BedID", encInpatient.BedID > 0);
+        Check("AdmissionDiagnosis", !string.IsNullOrWhiteSpace(encInpatient.AdmissionDiagnosis));
+        Check("InitialDiagnosis", !string.IsNullOrWhiteSpace(encInpatient.InitialDiagnosis));
+        Check("ICD10Code", !string.IsNullOrWhiteSpace(encInpatient.ICD10Code));
+        Check("IntroduceLetterNo", !string.IsNullOrWhiteSpace(encInpatient.IntroduceLetterNo));
+        Check("IntroduceLetterDate", !string.IsNullOrWhiteSpace(encInpatient.IntroduceLetterDate));
+        Check("IntroduceLetterExpireDate", !string.IsNullOrWhiteSpace(encInpatient.IntroduceLetterExpireDate));
+        Check("DepositAmount", encInpatient.DepositAmount > 0);
+        Check("CompanionFullName", !string.IsNullOrWhiteSpace(encInpatient.CompanionFullName));
+        Check("CompanionRelation", !string.IsNullOrWhiteSpace(encInpatient.CompanionRelation));
+        Check("CompanionNationalCode", !string.IsNullOrWhiteSpace(encInpatient.CompanionNationalCode));
+        Check("CompanionMobile", !string.IsNullOrWhiteSpace(encInpatient.CompanionMobile));
+        Check("EmergencyContactName", !string.IsNullOrWhiteSpace(encInpatient.EmergencyContactName));
+        Check("EmergencyContactRelation", !string.IsNullOrWhiteSpace(encInpatient.EmergencyContactRelation));
+        Check("EmergencyContactMobile", !string.IsNullOrWhiteSpace(encInpatient.EmergencyContactMobile));
+        Check("IsolationRequired", encInpatient.IsolationRequired);
+        Check("IsolationType", encInpatient.IsolationType > 0);
+        Check("PatientIdentificationBand", encInpatient.PatientIdentificationBand);
+        Check("AllergyBand", encInpatient.AllergyBand);
+        Check("HasBelongings", encInpatient.HasBelongings);
+        Check("BelongingsDescription", !string.IsNullOrWhiteSpace(encInpatient.BelongingsDescription));
+
+        if (!inpatientValid)
+            isValid = false;
+    }
+
+    private void LoadInpatientBedDefinitions()
+    {
+        try
+        {
+            InpatientWardList = _bllInpatientBedSetting.WardCRUD(new InpWard { CRUD = 1 });
+            InpatientRoomList = _bllInpatientBedSetting.RoomCRUD(new InpRoom { CRUD = 1 });
+            InpatientBedList = _bllInpatientBedSetting.BedCRUD(new InpBed { CRUD = 1 });
+        }
+        catch
+        {
+            InpatientWardList = new();
+            InpatientRoomList = new();
+            InpatientBedList = new();
+        }
+    }
+
+    protected void ShowBedAvailabilityPopup()
+    {
+        BuildBedAvailabilityRows();
+        BedAvailabilityPopupVisible = true;
+    }
+
+    protected void BedAvailabilityPopupClosed()
+    {
+        BedAvailabilityPopupVisible = false;
+    }
+
+    private void BuildBedAvailabilityRows()
+    {
+        LoadInpatientBedDefinitions();
+        var rows = new List<BedAvailabilityRow>();
+
+        foreach (var ward in InpatientWardList.Where(w => w.IsActive).OrderBy(w => w.SortID).ThenBy(w => w.WardName))
+        {
+            var rooms = InpatientRoomList.Where(r => r.WardID == ward.WardID).OrderBy(r => r.SortID).ThenBy(r => r.RoomNo).ToList();
+            if (rooms.Count == 0)
+            {
+                rows.Add(new BedAvailabilityRow
+                {
+                    WardID = ward.WardID,
+                    WardName = ward.WardName,
+                    RoomName = "بدون اتاق تعریف‌شده",
+                    StatusText = "تعریف نشده",
+                    StatusCss = "secondary"
+                });
+                continue;
+            }
+
+            foreach (var room in rooms)
+            {
+                var beds = InpatientBedList.Where(b => b.RoomID == room.RoomID).ToList();
+                var free = beds.Count(b => b.IsActive && b.BedStatus == 0);
+                var occupied = beds.Count(b => b.IsActive && b.BedStatus == 1);
+                var reserved = beds.Count(b => b.IsActive && b.BedStatus == 2);
+                var blocked = beds.Count(b => !b.IsActive || b.BedStatus is 3 or 4 or 5);
+                var total = beds.Count;
+
+                var status = "خالی";
+                var css = "success";
+
+                if (!room.IsActive || total == 0 || blocked == total)
+                {
+                    status = "بلوکه/غیرفعال";
+                    css = "secondary";
+                }
+                else if (free == 0)
+                {
+                    status = "پر";
+                    css = "danger";
+                }
+                else if (occupied > 0 || reserved > 0 || blocked > 0)
+                {
+                    status = "نیمه‌پر";
+                    css = "warning";
+                }
+
+                if (beds.Count == 0)
+                {
+                    rows.Add(new BedAvailabilityRow
+                    {
+                        WardID = ward.WardID,
+                        WardName = ward.WardName,
+                        RoomID = room.RoomID,
+                        RoomName = string.IsNullOrWhiteSpace(room.RoomName) ? room.RoomNo : $"{room.RoomNo} - {room.RoomName}",
+                        TotalBeds = total,
+                        FreeBeds = free,
+                        OccupiedBeds = occupied,
+                        ReservedBeds = reserved,
+                        BlockedBeds = blocked,
+                        StatusText = status,
+                        StatusCss = css
+                    });
+
+                    continue;
+                }
+
+                foreach (var bed in beds.OrderBy(b => b.SortID).ThenBy(b => b.BedNo))
+                {
+                    var bedStatusText = bed.BedStatus switch
+                    {
+                        0 when bed.IsActive => "خالی",
+                        1 => "پر",
+                        2 => "رزرو",
+                        3 => "غیرفعال",
+                        4 => "تعمیرات",
+                        5 => "پاکسازی/بلوکه",
+                        _ when !bed.IsActive => "غیرفعال",
+                        _ => status
+                    };
+
+                    var bedStatusCss = bed.BedStatus switch
+                    {
+                        0 when bed.IsActive => "success",
+                        1 => "danger",
+                        2 => "warning",
+                        3 or 4 or 5 => "secondary",
+                        _ when !bed.IsActive => "secondary",
+                        _ => css
+                    };
+
+                    rows.Add(new BedAvailabilityRow
+                    {
+                        WardID = ward.WardID,
+                        WardName = ward.WardName,
+                        RoomID = room.RoomID,
+                        RoomName = string.IsNullOrWhiteSpace(room.RoomName) ? room.RoomNo : $"{room.RoomNo} - {room.RoomName}",
+                        BedID = bed.BedID,
+                        BedClassID = bed.BedClassID,
+                        BedName = string.IsNullOrWhiteSpace(bed.BedName) ? bed.BedNo : $"{bed.BedNo} - {bed.BedName}",
+                        TotalBeds = total,
+                        FreeBeds = free,
+                        OccupiedBeds = occupied,
+                        ReservedBeds = reserved,
+                        BlockedBeds = blocked,
+                        StatusText = bedStatusText,
+                        StatusCss = bedStatusCss,
+                        CanSelect = bed.IsActive && bed.BedStatus == 0
+                    });
+                }
+            }
+        }
+
+        BedAvailabilityRows = rows;
+    }
+
+    protected void SelectBedFromAvailability(BedAvailabilityRow row)
+    {
+        if (row == null || !row.CanSelect || row.BedID <= 0) return;
+
+        encInpatient.WardID = row.WardID;
+        encInpatient.RoomID = row.RoomID;
+        encInpatient.BedID = row.BedID;
+        encInpatient.BedClass = row.BedClassID;
+
+        BedAvailabilityPopupVisible = false;
+        StateHasChanged();
+    }
+
+    protected class BedAvailabilityRow
+    {
+        public int WardID { get; set; }
+        public string WardName { get; set; } = "";
+        public int RoomID { get; set; }
+        public string RoomName { get; set; } = "";
+        public int BedID { get; set; }
+        public int BedClassID { get; set; }
+        public string BedName { get; set; } = "";
+        public int TotalBeds { get; set; }
+        public int FreeBeds { get; set; }
+        public int OccupiedBeds { get; set; }
+        public int ReservedBeds { get; set; }
+        public int BlockedBeds { get; set; }
+        public string StatusText { get; set; } = "";
+        public string StatusCss { get; set; } = "secondary";
+        public bool CanSelect { get; set; }
+    }
+
+    protected void OnInpatientWardChanged(int wardID)
+    {
+        encInpatient.WardID = wardID;
+
+        if (encInpatient.RoomID > 0 && !InpatientRoomList.Any(x => x.RoomID == encInpatient.RoomID && x.WardID == wardID))
+        {
+            encInpatient.RoomID = 0;
+            encInpatient.BedID = 0;
+            encInpatient.BedClass = 0;
+        }
+
+        StateHasChanged();
+    }
+
+    protected void OnInpatientRoomChanged(int roomID)
+    {
+        encInpatient.RoomID = roomID;
+
+        var room = InpatientRoomList.FirstOrDefault(x => x.RoomID == roomID);
+        if (room != null && encInpatient.WardID != room.WardID)
+            encInpatient.WardID = room.WardID;
+
+        if (encInpatient.BedID > 0 && !InpatientBedList.Any(x => x.BedID == encInpatient.BedID && x.RoomID == roomID))
+        {
+            encInpatient.BedID = 0;
+            encInpatient.BedClass = 0;
+        }
+
+        StateHasChanged();
+    }
+
+    protected void OnInpatientBedChanged(int bedID)
+    {
+        encInpatient.BedID = bedID;
+
+        var bed = InpatientBedList.FirstOrDefault(x => x.BedID == bedID);
+        if (bed != null)
+        {
+            encInpatient.WardID = bed.WardID;
+            encInpatient.RoomID = bed.RoomID;
+            encInpatient.BedClass = bed.BedClassID;
+
+            try
+            {
+                var policy = _bllEncInpatient.GetDepositPolicy(bed.BedID, bed.BedClassID);
+                encInpatient.DepositRequired = policy.RequireDeposit;
+                encInpatient.DepositAmount = policy.DepositAmount;
+            }
+            catch
+            {
+                // محاسبه ودیعه نباید انتخاب تخت را مختل کند.
+            }
+        }
+
+        StateHasChanged();
+    }
+
+    private void LoadInpatientInfo()
+    {
+        if (!IsInpatientAdmission || enc.EncID <= 0)
+        {
+            encInpatient = new BLL.Models.EncInpatient { EncID = enc.EncID };
+            _loadedInpatientBedID = 0;
+            return;
+        }
+
+        try
+        {
+            encInpatient = _bllEncInpatient.Load(enc.EncID);
+            _loadedInpatientBedID = encInpatient.BedID;
+        }
+        catch
+        {
+            encInpatient = new BLL.Models.EncInpatient { EncID = enc.EncID };
+            _loadedInpatientBedID = 0;
+        }
+    }
+
+    private void SaveInpatientInfo()
+    {
+        if (!IsInpatientAdmission || enc.EncID <= 0) return;
+
+        var oldBedID = _loadedInpatientBedID;
+        var newBedID = encInpatient.BedID;
+        var policy = _bllEncInpatient.GetDepositPolicy(newBedID, encInpatient.BedClass);
+
+        encInpatient.EncID = enc.EncID;
+        encInpatient.CRUD = encInpatient.EncID > 0 ? 2 : 0;
+        encInpatient.CenterID = _AppDataState.Center.CenterID > 0 ? _AppDataState.Center.CenterID : 1;
+        encInpatient.UserPersID = _AppDataState.Oper.OperPersID;
+
+        // ودیعه و وضعیت پیش‌پذیرش/پذیرش نهایی بر اساس تنظیمات
+        encInpatient.DepositRequired = policy.RequireDeposit;
+        if (encInpatient.DepositAmount <= 0)
+            encInpatient.DepositAmount = policy.DepositAmount;
+        encInpatient.PreAdmissionStatus = policy.InitialEncStatus;
+        if (string.IsNullOrWhiteSpace(encInpatient.BedReservationDate))
+            encInpatient.BedReservationDate = curDateTime;
+        if (string.IsNullOrWhiteSpace(encInpatient.BedReservationExpireDate) && policy.ReservationExpireMinutes > 0)
+            encInpatient.BedReservationExpireDate = curDateTime;
+
+        encInpatient = _bllEncInpatient.Save(encInpatient);
+
+        try
+        {
+            // وضعیت Enc:
+            // 21 = در انتظار پرداخت ودیعه / رزرو تخت
+            // 23 = پذیرش نهایی بستری / فعال در بخش
+            _bllEncInpatient.SetEncStatus(enc.EncID, policy.InitialEncStatus, _AppDataState.Oper.OperPersID);
+            enc.EncStatus = policy.InitialEncStatus;
+            _AppDataState.EncCur.EncStatus = policy.InitialEncStatus;
+
+            if (oldBedID > 0 && oldBedID != newBedID)
+                _bllEncInpatient.UpdateBedStatus(oldBedID, 0, _AppDataState.Oper.OperPersID); // آزاد
+
+            if (newBedID > 0)
+                _bllEncInpatient.UpdateBedStatus(newBedID, policy.InitialBedStatus, _AppDataState.Oper.OperPersID); // 2 رزرو یا 1 اشغال
+
+            _loadedInpatientBedID = newBedID;
+            LoadInpatientBedDefinitions();
+        }
+        catch
+        {
+            // ثبت پذیرش نباید به خاطر خطای بروزرسانی وضعیت تخت/EncStatus fail شود.
+        }
+    }
 
     protected void DoEncCur()
     {
@@ -637,11 +1331,26 @@ public partial class Enc : ComponentBase
             isValid = false;
         }
 
-        if ((uiBirthDateRequired && string.IsNullOrEmpty(enc.BirthDate))
-            || Convert.ToInt32(enc.BirthDate.Substring(0, 4)) < 1300 || _BirthDateDiff <= 0)
+        if (uiBirthDateRequired && string.IsNullOrWhiteSpace(enc.BirthDate))
         {
             RequiredErrorBirthDate = errorLClassLabel;
             isValid = false;
+        }
+        else if (!string.IsNullOrWhiteSpace(enc.BirthDate))
+        {
+            try
+            {
+                if (enc.BirthDate.Length < 10 || Convert.ToInt32(enc.BirthDate.Substring(0, 4)) < 1300 || _BirthDateDiff < 0)
+                {
+                    RequiredErrorBirthDate = errorLClassLabel;
+                    isValid = false;
+                }
+            }
+            catch
+            {
+                RequiredErrorBirthDate = errorLClassLabel;
+                isValid = false;
+            }
         }
 
         if (uiBirthAreaRequired && enc.BirthArea == 0)
@@ -825,6 +1534,8 @@ public partial class Enc : ComponentBase
             isValid = false;
         }
 
+        ValidateInpatientRequired(ref isValid);
+
         return isValid;
     }
 
@@ -979,7 +1690,10 @@ public partial class Enc : ComponentBase
 
     private void FormSetting()
     {
-        _dtFormSetting = _bllFormSetting.FormSettingLoad(_FormID);
+        // برای پذیرش بستری تمام فیلدهای فرم پذیرش از FormID=101 خوانده می‌شود؛
+        // برای سرپایی/کلینیک روال قبلی با FormID=1 حفظ می‌شود.
+        var formID = _AppDataState.DS.ModID == 1 ? _InpatientFormID : _FormID;
+        _dtFormSetting = _bllFormSetting.FormSettingLoad(formID);
         FormSettingUI();
     }
 
@@ -1003,7 +1717,9 @@ public partial class Enc : ComponentBase
             UiRequired = Convert.ToBoolean(row["IsRequired"]);
             UiVisible = Convert.ToBoolean(row["Visible"]);
 
-            if (row["DefaultValue"] != DBNull.Value) UiDefaultValue = Convert.ToInt32(row["DefaultValue"]);
+            UiDefaultValue = 0;
+            if (row["DefaultValue"] != DBNull.Value && int.TryParse(row["DefaultValue"]?.ToString(), out var defaultValue))
+                UiDefaultValue = defaultValue;
 
 
             if (UiName == "ProfileTitle") uiProfileTitle = UiCaption;

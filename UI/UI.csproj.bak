@@ -1,41 +1,44 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk.Web">
-  <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <RunAnalyzersDuringBuild>False</RunAnalyzersDuringBuild>
-  </PropertyGroup>
-  <ItemGroup>
-    <PackageReference Include="Azure.Identity" Version="1.16.0" />
-    <PackageReference Include="Bit.BlazorUI" Version="8.11.0" />
-    <PackageReference Include="BlazorDownloadFileFast" Version="1.0.0.1" />
-    <PackageReference Include="DevExpress.Blazor" Version="24.2.6" />
-    <PackageReference Include="DevExpress.Blazor.PdfViewer" Version="24.2.6" />
-    <PackageReference Include="Microsoft.AspNetCore.Components" Version="8.0.10" />
-    <PackageReference Include="QRCoderNetCore" Version="1.0.0" />
-    <PackageReference Include="Serilog" Version="4.3.0" />
-    <PackageReference Include="Serilog.AspNetCore" Version="9.0.0" />
-    <PackageReference Include="Serilog.Extensions.Hosting" Version="9.0.0" />
-    <PackageReference Include="Serilog.Sinks.MSSqlServer" Version="8.2.2" />
-    <PackageReference Include="SixLabors.ImageSharp" Version="2.1.12" />
-    <PackageReference Include="Stimulsoft.Reports.Blazor" Version="2023.1.1" />
-    <PackageReference Include="Stimulsoft.Reports.Engine.Blazor" Version="2023.1.1" />
-    <PackageReference Include="System.Drawing.Common" Version="9.0.9" />
-    <PackageReference Include="System.Formats.Asn1" Version="9.0.9" />
-    <PackageReference Include="System.Text.Json" Version="9.0.9" />
-  </ItemGroup>
-  <ItemGroup>
-    <ProjectReference Include="..\..\API\API.csproj" />
-  </ItemGroup>
-  <ItemGroup>
-    <Content Update="Components\Layout\NavMenu.razor">
-      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
-    </Content>
-    <Content Update="Components\Shared\UC\SF\SFHeartVisit.razor">
-      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
-    </Content>
-  </ItemGroup>
-  <ItemGroup>
-    <Folder Include="Components\Shared\UC\Util\" />
-  </ItemGroup>
+	<PropertyGroup>
+		<TargetFramework>net10.0</TargetFramework>
+		<Nullable>enable</Nullable>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<RunAnalyzersDuringBuild>False</RunAnalyzersDuringBuild>
+	</PropertyGroup>
+	<ItemGroup>
+		<PackageReference Include="Azure.Identity" Version="1.17.1" />
+		<PackageReference Include="Bit.BlazorUI" Version="8.11.0" />
+		<PackageReference Include="BlazorDownloadFileFast" Version="1.0.0.1" />
+		<PackageReference Include="DevExpress.Blazor" Version="25.2.3" />
+		<PackageReference Include="DevExpress.Blazor.PdfViewer" Version="25.2.3" />
+		<PackageReference Include="Microsoft.AspNetCore.Components" Version="8.0.24" />
+		<PackageReference Include="Microsoft.AspNetCore.Components.Analyzers" Version="8.0.28" />
+		<PackageReference Include="QRCoderNetCore" Version="1.0.0" />
+		<PackageReference Include="Serilog" Version="4.3.0" />
+		<PackageReference Include="Serilog.AspNetCore" Version="9.0.0" />
+		<PackageReference Include="Serilog.Extensions.Hosting" Version="9.0.0" />
+		<PackageReference Include="Serilog.Sinks.MSSqlServer" Version="8.2.2" />
+		<!-- Stimulsoft 2023.x با ImageSharp 3.x خطای TiffEncoder.set_Compression می‌دهد؛ نسخه 2.1.4 با API مورد انتظار سازگار است. -->
+		<PackageReference Include="SixLabors.ImageSharp" Version="2.1.4" />
+		<PackageReference Include="Stimulsoft.Reports.Blazor" Version="2023.1.1" />
+		<PackageReference Include="Stimulsoft.Reports.Engine.Blazor" Version="2023.1.1" />
+		<PackageReference Include="System.Drawing.Common" Version="9.0.9" />
+		<PackageReference Include="System.Formats.Asn1" Version="9.0.9" />
+		<PackageReference Include="System.Security.Cryptography.Xml" Version="8.0.3" />
+		<PackageReference Include="System.Text.Json" Version="9.0.9" />
+	</ItemGroup>
+	<ItemGroup>
+		<ProjectReference Include="..\..\API\API.csproj" />
+	</ItemGroup>
+	<ItemGroup>
+		<Content Update="Components\Layout\NavMenu.razor">
+			<ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+		</Content>
+		<Content Update="Components\Shared\UC\SF\SFHeartVisit.razor">
+			<ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+		</Content>
+	</ItemGroup>
+	<ItemGroup>
+		<Folder Include="Components\Shared\UC\Util\" />
+	</ItemGroup>
 </Project>

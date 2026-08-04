@@ -9,6 +9,7 @@
 @layout LayoutLogin
 
 @inject NavigationManager NavigationManager
+@inject IJSRuntime JSRuntime
 @inject AppDataState _AppDataState
 
 <style>
@@ -122,9 +123,15 @@
                     </div>
 
                     <div class="form-group text-md-center">
-                        <p class="text-center fw-light">
+                        <p class="text-center fw-light mb-1">
                             <small>Version 4٬1 Enterprise</small>
                         </p>
+                        @if (_latestVersion.ChangeID > 0)
+                        {
+                            <p class="text-center text-muted mb-1">
+                                <small>آخرین تغییر: #@_latestVersion.ChangeID</small>
+                            </p>
+                        }
                         <a class="text-center text-decoration-none" href="http://samannovin.com" target="_blank">SamanNovin.com</a>
                     </div>
                 </div>
@@ -142,6 +149,9 @@
 
 
     protected Center _bllCenter = new();
+    protected BLL.AppVersionHistoryBLL _bllAppVersion = new();
+    protected BLL.AppUserSessionBLL _bllAppSession = new();
+    protected BLL.Models.AppVersionHistory _latestVersion = new();
 
     protected string OperName, OperSsap, TextError = "";
 
@@ -151,11 +161,21 @@
     {
         _AppDataState.IsDevMode = string.Equals(Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT"), "development", StringComparison.InvariantCultureIgnoreCase);
 
+        try
+        {
+            _latestVersion = _bllAppVersion.Latest();
+        }
+        catch
+        {
+            // نبودن جدول تاریخچه نسخه نباید صفحه Login را از کار بیندازد.
+            _latestVersion = new BLL.Models.AppVersionHistory();
+        }
+
         if (_AppDataState.IsDevMode)
             IsDevEnviron();
     }
 
-    protected void DoLogin()
+    protected async Task DoLogin()
     {
         _AppDataState.IsDevMode = string.Equals(Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT"), "development", StringComparison.InvariantCultureIgnoreCase);
 
@@ -176,6 +196,15 @@
 
             _AppDataState.Center = _bllCenter.GetCenterInfo();
 
+            try
+            {
+                var sessionID = _bllAppSession.CreateSession(oper.OperID, oper.OperPersID, NavigationManager.Uri, _AppDataState.DS.ModID, _AppDataState.DS.DepID, _AppDataState.EncCur.EncID);
+                await JSRuntime.InvokeVoidAsync("samanAppSession.set", sessionID);
+            }
+            catch
+            {
+                // خطای ثبت session نباید مانع ورود کاربر شود؛ فقط F5-login persistence فعال نمی‌شود.
+            }
 
             if (ValueEnc != null)
             {
@@ -192,7 +221,7 @@
         OperName = "admin";
         OperSsap = "13601360";
 
-        DoLogin();
+        _ = DoLogin();
     }
 
 }

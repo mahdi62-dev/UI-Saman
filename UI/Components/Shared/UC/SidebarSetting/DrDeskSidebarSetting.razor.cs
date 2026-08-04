@@ -1,6 +1,8 @@
-﻿using BLL;
+﻿using API.APP;
+using BLL;
 using DevExpress.Blazor;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
 using UI.APK;
 using UI.Components.Shared.UC.Enc;
@@ -19,8 +21,11 @@ public partial class DrDeskSidebarSetting : ComponentBase
     protected List<BLL.Models.EncInfo> _EncInfoList = new();
 
     protected string _PatientFullName;
+    protected string _FilterDate;
+    protected int _selectedEncInfoID;
+    protected int _selectedEncID;
+    protected SDate _sDate = new();
 
-    //DxDataGrid<BLL.Models.EncInfo> MyGrid;
     private IGrid Grid { get; set; }
     protected List<BLL.Models.ADR> AdrSFHeartChiefComplaint { get; set; }
     protected string _PopupBodyMassage { get; set; }
@@ -31,11 +36,11 @@ public partial class DrDeskSidebarSetting : ComponentBase
     protected bool _IsWarningMessage { get; set; }
     protected bool _IsShowList { get; set; }
 
-
     [CascadingParameter] public EncSidebar MainPage { get; set; }
 
     protected override void OnInitialized()
     {
+        _FilterDate = _sDate.ShamsiDate();
         Load();
 
         _AppDataState.DS.DepCur.DepID = _AppDataState.DS.DepID;
@@ -44,19 +49,79 @@ public partial class DrDeskSidebarSetting : ComponentBase
 
     public void Load()
     {
-        _encInfo.CRUD = 1;
-        _encInfo.DepID = _AppDataState.DS.DepID;
-        _EncInfoList = _bllEncInfo.EncInfoCRUD(_encInfo);
-        _EncInfoList = _EncInfoList
-            .Where(enc => enc.InfoStatus == 101 || enc.InfoStatus == 102 || enc.InfoStatus == 103).ToList();
-        //_EncInfoList = _EncInfoList.OrderBy(x=>x.StartDate.Substring(11)).ToList();
+        _EncInfoList = _bllEncInfo.LoadDrDeskList(_AppDataState.DS.DepID, _FilterDate)
+            .Where(enc => enc.InfoStatus == 101 || enc.InfoStatus == 102 || enc.InfoStatus == 103)
+            .ToList();
+
+        _encInfoItem = _EncInfoList.FirstOrDefault(enc => enc.InfoStatus == 102);
+
+        _encCountQ = _EncInfoList.Count(enc => enc.InfoStatus == 101);
+        _encCountInVisit = _EncInfoList.Count(enc => enc.InfoStatus == 102);
+        _encCountFinishVisit = _EncInfoList.Count(enc => enc.InfoStatus == 103);
+
+        if (_selectedEncInfoID > 0 && _EncInfoList.All(x => x.EncInfoID != _selectedEncInfoID))
+        {
+            _selectedEncInfoID = 0;
+            _selectedEncID = 0;
+        }
+    }
+
+    private void OnPatientRowClick(GridRowClickEventArgs e)
+    {
+        _selectedEncInfoID = Convert.ToInt32(e.Grid.GetRowValue(e.VisibleIndex, "EncInfoID"));
+        _selectedEncID = Convert.ToInt32(e.Grid.GetRowValue(e.VisibleIndex, "EncID"));
+    }
+
+    private void SaveNote(int encInfoID, string note)
+    {
+        if (encInfoID <= 0) return;
+        _bllEncInfo.UpdateNote(encInfoID, note, _AppDataState.Oper.OperPersID);
+
+        var row = _EncInfoList.FirstOrDefault(x => x.EncInfoID == encInfoID);
+        if (row != null) row.Note = note;
+    }
+
+    private void MoveSelectedUp() => MoveRow(_selectedEncInfoID, -1);
+
+    private void MoveSelectedDown() => MoveRow(_selectedEncInfoID, 1);
+
+    private void MoveRow(int encInfoID, int direction)
+    {
+        if (encInfoID <= 0) return;
+        var index = _EncInfoList.FindIndex(x => x.EncInfoID == encInfoID);
+        if (index < 0) return;
+        var otherIndex = direction < 0 ? index - 1 : index + 1;
+        if (otherIndex < 0 || otherIndex >= _EncInfoList.Count) return;
+
+        _bllEncInfo.SwapSort(_EncInfoList[index].EncInfoID, _EncInfoList[otherIndex].EncInfoID);
+        Load();
+        _selectedEncInfoID = encInfoID;
+        StateHasChanged();
+    }
 
 
-        _encInfoItem = _EncInfoList.Where(enc => enc.InfoStatus == 102).FirstOrDefault();
+    private void FilterDateChanged(string value)
+    {
+        _FilterDate = value;
+        Load();
+    }
 
-        _encCountQ = _EncInfoList.Where(enc => enc.InfoStatus == 101).Count();
-        _encCountInVisit = _EncInfoList.Where(enc => enc.InfoStatus == 102).Count();
-        _encCountFinishVisit = _EncInfoList.Where(enc => enc.InfoStatus == 103).Count();
+    private void PreviousDate()
+    {
+        _FilterDate = _sDate.AddDateDay(_FilterDate, -1);
+        Load();
+    }
+
+    private void NextDate()
+    {
+        _FilterDate = _sDate.AddDateDay(_FilterDate, 1);
+        Load();
+    }
+
+    private void Today()
+    {
+        _FilterDate = _sDate.ShamsiDate();
+        Load();
     }
 
     private void SelectEnc(int encid, int infostatus)
@@ -102,7 +167,6 @@ public partial class DrDeskSidebarSetting : ComponentBase
     {
         _IsShowList = false;
     }
-
 
     #region Inject
 
