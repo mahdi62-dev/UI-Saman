@@ -34,6 +34,7 @@ public partial class Page : ComponentBase
     protected Service _bllService = new();
     protected ServicePrice _bllServicePrice = new();
     protected ServiceReg _bllServiceReg = new();
+    protected BLL.SAC.Permission _bllPermission = new();
     protected InvStorage _bllStorage = new();
     protected BLL.Models.Cash _cash = new();
     protected BLL.Models.Dep _dep = new();
@@ -159,10 +160,22 @@ public partial class Page : ComponentBase
     private void ApplyDefaultPageDepFromAdmission(bool force = false)
     {
         if (!IsOutpatientServicePage) return;
-        if (PageDepList == null || PageDepList.Count == 0) return;
 
-        // برای برگه جدید، بخش پیش‌فرض همیشه از بخش پذیرش بیمار بیاید؛
-        // بعد از تغییر دستی کاربر دیگر override نمی‌کنیم.
+        if (PageDepList == null || PageDepList.Count == 0)
+        {
+            _page.PageService = 0;
+            _PageServiceName = string.Empty;
+            _ServiceList = new List<BLL.Models.Service>();
+            return;
+        }
+
+        // اگر مقدار فعلی بخش در لیست بخش‌های مجاز کاربر نیست، حتماً پاک شود؛
+        // این بخش برای اعمال دقیق DepAccess.Page بعد از تغییر دسترسی‌ها مهم است.
+        if (_page.PageService > 0 && !PageDepList.Any(d => d.DepID == _page.PageService))
+            _page.PageService = 0;
+
+        // برای برگه جدید، بخش پیش‌فرض از بخش پذیرش بیمار بیاید؛
+        // بعد از تغییر دستی کاربر دیگر override نمی‌کنیم مگر مقدار فعلی غیرمجاز شده باشد.
         if (force || _page.PageService <= 0)
         {
             var encDepID = _AppDataState.EncCur.DepID;
@@ -186,28 +199,59 @@ public partial class Page : ComponentBase
             return;
         }
 
-        var depList = _bllDep.GetDepList();
-        PageDepList = depList
-            .Where(d => _AppDataState.HasPageDepAccess(d.DepID))
-            .OrderBy(d => d.Name)
-            .ToList();
+        // همان شرط ModID پذیرش سرپایی برای ثبت خدمت هم اعمال می‌شود؛
+        // یعنی کاربر فقط بخش‌های مربوط به ماژول جاری را می‌بیند.
+        var depList = _bllDep.GetDepList("ModID = " + _AppDataState.DS.ModID);
+
+        // دسترسی بخش‌های ثبت خدمت از دیتابیس SACUserPermission خوانده می‌شود
+        // تا بعد از تغییر دسترسی‌ها، Page دقیقاً همان دسترسی ذخیره‌شده را اعمال کند.
+        var allowedDepIDs = _bllPermission.GetAllowedDepIDs(_AppDataState.Oper.OperID, "Page");
+
+        if (allowedDepIDs.Count > 0)
+        {
+            PageDepList = depList
+                .Where(d => allowedDepIDs.Contains(d.DepID))
+                .OrderBy(d => d.Name)
+                .ToList();
+        }
+        else
+        {
+            // اگر برای admin هنوز هیچ DepAccess.Page صریحی ثبت نشده باشد، مطابق روال قبلی همه بخش‌ها آزاد است.
+            // برای کاربران عادی نبود دسترسی یعنی هیچ بخشی در ثبت خدمت نمایش داده نشود.
+            PageDepList = _AppDataState.Oper.OperPersID == 1
+                ? depList.OrderBy(d => d.Name).ToList()
+                : new List<BLL.Models.Dep>();
+        }
 
         ApplyDefaultPageDepFromAdmission(force: _page.PageID <= 0 && !_pageServiceUserChanged);
     }
 
     private int GetServiceLoadDepID()
     {
-        if (IsOutpatientServicePage && _page.PageService > 0 && PageDepList.Any(d => d.DepID == _page.PageService))
-            return _page.PageService;
+        if (IsOutpatientServicePage)
+        {
+            if (_page.PageService > 0 && PageDepList.Any(d => d.DepID == _page.PageService))
+                return _page.PageService;
+
+            // در حالت سرپایی اگر بخش مجاز انتخاب نشده باشد، نباید با DepID جاری سرویس لود شود.
+            return 0;
+        }
 
         return _AppDataState.DS.DepID;
     }
 
     public void ServiceListLoad()
     {
+        var depID = GetServiceLoadDepID();
+        if (depID <= 0)
+        {
+            _ServiceList = new List<BLL.Models.Service>();
+            return;
+        }
+
         BLL.Models.Service s = new();
 
-        s.DepID = GetServiceLoadDepID();
+        s.DepID = depID;
         s.FuncType = 2;
         _ServiceList = _bllService.ServiceCRUD(s);
     }

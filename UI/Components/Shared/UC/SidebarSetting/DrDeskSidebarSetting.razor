@@ -22,7 +22,7 @@
 
     <div class="drdesk-patient-popup rtl">
         <div class="drdesk-popup-toolbar">
-            <div class="drdesk-title" role="button" @onclick="Load" title="بروزرسانی">
+            <div class="drdesk-title">
                 لیست مراجعین @_AppDataState.DS.DepCur.Name
             </div>
 
@@ -30,7 +30,7 @@
                 <p class="tb-icon tb-icon-right drdesk-date-nav-icon" role="button" @onclick="@NextDate" title="روز بعد"></p>
                 <UI.Components.Shared.UC.UcDate SDateTime="@_FilterDate" SDateTimeChanged="@FilterDateChanged" />
                 <p class="tb-icon tb-icon-left drdesk-date-nav-icon" role="button" @onclick="@PreviousDate" title="روز قبل"></p>
-                <DxButton Text="نمایش" RenderStyle="ButtonRenderStyle.Secondary" Click="@Load" />
+                <DxButton Text="بروزرسانی" RenderStyle="ButtonRenderStyle.Secondary" Click="@Load" />
                 <p class="tb-icon tb-icon-calendar drdesk-date-nav-icon drdesk-today-icon" role="button" @onclick="@Today" title="امروز"></p>
             </div>
         </div>

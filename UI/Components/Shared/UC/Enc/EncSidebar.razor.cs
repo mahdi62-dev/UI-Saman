@@ -37,11 +37,20 @@ public partial class EncSidebar : ComponentBase
     [Parameter] public EventCallback<BLL.Models.Enc> EncChanged { get; set; }
 
     protected string QRCodeAttach { get; set; }
+    protected string PatientDisplayFullName => NormalizePatientName(_AppDataState.EncCur.FirstName, _AppDataState.EncCur.LastName);
     private string QRByte = "";
     private int SelectedFilesCount { get; set; }
 
     protected Att _att = new();
     private readonly Attach _bllAttFile = new();
+
+
+    private static string NormalizePatientName(string? firstName, string? lastName)
+    {
+        firstName = (firstName ?? string.Empty).Trim();
+        lastName = (lastName ?? string.Empty).Trim();
+        return string.Join(" ", new[] { firstName, lastName }.Where(x => !string.IsNullOrWhiteSpace(x)));
+    }
 
     public Task OnEncChanged()
     {

@@ -1,3 +1,4 @@
+﻿using System.Text.RegularExpressions;
 using SacUser = BLL.Models.SAC.UserPermission;
 using SacPermissionItem = BLL.Models.SAC.SACPermissionItem;
 using DevExpress.Blazor;
@@ -17,6 +18,7 @@ public partial class UserPermission : ComponentBase
     protected bool _ShowPassword;
 
     protected BLL.SAC.Permission _bllPermission = new();
+    protected BLL.SAC.Oper _bllOper = new();
 
     protected bool _IsEnableSave;
     private DxTreeView treePermissionList { get; set; }
@@ -25,6 +27,8 @@ public partial class UserPermission : ComponentBase
     private int _treeVersion;
     protected string TreeKey => $"{_resu.ResuID}-{_treeVersion}";
     private SacPermissionItem? _selectedPermissionItem;
+    protected bool _depAccessPopupVisible;
+    protected List<DepAccessRow> _depAccessRows = new();
 
     protected bool _HasSelectedUser => _resu.ResuID > 0;
     protected bool Can(string permissionKey) => _AppDataState.HasPermission(permissionKey);
@@ -178,6 +182,8 @@ public partial class UserPermission : ComponentBase
             _bllPermission.SavePermissionList(_permissionList, _resu.ResuID, _AppDataState.Oper.OperPersID);
 
             LoadPermissionList();
+            if (_AppDataState.Oper.OperID == _resu.ResuID)
+                _AppDataState.dtSACUserPermission = _bllOper.GetSACUserPermission(_resu.ResuID);
             _IsEnableSave = false;
 
             ShowMessage("دسترسی‌های کاربر با موفقیت ذخیره شد", false);
@@ -375,6 +381,7 @@ public partial class UserPermission : ComponentBase
                 }
             }
 
+            BuildDepAccessRows();
             _treeVersion++;
             _IsEnableSave = false;
             _shouldApplyTreeChecks = true;
@@ -432,6 +439,113 @@ public partial class UserPermission : ComponentBase
         {
             _isApplyingTreeChecks = false;
         }
+    }
+
+
+
+    protected void ShowDepAccessPopup()
+    {
+        if (!_HasSelectedUser)
+        {
+            ShowMessage("ابتدا کاربر مورد نظر را انتخاب کنید");
+            return;
+        }
+
+        if (_permissionList.Count == 0)
+            LoadPermissionList();
+
+        BuildDepAccessRows();
+        _depAccessPopupVisible = true;
+    }
+
+    private void BuildDepAccessRows()
+    {
+        var pageItems = _permissionList
+            .Where(p => p.ActionNameEn.StartsWith("DepAccess.Page.", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        var encItems = _permissionList
+            .Where(p => p.ActionNameEn.StartsWith("DepAccess.Enc.", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        var depIds = pageItems.Select(x => ExtractDepID(x.ActionNameEn))
+            .Concat(encItems.Select(x => ExtractDepID(x.ActionNameEn)))
+            .Where(x => x > 0)
+            .Distinct()
+            .OrderBy(x => x)
+            .ToList();
+
+        _depAccessRows = depIds.Select(depID =>
+        {
+            var page = pageItems.FirstOrDefault(x => ExtractDepID(x.ActionNameEn) == depID);
+            var enc = encItems.FirstOrDefault(x => ExtractDepID(x.ActionNameEn) == depID);
+            var name = enc?.ActionName?.Replace("پذیرش:", "").Trim();
+            if (string.IsNullOrWhiteSpace(name))
+                name = page?.ActionName?.Replace("ثبت خدمات:", "").Trim();
+
+            return new DepAccessRow
+            {
+                DepID = depID,
+                DepName = string.IsNullOrWhiteSpace(name) ? depID.ToString() : name,
+                EncActionID = enc?.ActionID ?? 0,
+                PageActionID = page?.ActionID ?? 0,
+                EncAllowed = enc?.IsAllow ?? false,
+                PageAllowed = page?.IsAllow ?? false
+            };
+        }).OrderBy(x => x.DepName).ToList();
+    }
+
+    private static int ExtractDepID(string actionNameEn)
+    {
+        var m = Regex.Match(actionNameEn ?? string.Empty, @"\.(\d+)$");
+        return m.Success && int.TryParse(m.Groups[1].Value, out var id) ? id : 0;
+    }
+
+    protected void SetDepAccess(DepAccessRow row, bool isEnc, bool value)
+    {
+        if (row == null || !CanSavePermission) return;
+        var actionID = isEnc ? row.EncActionID : row.PageActionID;
+        if (actionID <= 0) return;
+
+        var item = _permissionList.FirstOrDefault(x => x.ActionID == actionID);
+        if (item == null) return;
+
+        if (item.IsAllow != value)
+        {
+            item.IsAllow = value;
+            item.IsChanged = true;
+            _IsEnableSave = true;
+            _shouldApplyTreeChecks = true;
+        }
+
+        if (isEnc) row.EncAllowed = value;
+        else row.PageAllowed = value;
+
+        RefreshTree();
+    }
+
+    protected void SetAllDepAccess(bool? encValue, bool? pageValue)
+    {
+        foreach (var row in _depAccessRows)
+        {
+            if (encValue.HasValue) SetDepAccess(row, true, encValue.Value);
+            if (pageValue.HasValue) SetDepAccess(row, false, pageValue.Value);
+        }
+    }
+
+    protected void SaveDepAccessPopup()
+    {
+        DoSave();
+        _depAccessPopupVisible = false;
+    }
+
+    protected class DepAccessRow
+    {
+        public int DepID { get; set; }
+        public string DepName { get; set; } = string.Empty;
+        public int EncActionID { get; set; }
+        public int PageActionID { get; set; }
+        public bool EncAllowed { get; set; }
+        public bool PageAllowed { get; set; }
     }
 
     private void ShowMessage(string message, bool isWarning = true)

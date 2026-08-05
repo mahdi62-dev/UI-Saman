@@ -1,4 +1,4 @@
-@page "/UserPermission"
+﻿@page "/UserPermission"
 
 @layout MainLayout
 
@@ -19,6 +19,7 @@
                                             <Items>
                                                 <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-refresh" Tooltip="بارگذاری مجدد" Click="@DoRefresh" />
                                                 <DxToolbarItem IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره دسترسی‌ها" Click="@DoSave" Enabled="@(_IsEnableSave && CanSavePermission && _resu.ResuID > 0)" />
+                                                <DxToolbarItem IconCssClass="tb-icon tb-icon-user-access" Tooltip="دسترسی بخش‌ها" Text="دسترسی بخش‌ها" Click="@ShowDepAccessPopup" Enabled="@(_HasSelectedUser && CanSavePermission)" />
                                             </Items>
                                         </DxToolbar>
                                     </div>
@@ -231,6 +232,74 @@
         </div>
     </div>
 </div>
+
+<DxPopup @bind-Visible="@_depAccessPopupVisible"
+         HeaderText="دسترسی بخش‌های کاربر"
+         Width="860px"
+         Height="76vh"
+         ShowFooter="true"
+         CloseOnOutsideClick="false"
+         BodyCssClass="dep-access-popup-body"
+         CssClass="rtl dep-access-popup">
+    <BodyContentTemplate>
+        <div class="dep-access-body">
+            <div class="dep-access-info">
+                <div>
+                    <strong>کاربر:</strong>
+                    <span>@_resu.PersName</span>
+                    @if (!string.IsNullOrWhiteSpace(_resu.ResuName))
+                    {
+                        <span class="text-muted">(@_resu.ResuName)</span>
+                    }
+                </div>
+                <small class="text-muted">برای هر بخش مشخص کنید کاربر در پذیرش و ثبت خدمت به آن بخش دسترسی داشته باشد یا خیر.</small>
+            </div>
+
+            <div class="dep-access-actions">
+                <DxButton Text="انتخاب همه پذیرش" RenderStyle="ButtonRenderStyle.Secondary" Click="@(() => SetAllDepAccess(true, null))" />
+                <DxButton Text="حذف همه پذیرش" RenderStyle="ButtonRenderStyle.Secondary" Click="@(() => SetAllDepAccess(false, null))" />
+                <DxButton Text="انتخاب همه ثبت خدمت" RenderStyle="ButtonRenderStyle.Secondary" Click="@(() => SetAllDepAccess(null, true))" />
+                <DxButton Text="حذف همه ثبت خدمت" RenderStyle="ButtonRenderStyle.Secondary" Click="@(() => SetAllDepAccess(null, false))" />
+            </div>
+
+            <DxGrid Data="@_depAccessRows"
+                    KeyFieldName="DepID"
+                    ShowFilterRow="true"
+                    PageSize="15"
+                    PageSizeSelectorVisible="true"
+                    PageSizeSelectorAllRowsItemVisible="false"
+                    PagerPosition="GridPagerPosition.Bottom"
+                    CssClass="dep-access-grid"
+                    SizeMode="SizeMode.Small"
+                    TextWrapEnabled="true">
+                <Columns>
+                    <DxGridDataColumn FieldName="DepID" Caption="کد" Width="10%" />
+                    <DxGridDataColumn FieldName="DepName" Caption="بخش" Width="50%" />
+                    <DxGridDataColumn Caption="پذیرش" Width="20%" TextAlignment="GridTextAlignment.Center">
+                        <CellDisplayTemplate Context="encCell">
+                            @{
+                                var row = (DepAccessRow)encCell.DataItem;
+                            }
+                            <DxCheckBox Checked="@row.EncAllowed" CheckedChanged="@((bool v) => SetDepAccess(row, true, v))" Enabled="@CanSavePermission" />
+                        </CellDisplayTemplate>
+                    </DxGridDataColumn>
+                    <DxGridDataColumn Caption="ثبت خدمت" Width="20%" TextAlignment="GridTextAlignment.Center">
+                        <CellDisplayTemplate Context="pageCell">
+                            @{
+                                var row = (DepAccessRow)pageCell.DataItem;
+                            }
+                            <DxCheckBox Checked="@row.PageAllowed" CheckedChanged="@((bool v) => SetDepAccess(row, false, v))" Enabled="@CanSavePermission" />
+                        </CellDisplayTemplate>
+                    </DxGridDataColumn>
+                </Columns>
+            </DxGrid>
+        </div>
+    </BodyContentTemplate>
+    <FooterContentTemplate>
+        <DxButton Text="ذخیره دسترسی بخش‌ها" RenderStyle="ButtonRenderStyle.Primary" Click="@SaveDepAccessPopup" Enabled="@(_IsEnableSave && CanSavePermission && _resu.ResuID > 0)" />
+        <DxButton Text="بستن" RenderStyle="ButtonRenderStyle.Secondary" Click="@(() => _depAccessPopupVisible = false)" />
+    </FooterContentTemplate>
+</DxPopup>
 
 <UI.Components.Shared.UC.MassagePopup.MassagePopup PopupVisible="@_PopMsgVisible"
                                                    PopupHeaderText="@_PopMsgHeaderText"
@@ -517,4 +586,51 @@
             max-height: 55vh;
         }
     }
+
+    .dep-access-popup-body {
+        height: calc(76vh - 112px);
+        min-height: 0;
+        overflow: hidden;
+        padding: .75rem !important;
+    }
+
+    .dep-access-body {
+        height: 100%;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        gap: .6rem;
+        overflow: hidden;
+    }
+
+    .dep-access-info {
+        flex: 0 0 auto;
+        background: #f8fafc;
+        border: 1px solid #e5e7eb;
+        border-radius: 12px;
+        padding: .6rem .75rem;
+        line-height: 1.8;
+    }
+
+    .dep-access-actions {
+        flex: 0 0 auto;
+        display: flex;
+        flex-wrap: wrap;
+        gap: .45rem;
+        padding-bottom: .25rem;
+        border-bottom: 1px solid #edf2f7;
+    }
+
+    .dep-access-grid {
+        flex: 1;
+        min-height: 0;
+        height: 100%;
+        overflow: hidden;
+    }
+
+    .dep-access-grid .dxbl-grid {
+        height: 100% !important;
+        min-height: 0;
+    }
+
 </style>

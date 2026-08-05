@@ -71,6 +71,7 @@
                         <label class="" for="name">نام کاربری</label>
                         <DxTextBox @bind-Text="@OperName"
                                    BindValueMode="BindValueMode.OnInput"
+                                   @onkeydown="@LoginKeyDown"
                                    SizeMode="SizeMode.Large"
                                    CssClass="dx-demo-editor-width"
                                    NullText="نام کاربری"
@@ -86,6 +87,7 @@
                         <DxTextBox @bind-Text="@OperSsap"
                                    BindValueMode="BindValueMode.OnInput"
                                    Password="true"
+                                   @onkeydown="@LoginKeyDown"
                                    SizeMode="SizeMode.Large"
                                    NullText="رمز عبور"
                                    CssClass="dx-demo-editor-width">
@@ -173,6 +175,12 @@
 
         if (_AppDataState.IsDevMode)
             IsDevEnviron();
+    }
+
+    private async Task LoginKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+            await DoLogin();
     }
 
     protected async Task DoLogin()

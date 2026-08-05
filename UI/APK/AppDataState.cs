@@ -95,8 +95,29 @@ public class AppDataState
         return rows.Length > 0;
     }
 
-    public bool HasPageDepAccess(int depID) => depID <= 0 || HasPermission($"DepAccess.Page.{depID}");
+    public bool HasPageDepAccess(int depID) => HasDepAccess("DepAccess.Page.", depID);
 
-    public bool HasEncDepAccess(int depID) => depID <= 0 || HasPermission($"DepAccess.Enc.{depID}");
+    public bool HasEncDepAccess(int depID) => HasDepAccess("DepAccess.Enc.", depID);
+
+    private bool HasDepAccess(string prefix, int depID)
+    {
+        if (depID <= 0) return true;
+        if (string.IsNullOrWhiteSpace(prefix)) return false;
+
+        // برای admin اگر هیچ دسترسی بخشی به صورت صریح ثبت نشده باشد، همه بخش‌ها آزاد است.
+        // اما اگر برای admin هم DepAccess تعریف شد، همان تنظیمات دقیق اعمال می‌شود.
+        if (dtSACUserPermission.Rows.Count == 0 || !dtSACUserPermission.Columns.Contains("ActionNameEn"))
+            return Oper.OperPersID == 1;
+
+        var safePrefix = prefix.Replace("'", "''");
+        var exactKey = (prefix + depID).Replace("'", "''");
+        var depAccessRows = dtSACUserPermission.Select($"ActionNameEn LIKE '{safePrefix}%' ");
+
+        if (Oper.OperPersID == 1 && depAccessRows.Length == 0)
+            return true;
+
+        var rows = dtSACUserPermission.Select($"ActionNameEn = '{exactKey}'");
+        return rows.Length > 0;
+    }
 }
 
