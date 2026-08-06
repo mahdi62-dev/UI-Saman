@@ -17,6 +17,7 @@ public partial class DrPresc : ComponentBase
 
 
     protected DrPrescription _bllDrPrescription = new();
+    protected BLL.EPrescription _bllEPrescription = new();
     protected Report _bllReport = new();
 
     protected List<DrPrescriptionItem> _drPresciptionItemList = new();
@@ -27,6 +28,12 @@ public partial class DrPresc : ComponentBase
 
     protected BLL.Models.ADR _Item = new();
     private bool _PopupShowReport;
+    protected bool _EPrescPopupVisible;
+    protected bool _EPrescCanMockSubmit;
+    protected string _EPrescRequestJson = string.Empty;
+    protected string _EPrescResponseJson = string.Empty;
+    protected List<string> _EPrescErrors = new();
+    protected List<string> _EPrescWarnings = new();
 
 
     protected int _PrescType = 1, _RecNO, _RecNOMax;
@@ -260,6 +267,40 @@ public partial class DrPresc : ComponentBase
         MyGrid.Reload();
 
         Load();
+    }
+
+
+    protected void ShowEPrescriptionPopup()
+    {
+        var build = _bllEPrescription.BuildTaminPrescriptionDraft(
+            _AppDataState.EncCur,
+            _DrPrescription,
+            _drPresciptionItemList,
+            _PrescType,
+            _AppDataState.Oper.OperPersID);
+
+        _EPrescRequestJson = build.RequestJson;
+        _EPrescResponseJson = string.Empty;
+        _EPrescErrors = build.Errors;
+        _EPrescWarnings = build.Warnings;
+        _EPrescCanMockSubmit = build.IsValid;
+        _EPrescPopupVisible = true;
+    }
+
+    protected void MockSubmitEPrescription()
+    {
+        if (string.IsNullOrWhiteSpace(_EPrescRequestJson))
+            ShowEPrescriptionPopup();
+
+        if (!_EPrescCanMockSubmit) return;
+
+        _EPrescResponseJson = _bllEPrescription.MockSubmit(
+            _AppDataState.EncCur.EncID,
+            _DrPrescription.DrPrescID,
+            _AppDataState.EncCur.PatientID,
+            _PrescType,
+            _EPrescRequestJson,
+            _AppDataState.Oper.OperPersID);
     }
 
     protected void DoSms()

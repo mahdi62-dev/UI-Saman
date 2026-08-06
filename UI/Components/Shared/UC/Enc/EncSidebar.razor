@@ -124,6 +124,13 @@
 
                     </div>
 
+                    @if (!string.IsNullOrWhiteSpace(PagePositionText))
+                    {
+                        <p class="mx-auto mb-0 text-muted" style="font-size:.72rem;">
+                            <small>@PagePositionText</small>
+                        </p>
+                    }
+
                     <p class="mx-auto pt-1" dir="ltr">
                         <small>@_AppDataState.PageCur.Date</small>
                     </p>
@@ -140,7 +147,7 @@
                     }
                     else if (_AppDataState.IsPageUnlockedForEdit)
                     {
-                        <p class="mx-auto mb-1 tb-icon tb-icon-lock" role="button" title="برگه باز است - قفل مجدد برگه" style="color: green" @onclick="ShowPageLockConfirm"></p>
+                        <p class="mx-auto mb-1 tb-icon tb-icon-unlock" role="button" title="برگه باز است - قفل مجدد برگه" style="color: green" @onclick="ShowPageLockConfirm"></p>
                     }
 
                 </div>

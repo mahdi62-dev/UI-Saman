@@ -16,6 +16,7 @@ public class UIVal
         ["EncToolbarAccessSetting"] = typeof(EncToolbarAccessSetting),
         ["InpatientBedSetting"] = typeof(InpatientBedSetting),
         ["ServicePackageSetting"] = typeof(ServicePackageSetting),
+        ["EPrescriptionMappingSetting"] = typeof(EPrescriptionMappingSetting),
 
         // Alias های صفحه تنظیمات ERP برای جلوگیری از خطای DefMain
         ["ErpCenterSetting"] = typeof(ERPSettings),

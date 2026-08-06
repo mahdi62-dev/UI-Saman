@@ -1,0 +1,262 @@
+﻿@using BLL.Models
+@using ADRModel = BLL.Models.ADR
+
+<div class="ep-map-page rtl">
+    <div class="ep-map-toolbar border-bottom pb-2 mb-2">
+        <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain">
+            <TitleTemplate>
+                <div>
+                    <h6 class="title mb-0">نگاشت کدهای نسخه الکترونیک</h6>
+                    <small class="text-muted">تامین اجتماعی - اتصال آیتم‌های نسخه داخلی به کدهای سرویس بیمه</small>
+                </div>
+            </TitleTemplate>
+            <Items>
+                <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-refresh" Tooltip="بارگذاری" Click="@Load" />
+                <DxToolbarItem IconCssClass="tb-icon tb-icon-help" Tooltip="راهنمای نگاشت" Click="@(() => _helpPopupVisible = true)" />
+                <DxToolbarItem IconCssClass="tb-icon tb-icon-lock" Tooltip="دریافت Token تامین" Click="@ShowTokenPopup" />
+                <DxToolbarItem IconCssClass="tb-icon tb-icon-download" Tooltip="دریافت کدینگ تامین" Click="@ShowBaseFetchPopup" />
+                <DxToolbarItem IconCssClass="tb-icon tb-icon-new" Tooltip="نگاشت جدید" Click="@NewMap" />
+                <DxToolbarItem IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره" Click="@SaveMap" Enabled="@CanSave" />
+                <DxToolbarItem IconCssClass="tb-icon tb-icon-delete" Tooltip="حذف" Click="@DeleteMap" Enabled="@(_map.MapID > 0)" />
+            </Items>
+        </DxToolbar>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(_message))
+    {
+        <div class="alert @(_messageIsError ? "alert-danger" : "alert-success") py-2 mb-2">@_message</div>
+    }
+
+    <div class="ep-map-layout">
+        <div class="ep-map-list card">
+            <div class="card-header py-2 d-flex justify-content-between align-items-center">
+                <span>آیتم‌های نسخه داخلی</span>
+                <DxComboBox Data="@_prescTypeList" @bind-Value="@_filterPrescType" TextFieldName="Name" ValueFieldName="ID" SelectedItemChanged="@((PrescTypeOption _) => FilterChanged())" />
+            </div>
+            <div class="card-body p-2 ep-map-list-body">
+                <DxGrid Data="@FilteredLocalItems"
+                        KeyFieldName="ID"
+                        ShowFilterRow="true"
+                        PageSize="15"
+                        PageSizeSelectorVisible="true"
+                        PageSizeSelectorAllRowsItemVisible="false"
+                        PagerPosition="GridPagerPosition.Bottom"
+                        AllowSelectRowByClick="true"
+                        RowClick="@LocalItemRowClick"
+                        CssClass="ep-map-grid"
+                        SizeMode="SizeMode.Small"
+                        TextWrapEnabled="true">
+                    <Columns>
+                        <DxGridDataColumn FieldName="ID" Caption="ItemID" Width="16%" />
+                        <DxGridDataColumn FieldName="Name" Caption="آیتم" Width="54%" />
+                        <DxGridDataColumn FieldName="Val1" Caption="نوع" Width="12%" />
+                        <DxGridDataColumn FieldName="Val2" Caption="گروه" Width="12%" />
+                    </Columns>
+                </DxGrid>
+            </div>
+        </div>
+
+        <div class="ep-map-form card">
+            <div class="card-header py-2">جزئیات نگاشت</div>
+            <div class="card-body ep-map-form-body">
+                <div class="row g-2">
+                    <div class="col-lg-2 col-md-3"><label>MapID</label><DxSpinEdit @bind-Value="_map.MapID" ReadOnly="true" /></div>
+                    <div class="col-lg-2 col-md-3"><label>Provider</label><DxTextBox @bind-Text="_map.ProviderCode" /></div>
+                    <div class="col-lg-2 col-md-3"><label>LocalItemID</label><DxSpinEdit @bind-Value="_map.LocalItemID" ReadOnly="true" /></div>
+                    <div class="col-lg-6 col-md-12"><label>نام داخلی</label><DxTextBox @bind-Text="_map.LocalName" ReadOnly="true" /></div>
+
+                    <div class="col-lg-3 col-md-6"><label>نوع سرویس تامین</label>
+                        <DxComboBox Data="@_srvTypeList" @bind-Value="_map.ProviderSrvType" TextFieldName="DisplayName" ValueFieldName="Code" ListRenderMode="ListRenderMode.Entire" FilteringMode="DataGridFilteringMode.Contains" />
+                    </div>
+                    <div class="col-lg-3 col-md-6"><label>کد سرویس تامین srvCode</label><DxTextBox @bind-Text="_map.ProviderSrvCode" CssClass="ltr" /></div>
+                    <div class="col-lg-3 col-md-6"><label>Terminology</label><DxTextBox @bind-Text="_map.ProviderTerminology" CssClass="ltr" /></div>
+                    <div class="col-lg-3 col-md-6"><label>گروه آزمایش</label>
+                        <DxComboBox Data="@_parTarefGrpList" @bind-Value="_map.ProviderParTarefGrp" TextFieldName="DisplayName" ValueFieldName="Code" ListRenderMode="ListRenderMode.Entire" FilteringMode="DataGridFilteringMode.Contains" />
+                    </div>
+
+                    <div class="col-lg-3 col-md-6"><label>LocalServiceID</label><DxSpinEdit @bind-Value="_map.LocalServiceID" /></div>
+                    <div class="col-lg-3 col-md-6"><label>LocalServiceCode</label><DxSpinEdit @bind-Value="_map.LocalServiceCode" /></div>
+                    <div class="col-lg-3 col-md-6"><label>LocalServiceCategory</label><DxSpinEdit @bind-Value="_map.LocalServiceCategory" /></div>
+                    <div class="col-lg-3 col-md-6 d-flex align-items-end"><DxCheckBox @bind-Checked="_map.IsActive">فعال</DxCheckBox></div>
+                </div>
+
+                <div class="ep-map-help mt-3">
+                    <b>راهنما:</b>
+                    برای دارو معمولاً <span class="ltr-inline">srvType=01</span>، برای آزمایش <span class="ltr-inline">02</span>، تصویربرداری بسته به نوع <span class="ltr-inline">03..07</span> و فیزیوتراپی <span class="ltr-inline">13</span> است. کد <span class="ltr-inline">srvCode</span> باید از کدینگ تامین/سرویس‌های اطلاعات پایه دریافت شود.
+                </div>
+
+                <div class="card mt-3 ep-map-mapped-card">
+                    <div class="card-header py-2">نگاشت‌های ثبت‌شده</div>
+                    <div class="card-body p-2 ep-map-mapped-body">
+                        <DxGrid Data="@_mapList" KeyFieldName="MapID" ShowFilterRow="true" PageSize="10" PageSizeSelectorVisible="true" PageSizeSelectorAllRowsItemVisible="false" PagerPosition="GridPagerPosition.Bottom" AllowSelectRowByClick="true" RowClick="@MapRowClick" CssClass="ep-map-grid" SizeMode="SizeMode.Small">
+                            <Columns>
+                                <DxGridDataColumn FieldName="MapID" Caption="ID" Width="8%" />
+                                <DxGridDataColumn FieldName="LocalItemID" Caption="ItemID" Width="10%" />
+                                <DxGridDataColumn FieldName="LocalName" Caption="آیتم" Width="32%" />
+                                <DxGridDataColumn FieldName="ProviderSrvType" Caption="Type" Width="10%" />
+                                <DxGridDataColumn FieldName="ProviderSrvCode" Caption="SrvCode" Width="20%" />
+                                <DxGridDataColumn FieldName="IsActive" Caption="فعال" Width="10%" />
+                            </Columns>
+                        </DxGrid>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<DxPopup @bind-Visible="@_helpPopupVisible"
+         HeaderText="راهنمای ساده نگاشت نسخه الکترونیک تامین اجتماعی"
+         Width="860px"
+         Height="auto"
+         ShowFooter="true"
+         CloseOnOutsideClick="true"
+         CssClass="rtl ep-map-help-popup">
+    <BodyContentTemplate>
+        <div class="ep-map-help-content">
+            <ol>
+                <li>اول نوع آیتم را از بالای لیست انتخاب کن؛ مثل دارو، آزمایشگاه، تصویربرداری یا فیزیوتراپی.</li>
+                <li>از لیست سمت راست، آیتم داخلی برنامه را انتخاب کن؛ مثل Acetaminophen یا CBC.</li>
+                <li>در فرم سمت چپ، نوع سرویس تامین را انتخاب کن. برای دارو معمولاً <span class="ltr-inline">01</span>، آزمایش <span class="ltr-inline">02</span>، تصویربرداری <span class="ltr-inline">03 تا 07</span> و فیزیوتراپی <span class="ltr-inline">13</span> است.</li>
+                <li>کد سرویس تامین <span class="ltr-inline">srvCode</span> را وارد کن. این کد باید از سرویس اطلاعات پایه تامین یا فایل کدینگ رسمی دریافت شود.</li>
+                <li>برای آزمایش اگر لازم بود گروه تعرفه را مشخص کن؛ مثل <span class="ltr-inline">004</span> برای تشخیص طبی.</li>
+                <li>ذخیره را بزن. بعد از ذخیره، هنگام ساخت نسخه الکترونیک دیگر هشدار <span class="ltr-inline">MISSING_MAP</span> برای آن آیتم نمایش داده نمی‌شود.</li>
+            </ol>
+            <div class="ep-map-help-note">
+                داده‌هایی که از PDF قابل استخراج بود داخل AD/ADR ثبت شده است: نوع نسخه، نوع سرویس، گروه تعرفه پاراکلینیک و آدرس سرویس‌های اطلاعات پایه. لیست کامل کد داروها و خدمات در PDF نیست و باید در فاز بعد از API اطلاعات پایه تامین دریافت و ذخیره شود.
+            </div>
+            @if (_baseServiceList.Count > 0)
+            {
+                <div class="mt-2 fw-bold">سرویس‌های اطلاعات پایه/فنی استخراج‌شده از مستند</div>
+                <div class="ep-map-base-list">
+                    @foreach (var item in _baseServiceList)
+                    {
+                        <div class="ep-map-base-item">
+                            <b>@item.Name</b>
+                            <small class="ltr">Test: @item.ValStr2</small>
+                            <small class="ltr">Prod: @item.ValStr1</small>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </BodyContentTemplate>
+    <FooterContentTemplate>
+        <DxButton Text="متوجه شدم" RenderStyle="ButtonRenderStyle.Primary" Click="@(() => _helpPopupVisible = false)" />
+    </FooterContentTemplate>
+</DxPopup>
+
+
+
+<DxPopup @bind-Visible="@_tokenPopupVisible"
+         HeaderText="دریافت Token تامین اجتماعی با PKCE"
+         Width="960px"
+         Height="82vh"
+         ShowFooter="true"
+         CloseOnOutsideClick="false"
+         CssClass="rtl ep-map-token-popup">
+    <BodyContentTemplate>
+        <div class="ep-map-fetch-body">
+            <div class="alert alert-info py-2">
+                یوزر و پسورد پزشک را داخل برنامه وارد نکنید. دکمه «باز کردن صفحه ورود تامین» را بزنید و پزشک در سایت رسمی تامین Login کند. سپس مقدار code برگشتی را اینجا وارد کنید.
+            </div>
+            <div class="row g-2 align-items-end">
+                <div class="col-lg-2 col-md-4"><DxCheckBox @bind-Checked="@_taminAuthIsTest">محیط تست</DxCheckBox></div>
+                <div class="col-lg-2 col-md-4"><DxCheckBox @bind-Checked="@_taminAuthUseV2">Token V2/Refresh</DxCheckBox></div>
+                <div class="col-lg-3 col-md-6"><label>client_id</label><DxTextBox @bind-Text="@_taminClientId" CssClass="ltr" /></div>
+                <div class="col-lg-3 col-md-6"><label>audience کد ملی پزشک</label><DxTextBox @bind-Text="@_taminAudience" CssClass="ltr" /></div>
+                <div class="col-lg-2 col-md-6"><label>state</label><DxTextBox @bind-Text="@_taminState" CssClass="ltr" /></div>
+                <div class="col-12"><label>redirect_uri ثبت‌شده در تامین</label><DxTextBox @bind-Text="@_taminRedirectUri" CssClass="ltr" /></div>
+                <div class="col-lg-6 col-md-12"><label>code_verifier</label><DxTextBox @bind-Text="@_taminCodeVerifier" CssClass="ltr" /></div>
+                <div class="col-lg-6 col-md-12"><label>code_challenge</label><DxTextBox @bind-Text="@_taminCodeChallenge" CssClass="ltr" ReadOnly="true" /></div>
+            </div>
+            <div class="mt-2 d-flex gap-2 flex-wrap">
+                <DxButton Text="تولید PKCE" RenderStyle="ButtonRenderStyle.Secondary" Click="@GeneratePkce" />
+                <DxButton Text="ساخت لینک ورود" RenderStyle="ButtonRenderStyle.Secondary" Click="@BuildAuthorizeUrl" />
+                <DxButton Text="باز کردن صفحه ورود تامین" RenderStyle="ButtonRenderStyle.Primary" Click="@OpenAuthorizeUrl" />
+            </div>
+            <label class="mt-2">Authorize URL</label>
+            <DxMemo @bind-Text="@_taminAuthorizeUrl" Rows="3" CssClass="ltr" />
+            <div class="row g-2 mt-1 align-items-end">
+                <div class="col-lg-9 col-md-12"><label>code برگشتی از redirect_uri</label><DxTextBox @bind-Text="@_taminAuthorizationCode" CssClass="ltr" /></div>
+                <div class="col-lg-3 col-md-12"><DxButton Text="دریافت Token" RenderStyle="ButtonRenderStyle.Primary" Click="@ExchangeAuthorizationCode" CssClass="w-100" /></div>
+            </div>
+            @if (!string.IsNullOrWhiteSpace(_taminTokenMessage))
+            {
+                <div class="alert @(_taminTokenIsError ? "alert-danger" : "alert-success") py-2 mt-2">@_taminTokenMessage</div>
+            }
+            <pre class="ep-map-fetch-result ltr">@_taminTokenRaw</pre>
+        </div>
+    </BodyContentTemplate>
+    <FooterContentTemplate>
+        <DxButton Text="بستن" RenderStyle="ButtonRenderStyle.Secondary" Click="@(() => _tokenPopupVisible = false)" />
+    </FooterContentTemplate>
+</DxPopup>
+
+<DxPopup @bind-Visible="@_baseFetchPopupVisible"
+         HeaderText="دریافت کدینگ و اطلاعات پایه تامین اجتماعی"
+         Width="900px"
+         Height="78vh"
+         ShowFooter="true"
+         CloseOnOutsideClick="false"
+         CssClass="rtl ep-map-base-fetch-popup">
+    <BodyContentTemplate>
+        <div class="ep-map-fetch-body">
+            <div class="alert alert-info py-2">
+                این ابزار با Token تستی/عملیاتی شما، سرویس‌های اطلاعات پایه تامین را فراخوانی می‌کند و پاسخ خام را در دیتابیس ذخیره می‌کند. Token در دیتابیس ذخیره نمی‌شود.
+            </div>
+            <div class="row g-2 align-items-end">
+                <div class="col-lg-5 col-md-12">
+                    <label>سرویس اطلاعات پایه</label>
+                    <DxComboBox Data="@_baseServiceList" @bind-Value="@_selectedBaseServiceID" TextFieldName="Name" ValueFieldName="ID" ListRenderMode="ListRenderMode.Entire" FilteringMode="DataGridFilteringMode.Contains" />
+                </div>
+                <div class="col-lg-2 col-md-4">
+                    <label>serviceType</label>
+                    <DxComboBox Data="@_srvTypeList" @bind-Value="@_baseFetchServiceType" TextFieldName="DisplayName" ValueFieldName="Code" ListRenderMode="ListRenderMode.Entire" FilteringMode="DataGridFilteringMode.Contains" />
+                </div>
+                <div class="col-lg-5 col-md-8">
+                    <label>Bearer Token</label>
+                    <DxTextBox @bind-Text="@_baseFetchToken" CssClass="ltr" />
+                </div>
+            </div>
+            <div class="mt-2 d-flex gap-2">
+                <DxButton Text="دریافت از تامین" RenderStyle="ButtonRenderStyle.Primary" Click="@FetchBaseCatalog" />
+                <DxButton Text="ذخیره پاسخ در دیتابیس" RenderStyle="ButtonRenderStyle.Secondary" Click="@SaveBaseCatalog" Enabled="@_baseFetchCanSave" />
+            </div>
+            @if (!string.IsNullOrWhiteSpace(_baseFetchMessage))
+            {
+                <div class="alert @(_baseFetchIsError ? "alert-danger" : "alert-success") py-2 mt-2">@_baseFetchMessage</div>
+            }
+            <pre class="ep-map-fetch-result ltr">@_baseFetchResult</pre>
+        </div>
+    </BodyContentTemplate>
+    <FooterContentTemplate>
+        <DxButton Text="بستن" RenderStyle="ButtonRenderStyle.Secondary" Click="@(() => _baseFetchPopupVisible = false)" />
+    </FooterContentTemplate>
+</DxPopup>
+
+<style>
+    .ep-map-page { height: 100%; min-height: 0; display: flex; flex-direction: column; overflow: hidden; font-size: .82rem; }
+    .ep-map-toolbar { flex: 0 0 auto; }
+    .ep-map-toolbar .title { font-size: .92rem; }
+    .ep-map-toolbar small { font-size: .72rem; }
+    .ep-map-layout { flex: 1; min-height: 0; display: grid; grid-template-columns: 38% 1fr; gap: .6rem; overflow: hidden; }
+    .ep-map-list, .ep-map-form { min-height: 0; overflow: hidden; }
+    .ep-map-list .card-header, .ep-map-form .card-header { font-size: .82rem; padding-block: .35rem !important; }
+    .ep-map-list-body, .ep-map-form-body { height: 100%; min-height: 0; overflow: auto; padding: .5rem !important; }
+    .ep-map-grid { height: 100%; min-height: 0; font-size: .78rem; }
+    .ep-map-page label { font-size: .74rem; margin-bottom: .12rem; color: #475569; }
+    .ep-map-mapped-card { height: 40%; min-height: 220px; }
+    .ep-map-mapped-body { height: calc(100% - 38px); overflow: hidden; }
+    .ep-map-help { background: #f8fafc; border: 1px solid #e5e7eb; border-radius: 10px; padding: .45rem .6rem; line-height: 1.7; font-size: .76rem; }
+    .ep-map-help-content { direction: rtl; text-align: right; line-height: 1.9; font-size: .86rem; }
+    .ep-map-help-note { background: #fff7ed; border: 1px solid #fed7aa; border-radius: 10px; padding: .55rem .7rem; color: #9a3412; }
+    .ep-map-base-list { max-height: 220px; overflow: auto; display: grid; gap: .35rem; margin-top: .4rem; }
+    .ep-map-base-item { border: 1px solid #e5e7eb; border-radius: 8px; padding: .45rem .6rem; background: #fff; }
+    .ep-map-base-item small { display: block; color: #64748b; overflow-wrap: anywhere; }
+    .ep-map-fetch-body { height: 100%; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+    .ep-map-fetch-result { flex: 1; min-height: 0; overflow: auto; margin-top: .65rem; background: #111827; color: #d1fae5; border-radius: 10px; padding: 12px; font-family: Consolas, 'Courier New', monospace; font-size: .78rem; white-space: pre-wrap; }
+    .ltr, .ltr-inline { direction: ltr; text-align: left; }
+    .ltr-inline { display: inline-block; font-family: Consolas, 'Courier New', monospace; background: #eef2ff; padding: 0 .25rem; border-radius: 4px; }
+</style>

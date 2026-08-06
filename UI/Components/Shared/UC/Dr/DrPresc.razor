@@ -23,6 +23,7 @@
             </TitleTemplate>
             <Items>
                 <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon tb-icon-sms" Tooltip="ارسال SMS" Click="@DoSms"/>
+                <DxToolbarItem IconCssClass="tb-icon tb-icon-upload" Tooltip="نسخه الکترونیک تامین اجتماعی" Text="نسخه الکترونیک" Click="@ShowEPrescriptionPopup"/>
                 <DxToolbarItem IconCssClass="tb-icon tb-icon-printer" Tooltip="پرینت" Click="@DoPrescPrint"/>
                 <DxToolbarItem IconCssClass="tb-icon tb-icon-new" Tooltip="نسخه جدید" Click="@DoDrPrescNew"/>
             </Items>
@@ -422,6 +423,58 @@
     </UI.Components.Shared.UC.MassagePopup.MassagePopupReport>
     _PopupReportDialogVisible = false;
 }
+
+<DxPopup @bind-Visible="@_EPrescPopupVisible"
+         HeaderText="پیش‌نمایش نسخه الکترونیک تامین اجتماعی"
+         Width="920px"
+         Height="78vh"
+         ShowFooter="true"
+         CloseOnOutsideClick="false"
+         CssClass="rtl epresc-popup">
+    <BodyContentTemplate>
+        <div class="epresc-body">
+            @if (_EPrescErrors.Count > 0)
+            {
+                <div class="alert alert-danger py-2">
+                    @foreach (var err in _EPrescErrors)
+                    {
+                        <div>@err</div>
+                    }
+                </div>
+            }
+            @if (_EPrescWarnings.Count > 0)
+            {
+                <div class="alert alert-warning py-2">
+                    @foreach (var wrn in _EPrescWarnings)
+                    {
+                        <div>@wrn</div>
+                    }
+                </div>
+            }
+            <div class="epresc-note mb-2">
+                این مرحله فعلاً ساختار داخلی و Mock است و هیچ فراخوانی واقعی به API تامین اجتماعی انجام نمی‌دهد.
+            </div>
+            <pre class="epresc-json ltr">@_EPrescRequestJson</pre>
+            @if (!string.IsNullOrWhiteSpace(_EPrescResponseJson))
+            {
+                <div class="mt-2 fw-bold">پاسخ Mock</div>
+                <pre class="epresc-json epresc-response ltr">@_EPrescResponseJson</pre>
+            }
+        </div>
+    </BodyContentTemplate>
+    <FooterContentTemplate>
+        <DxButton Text="بازسازی JSON" RenderStyle="ButtonRenderStyle.Secondary" Click="@ShowEPrescriptionPopup" />
+        <DxButton Text="ثبت Mock در Log" RenderStyle="ButtonRenderStyle.Primary" Click="@MockSubmitEPrescription" Enabled="@_EPrescCanMockSubmit" />
+        <DxButton Text="بستن" RenderStyle="ButtonRenderStyle.Secondary" Click="@(() => _EPrescPopupVisible = false)" />
+    </FooterContentTemplate>
+</DxPopup>
+
+<style>
+    .epresc-body { height: 100%; min-height: 0; overflow: auto; direction: rtl; }
+    .epresc-note { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: .55rem .75rem; color: #1e40af; }
+    .epresc-json { direction: ltr; text-align: left; white-space: pre-wrap; background: #111827; color: #d1fae5; border-radius: 10px; padding: 12px; font-family: Consolas, 'Courier New', monospace; font-size: .82rem; }
+    .epresc-response { color: #fde68a; }
+</style>
 
 <DxPopup @bind-Visible="@ShowAdrPopup"
          ShowFooter="true"

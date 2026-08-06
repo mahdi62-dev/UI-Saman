@@ -20,6 +20,7 @@ public class AppDataState
     public bool IsLoggedIn    { get; set; } = false;
     public bool IsMobileLayout{ get; set; } = false;
     public bool IsPageUnlockedForEdit { get; set; } = false;
+    public HashSet<int> UnlockedPageIDs { get; set; } = new();
 
     // ───── موجودیت‌های اصلی ─────
     public Oper   Oper       { get; set; } = new();

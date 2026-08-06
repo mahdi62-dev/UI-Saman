@@ -344,6 +344,11 @@
     mask-image: url("../images/icons/lock.svg");
 }
 
+.tb-icon-unlock {
+    -webkit-mask-image: url("../images/icons/unlock.svg");
+    mask-image: url("../images/icons/unlock.svg");
+}
+
 .tb-icon-drlist {
     -webkit-mask-image: url("../images/icons/drlist.svg");
     mask-image: url("../images/icons/drlist.svg");

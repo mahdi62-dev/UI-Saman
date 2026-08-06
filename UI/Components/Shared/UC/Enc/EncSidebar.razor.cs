@@ -285,6 +285,7 @@ public partial class EncSidebar : ComponentBase
 
     private List<BLL.Models.Page> _pageList = new();
     private int _pageRecNo;
+    protected string PagePositionText => _pageList.Count > 0 && _AppDataState.PageCur.PageID > 0 ? $"برگه {_pageRecNo + 1} از {_pageList.Count}" : string.Empty;
     protected string _PopupBodyMassage, _PopupHeaderText, _ButtonText1;
     protected bool _PopupDialogVisible { get; set; }
     protected bool _IsWarningMessage { get; set; }
@@ -313,10 +314,31 @@ public partial class EncSidebar : ComponentBase
         return PageDataChanged.InvokeAsync(Page);
     }
 
+
+    private void ApplyPageUnlockState()
+    {
+        var pageID = _AppDataState.PageCur.PageID;
+        _AppDataState.IsPageUnlockedForEdit = pageID > 0 &&
+                                             (_AppDataState.PageCur.UnlockForEdit || _AppDataState.UnlockedPageIDs.Contains(pageID));
+    }
+
+    private void SetCurrentPage(BLL.Models.Page page)
+    {
+        _AppDataState.PageCur = page ?? new BLL.Models.Page();
+        ApplyPageUnlockState();
+    }
+
+    private void SortPageList()
+    {
+        _pageList = _pageList
+            .OrderBy(p => p.Date ?? string.Empty)
+            .ThenBy(p => p.PageID)
+            .ToList();
+    }
+
     public void PageList(int PageCode)
     {
-        _AppDataState.IsPageUnlockedForEdit = false;
-        _AppDataState.PageCur = new BLL.Models.Page();
+        SetCurrentPage(new BLL.Models.Page());
 
         _AppDataState.PageCur.EncID = _AppDataState.EncCur.EncID;
 
@@ -324,6 +346,7 @@ public partial class EncSidebar : ComponentBase
         _AppDataState.PageCur.DepID = _AppDataState.DS.DepID;
 
         _pageList = _bllPage.PageList(_AppDataState.PageCur);
+        SortPageList();
 
         if (_pageList.Count > 0)
         {
@@ -337,7 +360,7 @@ public partial class EncSidebar : ComponentBase
             {
                 if (_pageList.Where(Page => Page.PageCode == PageCode).FirstOrDefault() != null)
                 {
-                    _AppDataState.PageCur = _pageList.Where(Page => Page.PageCode == PageCode).FirstOrDefault();
+                    SetCurrentPage(_pageList.Where(Page => Page.PageCode == PageCode).FirstOrDefault());
                     _pageRecNo = _pageList.FindIndex(p => p.PageID == _AppDataState.PageCur.PageID);
                 }
                 else
@@ -349,9 +372,10 @@ public partial class EncSidebar : ComponentBase
         }
         else
         {
-            _AppDataState.PageCur = new BLL.Models.Page();
+            SetCurrentPage(new BLL.Models.Page());
         }
 
+        ApplyPageUnlockState();
         OnPageChanged();
     }
 
@@ -376,6 +400,7 @@ public partial class EncSidebar : ComponentBase
         _AppDataState.PageCur.DepID = _AppDataState.DS.DepID;
 
         _pageList = _bllPage.PageList(_AppDataState.PageCur);
+        SortPageList();
 
         if (_pageList.Count == 0 && pageCodeOld > 0)
         {
@@ -405,8 +430,7 @@ public partial class EncSidebar : ComponentBase
         if (FuncType == 100) //PageLast
         {
             _pageRecNo = _pageList.Count - 1;
-            _AppDataState.IsPageUnlockedForEdit = false;
-            _AppDataState.PageCur = _pageList[_pageRecNo];
+            SetCurrentPage(_pageList[_pageRecNo]);
             OnPageChanged();
             return;
         }
@@ -414,8 +438,7 @@ public partial class EncSidebar : ComponentBase
         if (FuncType == 103) //PageFirst
         {
             _pageRecNo = 0;
-            _AppDataState.IsPageUnlockedForEdit = false;
-            _AppDataState.PageCur = _pageList[_pageRecNo];
+            SetCurrentPage(_pageList[_pageRecNo]);
             OnPageChanged();
             return;
         }
@@ -423,8 +446,7 @@ public partial class EncSidebar : ComponentBase
         if (FuncType == 101 && _pageRecNo + 1 <= _pageList.Count - 1) //PageNext
         {
             _pageRecNo = _pageRecNo + 1;
-            _AppDataState.IsPageUnlockedForEdit = false;
-            _AppDataState.PageCur = _pageList[_pageRecNo];
+            SetCurrentPage(_pageList[_pageRecNo]);
             OnPageChanged();
             return;
         }
@@ -432,8 +454,7 @@ public partial class EncSidebar : ComponentBase
         if (FuncType == 102 && _pageRecNo - 1 >= 0) //PagePre
         {
             _pageRecNo = _pageRecNo - 1;
-            _AppDataState.IsPageUnlockedForEdit = false;
-            _AppDataState.PageCur = _pageList[_pageRecNo];
+            SetCurrentPage(_pageList[_pageRecNo]);
             OnPageChanged();
         }
     }
@@ -488,12 +509,16 @@ public partial class EncSidebar : ComponentBase
         {
             _bllPage.PageUnlock(_AppDataState.PageCur.PageID, _AppDataState.Oper.OperPersID);
             _AppDataState.PageCur.IsReadOnly = false;
+            _AppDataState.PageCur.UnlockForEdit = true;
+            _AppDataState.UnlockedPageIDs.Add(_AppDataState.PageCur.PageID);
             _AppDataState.IsPageUnlockedForEdit = true;
         }
         else
         {
             _bllPage.PageLock(_AppDataState.PageCur.PageID, _AppDataState.Oper.OperPersID);
             _AppDataState.PageCur.IsReadOnly = true;
+            _AppDataState.PageCur.UnlockForEdit = false;
+            _AppDataState.UnlockedPageIDs.Remove(_AppDataState.PageCur.PageID);
             _AppDataState.IsPageUnlockedForEdit = false;
         }
 
@@ -510,7 +535,7 @@ public partial class EncSidebar : ComponentBase
     {
         Page = page;
         _AppDataState.IsPageUnlockedForEdit = false;
-        _AppDataState.PageCur = page;
+        SetCurrentPage(page);
     }
 
     #endregion
