@@ -108,23 +108,121 @@
                                         PageSize="10"
                                         ShowFilterRow="true"
                                         ValidationEnabled="false"
-                                        KeyFieldName="EncID"
+                                        KeyFieldName="CashID"
                                         PagerNavigationMode="PagerNavigationMode.Auto"
                                         PageSizeSelectorVisible="true"
-                                        PageSizeSelectorAllRowsItemVisible="true"
+                                        PageSizeSelectorAllRowsItemVisible="false"
                                         PageSizeSelectorItems="@(new[] { 5, 10, 20 })"
                                         CssClass="p-0"
                                         SizeMode="SizeMode.Small">
 
                                     <Columns>
-                                        <DxGridDataColumn Caption="نوع" FieldName="CashTypeName" CaptionAlignment="GridTextAlignment.Right" TextAlignment="GridTextAlignment.Right" Width="10%"/>
-                                        <DxGridDataColumn Caption="شماره" FieldName="CashID" CaptionAlignment="GridTextAlignment.Right" TextAlignment="GridTextAlignment.Right" Width="15%"/>
-                                        <DxGridDataColumn Caption="تاریخ" FieldName="CashDate" CaptionAlignment="GridTextAlignment.Right" TextAlignment="GridTextAlignment.Right" Width="10%"/>
-                                        <DxGridDataColumn Caption="نحوه" FieldName="PayTypeName" CaptionAlignment="GridTextAlignment.Right" TextAlignment="GridTextAlignment.Right" Width="15%"/>
-                                        <DxGridDataColumn Caption="گروه" FieldName="PayGroupName" CaptionAlignment="GridTextAlignment.Right" TextAlignment="GridTextAlignment.Right" Width="15%"/>
-                                        <DxGridDataColumn Caption="بانک" FieldName="BankName" CaptionAlignment="GridTextAlignment.Right" TextAlignment="GridTextAlignment.Right" Width="15%"/>
-                                        <DxGridDataColumn Caption="مبلغ" FieldName="PayAmount" CaptionAlignment="GridTextAlignment.Right" TextAlignment="GridTextAlignment.Right" Width="15%"/>
-                                        <DxGridDataColumn Caption="توضیحات" FieldName="Note" CaptionAlignment="GridTextAlignment.Right" TextAlignment="GridTextAlignment.Right" Width="10%"/>
+                                        @if (CanEditReceipts)
+                                        {
+                                            <DxGridDataColumn Caption="ذخیره" Width="7%" TextAlignment="GridTextAlignment.Center">
+                                                <CellDisplayTemplate Context="saveCell">
+                                                    @{
+                                                        var row = (BLL.Models.Cash)saveCell.DataItem;
+                                                    }
+                                                    <p class="tb-icon tb-icon-save text-primary cash-row-save-icon"
+                                                       role="button"
+                                                       title="ذخیره و محاسبه مجدد"
+                                                       @onclick="@(() => SaveCashRow(row))"></p>
+                                                </CellDisplayTemplate>
+                                            </DxGridDataColumn>
+                                        }
+                                        <DxGridDataColumn Caption="نوع" FieldName="CashTypeName" CaptionAlignment="GridTextAlignment.Right" TextAlignment="GridTextAlignment.Right" Width="9%"/>
+                                        <DxGridDataColumn Caption="شماره" FieldName="CashID" CaptionAlignment="GridTextAlignment.Right" TextAlignment="GridTextAlignment.Right" Width="8%"/>
+                                        <DxGridDataColumn Caption="تاریخ" FieldName="CashDate" CaptionAlignment="GridTextAlignment.Right" TextAlignment="GridTextAlignment.Right" Width="12%">
+                                            <CellDisplayTemplate Context="dateCell">
+                                                @{
+                                                    var row = (BLL.Models.Cash)dateCell.DataItem;
+                                                }
+                                                @if (CanEditReceipts)
+                                                {
+                                                    <DxTextBox @bind-Text="row.CashDate" CssClass="cash-grid-editor ltr" />
+                                                }
+                                                else
+                                                {
+                                                    <span>@row.CashDate</span>
+                                                }
+                                            </CellDisplayTemplate>
+                                        </DxGridDataColumn>
+                                        <DxGridDataColumn Caption="نحوه" FieldName="PayTypeName" CaptionAlignment="GridTextAlignment.Right" TextAlignment="GridTextAlignment.Right" Width="12%">
+                                            <CellDisplayTemplate Context="payTypeCell">
+                                                @{
+                                                    var row = (BLL.Models.Cash)payTypeCell.DataItem;
+                                                }
+                                                @if (CanEditReceipts)
+                                                {
+                                                    <DxComboBox Data="@AdrPayTypeList" @bind-Value="row.PayType" TextFieldName="Name" ValueFieldName="ID" ListRenderMode="ListRenderMode.Entire" FilteringMode="DataGridFilteringMode.Contains" />
+                                                }
+                                                else
+                                                {
+                                                    <span>@row.PayTypeName</span>
+                                                }
+                                            </CellDisplayTemplate>
+                                        </DxGridDataColumn>
+                                        <DxGridDataColumn Caption="گروه" FieldName="PayGroupName" CaptionAlignment="GridTextAlignment.Right" TextAlignment="GridTextAlignment.Right" Width="12%">
+                                            <CellDisplayTemplate Context="payGroupCell">
+                                                @{
+                                                    var row = (BLL.Models.Cash)payGroupCell.DataItem;
+                                                }
+                                                @if (CanEditReceipts)
+                                                {
+                                                    <DxComboBox Data="@AdrPayGroupList" @bind-Value="row.PayGroup" TextFieldName="Name" ValueFieldName="ID" ListRenderMode="ListRenderMode.Entire" FilteringMode="DataGridFilteringMode.Contains" />
+                                                }
+                                                else
+                                                {
+                                                    <span>@row.PayGroupName</span>
+                                                }
+                                            </CellDisplayTemplate>
+                                        </DxGridDataColumn>
+                                        <DxGridDataColumn Caption="بانک" FieldName="BankName" CaptionAlignment="GridTextAlignment.Right" TextAlignment="GridTextAlignment.Right" Width="12%">
+                                            <CellDisplayTemplate Context="bankCell">
+                                                @{
+                                                    var row = (BLL.Models.Cash)bankCell.DataItem;
+                                                }
+                                                @if (CanEditReceipts)
+                                                {
+                                                    <DxComboBox Data="@AdrBankList" @bind-Value="row.Bank" TextFieldName="Name" ValueFieldName="ID" ListRenderMode="ListRenderMode.Entire" FilteringMode="DataGridFilteringMode.Contains" />
+                                                }
+                                                else
+                                                {
+                                                    <span>@row.BankName</span>
+                                                }
+                                            </CellDisplayTemplate>
+                                        </DxGridDataColumn>
+                                        <DxGridDataColumn Caption="مبلغ" FieldName="PayAmount" CaptionAlignment="GridTextAlignment.Right" TextAlignment="GridTextAlignment.Right" Width="12%">
+                                            <CellDisplayTemplate Context="amountCell">
+                                                @{
+                                                    var row = (BLL.Models.Cash)amountCell.DataItem;
+                                                }
+                                                @if (CanEditReceipts)
+                                                {
+                                                    <DxSpinEdit @bind-Value="row.PayAmount" CssClass="cash-grid-editor ltr" />
+                                                }
+                                                else
+                                                {
+                                                    <span>@row.PayAmount.ToString("N0")</span>
+                                                }
+                                            </CellDisplayTemplate>
+                                        </DxGridDataColumn>
+                                        <DxGridDataColumn Caption="توضیحات" FieldName="Note" CaptionAlignment="GridTextAlignment.Right" TextAlignment="GridTextAlignment.Right" Width="17%">
+                                            <CellDisplayTemplate Context="noteCell">
+                                                @{
+                                                    var row = (BLL.Models.Cash)noteCell.DataItem;
+                                                }
+                                                @if (CanEditReceipts)
+                                                {
+                                                    <DxTextBox @bind-Text="row.Note" />
+                                                }
+                                                else
+                                                {
+                                                    <span>@row.Note</span>
+                                                }
+                                            </CellDisplayTemplate>
+                                        </DxGridDataColumn>
                                         <DxGridDataColumn Caption="کاربر" FieldName="PersName" CaptionAlignment="GridTextAlignment.Right" TextAlignment="GridTextAlignment.Right" Width="10%"/>
                                     </Columns>
                                     <TotalSummary>
@@ -194,3 +292,15 @@
         </div>
     </div>
 </div>
+<style>
+    .cash-row-save-icon {
+        margin: 0 auto;
+        cursor: pointer;
+        opacity: .9;
+    }
+
+    .cash-row-save-icon:hover {
+        opacity: 1;
+        transform: scale(1.08);
+    }
+</style>

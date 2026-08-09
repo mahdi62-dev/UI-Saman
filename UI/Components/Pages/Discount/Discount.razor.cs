@@ -38,6 +38,8 @@ public partial class Discount : ComponentBase
 
     private IGrid MyGrid { get; set; }
 
+    protected bool CanEditDiscountRows => _AppDataState.HasPermission("Discount.PageDiscount.Edit");
+
     protected override void OnInitialized()
     {
         FormSetting();
@@ -90,6 +92,43 @@ public partial class Discount : ComponentBase
     {
         NavigationManager.NavigateTo("./Page");
     }
+
+    protected void SaveDiscountRow(BLL.Models.Discount row)
+    {
+        if (!CanEditDiscountRows) return;
+        if (row == null || row.DiscountID <= 0) return;
+
+        if (!row.IsDisable && (row.DiscountReferType <= 0 || row.DiscountActionTaken <= 0 || row.DiscountType <= 0 || row.DiscountAmount <= 0))
+        {
+            _PopupHeaderText = "خطای اطلاعات تخفیف";
+            _PopupBodyMassage = "برای ذخیره تخفیف فعال، دلیل مراجعه، اقدام انجام شده، گروه تخفیف و مبلغ تخفیف الزامی است.";
+            _ButtonText1 = "تائید";
+            _IsWarningMessage = true;
+            _PopupDialogVisible = true;
+            return;
+        }
+
+        try
+        {
+            row.UserPersID = _AppDataState.Oper.OperPersID;
+            _bllDiscount.DiscountPageRowUpdate(row, _AppDataState.Oper.OperPersID);
+
+            _page = _bllPage.PageCashLoad(row.PageID, 0, 0);
+            _AppDataState.PageCur = _page;
+            _encSidebar.PageList(_page.PageCode);
+            Load();
+            MyGrid?.Reload();
+        }
+        catch (Exception ex)
+        {
+            _PopupHeaderText = "خطای ذخیره تخفیف";
+            _PopupBodyMassage = ex.Message;
+            _ButtonText1 = "تائید";
+            _IsWarningMessage = true;
+            _PopupDialogVisible = true;
+        }
+    }
+
 
     private void OnEncChanged()
     {

@@ -126,17 +126,129 @@
                                         SizeMode="SizeMode.Small">
 
                                     <Columns>
-                                        <DxGridDataColumn Caption="کدتخفیف" FieldName="DiscountID" Width="5%"/>
-                                        <DxGridDataColumn Caption="غیر فعال" FieldName="IsDisable" Width="10%"/>
-                                        <DxGridDataColumn Caption="تاریخ" FieldName="Date" Width="15%"/>
-                                        <DxGridDataColumn Caption="کد پذیرش" FieldName="EncID" Width="10%"/>
-                                        <DxGridDataColumn Caption="نام" FieldName="FullName" Width="15%"/>
-                                        <DxGridDataColumn Caption="بخش" FieldName="DepName" Width="15%"/>
-                                        <DxGridDataColumn Caption="دلیل مراجعه" FieldName="DiscountReferTypeName" Width="10%"/>
-                                        <DxGridDataColumn Caption="نوع اقدام" FieldName="DiscountActionTakenName" Width="10%"/>
-                                        <DxGridDataColumn Caption="گروه تخفیف" FieldName="DiscountTypeName" Width="10%"/>
-                                        <DxGridDataColumn Caption="مبلغ" FieldName="DiscountAmount" Width="15%"/>
-                                        <DxGridDataColumn Caption="توضیحات" FieldName="Note" Width="10%"/>
+                                        @if (CanEditDiscountRows)
+                                        {
+                                            <DxGridDataColumn Caption="ذخیره" Width="6%" TextAlignment="GridTextAlignment.Center">
+                                                <CellDisplayTemplate Context="saveCell">
+                                                    @{
+                                                        var row = (BLL.Models.Discount)saveCell.DataItem;
+                                                    }
+                                                    <p class="tb-icon tb-icon-save text-primary discount-row-save-icon"
+                                                       role="button"
+                                                       title="ذخیره و محاسبه مجدد"
+                                                       @onclick="@(() => SaveDiscountRow(row))"></p>
+                                                </CellDisplayTemplate>
+                                            </DxGridDataColumn>
+                                        }
+                                        <DxGridDataColumn Caption="کدتخفیف" FieldName="DiscountID" Width="6%"/>
+                                        <DxGridDataColumn Caption="غیر فعال" FieldName="IsDisable" Width="8%" TextAlignment="GridTextAlignment.Center">
+                                            <CellDisplayTemplate Context="disableCell">
+                                                @{
+                                                    var row = (BLL.Models.Discount)disableCell.DataItem;
+                                                }
+                                                @if (CanEditDiscountRows)
+                                                {
+                                                    <DxCheckBox @bind-Checked="row.IsDisable" />
+                                                }
+                                                else
+                                                {
+                                                    <span>@(row.IsDisable ? "بله" : "خیر")</span>
+                                                }
+                                            </CellDisplayTemplate>
+                                        </DxGridDataColumn>
+                                        <DxGridDataColumn Caption="تاریخ" FieldName="Date" Width="11%">
+                                            <CellDisplayTemplate Context="dateCell">
+                                                @{
+                                                    var row = (BLL.Models.Discount)dateCell.DataItem;
+                                                }
+                                                @if (CanEditDiscountRows)
+                                                {
+                                                    <DxTextBox @bind-Text="row.Date" CssClass="discount-grid-editor ltr" />
+                                                }
+                                                else
+                                                {
+                                                    <span>@row.Date</span>
+                                                }
+                                            </CellDisplayTemplate>
+                                        </DxGridDataColumn>
+                                        <DxGridDataColumn Caption="کد پذیرش" FieldName="EncID" Width="7%"/>
+                                        <DxGridDataColumn Caption="نام" FieldName="FullName" Width="13%"/>
+                                        <DxGridDataColumn Caption="بخش" FieldName="DepName" Width="12%"/>
+                                        <DxGridDataColumn Caption="دلیل مراجعه" FieldName="DiscountReferTypeName" Width="12%">
+                                            <CellDisplayTemplate Context="referCell">
+                                                @{
+                                                    var row = (BLL.Models.Discount)referCell.DataItem;
+                                                }
+                                                @if (CanEditDiscountRows)
+                                                {
+                                                    <DxComboBox Data="@AdrDiscountReferTypeList" @bind-Value="row.DiscountReferType" TextFieldName="Name" ValueFieldName="ID" ListRenderMode="ListRenderMode.Entire" FilteringMode="DataGridFilteringMode.Contains" />
+                                                }
+                                                else
+                                                {
+                                                    <span>@row.DiscountReferTypeName</span>
+                                                }
+                                            </CellDisplayTemplate>
+                                        </DxGridDataColumn>
+                                        <DxGridDataColumn Caption="نوع اقدام" FieldName="DiscountActionTakenName" Width="12%">
+                                            <CellDisplayTemplate Context="actionCell">
+                                                @{
+                                                    var row = (BLL.Models.Discount)actionCell.DataItem;
+                                                }
+                                                @if (CanEditDiscountRows)
+                                                {
+                                                    <DxComboBox Data="@AdrDiscountActionTakenList" @bind-Value="row.DiscountActionTaken" TextFieldName="Name" ValueFieldName="ID" ListRenderMode="ListRenderMode.Entire" FilteringMode="DataGridFilteringMode.Contains" />
+                                                }
+                                                else
+                                                {
+                                                    <span>@row.DiscountActionTakenName</span>
+                                                }
+                                            </CellDisplayTemplate>
+                                        </DxGridDataColumn>
+                                        <DxGridDataColumn Caption="گروه تخفیف" FieldName="DiscountTypeName" Width="12%">
+                                            <CellDisplayTemplate Context="typeCell">
+                                                @{
+                                                    var row = (BLL.Models.Discount)typeCell.DataItem;
+                                                }
+                                                @if (CanEditDiscountRows)
+                                                {
+                                                    <DxComboBox Data="@AdrDiscountTypeList" @bind-Value="row.DiscountType" TextFieldName="Name" ValueFieldName="ID" ListRenderMode="ListRenderMode.Entire" FilteringMode="DataGridFilteringMode.Contains" />
+                                                }
+                                                else
+                                                {
+                                                    <span>@row.DiscountTypeName</span>
+                                                }
+                                            </CellDisplayTemplate>
+                                        </DxGridDataColumn>
+                                        <DxGridDataColumn Caption="مبلغ" FieldName="DiscountAmount" Width="10%">
+                                            <CellDisplayTemplate Context="amountCell">
+                                                @{
+                                                    var row = (BLL.Models.Discount)amountCell.DataItem;
+                                                }
+                                                @if (CanEditDiscountRows)
+                                                {
+                                                    <DxSpinEdit @bind-Value="row.DiscountAmount" CssClass="discount-grid-editor ltr" />
+                                                }
+                                                else
+                                                {
+                                                    <span>@row.DiscountAmount.ToString("N0")</span>
+                                                }
+                                            </CellDisplayTemplate>
+                                        </DxGridDataColumn>
+                                        <DxGridDataColumn Caption="توضیحات" FieldName="Note" Width="14%">
+                                            <CellDisplayTemplate Context="noteCell">
+                                                @{
+                                                    var row = (BLL.Models.Discount)noteCell.DataItem;
+                                                }
+                                                @if (CanEditDiscountRows)
+                                                {
+                                                    <DxTextBox @bind-Text="row.Note" />
+                                                }
+                                                else
+                                                {
+                                                    <span>@row.Note</span>
+                                                }
+                                            </CellDisplayTemplate>
+                                        </DxGridDataColumn>
                                         <DxGridDataColumn Caption="کاربر" FieldName="PersName" Width="10%"/>
                                     </Columns>
                                     <TotalSummary>

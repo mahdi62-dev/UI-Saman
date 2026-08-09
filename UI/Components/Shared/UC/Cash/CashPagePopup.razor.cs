@@ -35,6 +35,7 @@ public partial class CashPagePopup : ComponentBase
     protected List<BLL.Models.ADR> AdrBankList = new();
     protected List<BLL.Models.ADR> AdrPayGroupList = new();
     protected List<BLL.Models.Cash> _CashList = new();
+    protected bool CanEditReceipts => _AppDataState.HasPermission("Cash.PageReceipt.Edit");
 
 
     protected override void OnInitialized()
@@ -93,6 +94,43 @@ public partial class CashPagePopup : ComponentBase
 
         CashPageDataLoad();
         OnSaveLoad();
+    }
+
+
+
+    protected void SaveCashRow(BLL.Models.Cash row)
+    {
+        if (!CanEditReceipts) return;
+        if (row == null || row.CashID <= 0) return;
+
+        if (row.PayGroup <= 0 || row.PayType <= 0 || (row.Bank ?? 0) <= 0)
+        {
+            _PopupHeaderText = "خطای اطلاعات قبض";
+            _PopupBodyMassage = "گروه، نحوه پرداخت و بانک برای ذخیره قبض الزامی است.";
+            _ButtonText1 = "تائید";
+            _IsWarningMessage = true;
+            _PopupDialogVisible = true;
+            return;
+        }
+
+        try
+        {
+            row.UserPersID = _AppDataState.Oper.OperPersID;
+            _bllCash.CashPageReceiptUpdate(row, _AppDataState.Oper.OperPersID);
+
+            _page = _bllPage.PageCashLoad(row.PageID, 0, 0);
+            CashPageDataLoad();
+            OnSaveLoad();
+            MyGrid?.Reload();
+        }
+        catch (Exception ex)
+        {
+            _PopupHeaderText = "خطای ذخیره قبض";
+            _PopupBodyMassage = ex.Message;
+            _ButtonText1 = "تائید";
+            _IsWarningMessage = true;
+            _PopupDialogVisible = true;
+        }
     }
 
     protected void DoPrint()

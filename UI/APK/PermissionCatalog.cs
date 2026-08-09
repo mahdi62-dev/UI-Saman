@@ -173,6 +173,8 @@ public static class PermissionCatalog
             P(400202, "حذف تنظیمات فرم", "FormSetting.Delete", 400200, 25, "Action", sort: 202),
             P(400203, "رکورد جدید تنظیمات فرم", "FormSetting.New", 400200, 25, "Action", sort: 203),
             P(400204, "ذخیره دسترسی کاربر", "UserPermission.Save", 400200, 26, "Action", sort: 204),
+            P(400301, "ویرایش قبض‌های صندوق سرپایی", "Cash.PageReceipt.Edit", ActionRootID, 2, "Action", sort: 301),
+            P(400302, "ویرایش تخفیف‌های سرپایی", "Discount.PageDiscount.Edit", ActionRootID, 17, "Action", sort: 302),
         };
 
         return list.OrderBy(p => p.SortID).ThenBy(p => p.ActionID).ToList();
