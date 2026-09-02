@@ -1,0 +1,218 @@
+@page "/DayCareHistory"
+@using BLL.Models
+@layout MainLayout
+
+<PageTitle>سامان سلامت - سوابق مراقبت روزانه</PageTitle>
+
+<div class="dch-page rtl">
+    <div class="card shadow dch-shell">
+        <div class="card-body dch-body">
+            <div class="dch-toolbar border-bottom">
+                <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain">
+                    <TitleTemplate>
+                        <div>
+                            <h6 class="title mb-0">سوابق بیماران مراقبت روزانه</h6>
+                            <small class="text-muted">جستجو، انتخاب مراجعه و مشاهده خدمات، قبض‌ها، تخفیف‌ها و خلاصه مالی همان بخش</small>
+                        </div>
+                    </TitleTemplate>
+                    <Items>
+                        <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-refresh" Tooltip="جستجو / بارگذاری" Click="@Search" />
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-daycare-bed" Tooltip="بازگشت به بخش مراقبت روزانه" Click="@BackToDayCare" />
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-enccur-profile" Tooltip="پرونده بیمار" Click="@OpenPatientProfile" Enabled="@(_selectedPatient != null)" />
+                    </Items>
+                </DxToolbar>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(_message))
+            {
+                <div class="alert @(_messageIsError ? "alert-danger" : "alert-info") py-2 my-2">@_message</div>
+            }
+
+            <div class="dch-filter-card">
+                <div class="row g-2 align-items-end">
+                    <div class="col-lg-2 col-md-3 col-sm-12">
+                        <label class="control-label">از تاریخ</label>
+                        <UI.Components.Shared.UC.UcDate @bind-SDateTime="@_date1" />
+                    </div>
+                    <div class="col-lg-2 col-md-3 col-sm-12">
+                        <label class="control-label">تا تاریخ</label>
+                        <UI.Components.Shared.UC.UcDate @bind-SDateTime="@_date2" />
+                    </div>
+                    <div class="col-lg-5 col-md-4 col-sm-12">
+                        <label class="control-label">جستجو</label>
+                        <input class="form-control form-control-sm" placeholder="کد پذیرش، کد ملی، نام، نام خانوادگی یا موبایل..." value="@_searchText" @oninput="@SearchTextChanged" @onkeydown="@SearchKeyDown" />
+                    </div>
+                    <div class="col-lg-3 col-md-2 col-sm-12 d-grid">
+                        <DxButton Text="جستجو" RenderStyle="ButtonRenderStyle.Primary" Click="@Search" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="dch-layout">
+                <section class="dch-list-panel">
+                    <div class="dch-panel-title">
+                        <span>نتایج جستجو</span>
+                        <small class="text-muted">@_historyList.Count مراجعه</small>
+                    </div>
+                    <div class="dch-table-wrap">
+                        <table class="table table-sm table-hover align-middle dch-table">
+                            <thead class="table-light">
+                            <tr>
+                                <th>کد پذیرش</th>
+                                <th>بیمار</th>
+                                <th>تاریخ</th>
+                                <th>اتاق/تخت</th>
+                                <th>ثبت‌ها</th>
+                                <th>مانده</th>
+                                <th>وضعیت</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            @foreach (var p in _historyList)
+                            {
+                                <tr class="@PatientRowClass(p)" role="button" @onclick="@(() => SelectPatient(p))">
+                                    <td><strong>@p.EncID</strong></td>
+                                    <td><strong>@p.FullName</strong><br /><small class="text-muted">@p.NationalCode</small></td>
+                                    <td>@p.StartDate</td>
+                                    <td>@p.RoomName<br /><strong>@p.BedDisplayName</strong></td>
+                                    <td class="dch-badges">
+                                        <span class="badge @(p.ServiceRegCount > 0 ? "bg-success" : "bg-secondary")">خدمت: @p.ServiceRegCount</span>
+                                        <span class="badge @(p.CashCount > 0 ? "bg-success" : "bg-secondary")">قبض: @p.CashCount</span>
+                                        <span class="badge @(p.DiscountCount > 0 ? "bg-info" : "bg-secondary")">تخفیف: @p.DiscountCount</span>
+                                    </td>
+                                    <td><span class="badge @(p.PageRemainAmount > 0 ? "bg-danger" : "bg-success")">@p.PageRemainAmount.ToString("N0")</span></td>
+                                    <td><span class="badge bg-secondary">@p.EncStatusName</span></td>
+                                </tr>
+                            }
+                            @if (!_historyList.Any())
+                            {
+                                <tr><td colspan="7" class="text-center text-muted py-4">موردی برای نمایش وجود ندارد.</td></tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section class="dch-detail-panel">
+                    @if (_selectedPatient == null)
+                    {
+                        <div class="alert alert-info m-2">از لیست سوابق یک بیمار را انتخاب کنید تا جزئیات مراجعه نمایش داده شود.</div>
+                    }
+                    else
+                    {
+                        <div class="dch-selected-summary">
+                            <div><strong>@_selectedPatient.FullName</strong> <span class="text-muted">(@_selectedPatient.NationalCode)</span></div>
+                            <div class="dch-summary-badges">
+                                <span class="badge bg-primary">کد پذیرش: @_selectedPatient.EncID</span>
+                                <span class="badge bg-info">برگه: @_pages.Count</span>
+                                <span class="badge bg-success">خدمت: @_services.Count</span>
+                                <span class="badge bg-warning text-dark">قبض: @_cashList.Count</span>
+                                <span class="badge bg-secondary">تخفیف: @_discountList.Count</span>
+                            </div>
+                        </div>
+
+                        <div class="dch-tabs">
+                            <div class="dch-tab-buttons">
+                                <button type="button" class="dch-tab-btn @(_detailTabIndex == 0 ? "active" : "")" @onclick="@(() => SelectDetailTab(0))">خلاصه</button>
+                                <button type="button" class="dch-tab-btn @(_detailTabIndex == 1 ? "active" : "")" @onclick="@(() => SelectDetailTab(1))">خدمات</button>
+                                <button type="button" class="dch-tab-btn @(_detailTabIndex == 2 ? "active" : "")" @onclick="@(() => SelectDetailTab(2))">قبض‌ها</button>
+                                <button type="button" class="dch-tab-btn @(_detailTabIndex == 3 ? "active" : "")" @onclick="@(() => SelectDetailTab(3))">تخفیف‌ها</button>
+                            </div>
+                            @if (_detailTabIndex == 0)
+                            {
+                                <div class="dch-tab-content">
+                                    <div class="row g-2">
+                                        <div class="col-md-3 col-sm-6"><div class="dch-info-box"><span>جمع کل</span><strong>@_pages.Sum(x => x.TotalAmount).ToString("N0")</strong></div></div>
+                                        <div class="col-md-3 col-sm-6"><div class="dch-info-box"><span>پرداخت</span><strong>@_cashList.Sum(x => x.PayAmount).ToString("N0")</strong></div></div>
+                                        <div class="col-md-3 col-sm-6"><div class="dch-info-box"><span>تخفیف</span><strong>@_discountList.Sum(x => x.DiscountAmount).ToString("N0")</strong></div></div>
+                                        <div class="col-md-3 col-sm-6"><div class="dch-info-box"><span>مانده</span><strong>@_pages.Sum(x => x.RemainAmount).ToString("N0")</strong></div></div>
+                                    </div>
+                                    <div class="dch-table-wrap mt-2 small-wrap">
+                                        <table class="table table-sm table-hover dch-table">
+                                            <thead class="table-light"><tr><th>PageID</th><th>شماره برگه</th><th>تاریخ</th><th>بخش</th><th>کل</th><th>بیمار</th><th>پرداخت</th><th>تخفیف</th><th>مانده</th></tr></thead>
+                                            <tbody>
+                                            @foreach (var p in _pages)
+                                            {
+                                                <tr><td>@p.PageID</td><td>@p.PageCode</td><td>@p.Date</td><td>@p.DepName</td><td>@p.TotalAmount.ToString("N0")</td><td>@p.PatientAmount.ToString("N0")</td><td>@p.PayAmount.ToString("N0")</td><td>@p.DiscountAmount.ToString("N0")</td><td>@p.RemainAmount.ToString("N0")</td></tr>
+                                            }
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            }
+                            else if (_detailTabIndex == 1)
+                            {
+                                <div class="dch-tab-content dch-table-wrap">
+                                    <table class="table table-sm table-hover dch-table">
+                                        <thead class="table-light"><tr><th>تاریخ برگه</th><th>خدمت</th><th>تعداد</th><th>پزشک</th><th>تکنسین</th><th>کل</th><th>سهم بیمار</th><th>تخفیف</th><th>قابل پرداخت</th></tr></thead>
+                                        <tbody>
+                                        @foreach (var sv in _services)
+                                        {
+                                            <tr><td>@sv.PageDate</td><td>@sv.ServiceName<br /><small class="text-muted">@sv.ServiceCategoryName - @sv.ServiceCode</small></td><td>@sv.Num</td><td>@sv.DrName</td><td>@sv.PersName</td><td>@sv.TotalAmount.ToString("N0")</td><td>@sv.PatientAmount.ToString("N0")</td><td>@sv.DiscountPrice.ToString("N0")</td><td>@sv.ResultAmount.ToString("N0")</td></tr>
+                                        }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            }
+                            else if (_detailTabIndex == 2)
+                            {
+                                <div class="dch-tab-content dch-table-wrap">
+                                    <table class="table table-sm table-hover dch-table">
+                                        <thead class="table-light"><tr><th>شماره</th><th>تاریخ</th><th>نوع</th><th>گروه</th><th>نحوه</th><th>بانک</th><th>مبلغ</th><th>کاربر</th><th>توضیحات</th></tr></thead>
+                                        <tbody>
+                                        @foreach (var c in _cashList)
+                                        {
+                                            <tr><td>@c.CashID</td><td>@c.CashDate</td><td>@c.CashTypeName</td><td>@c.PayGroupName</td><td>@c.PayTypeName</td><td>@c.BankName</td><td>@c.PayAmount.ToString("N0")</td><td>@c.PersName</td><td>@c.Note</td></tr>
+                                        }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            }
+                            else if (_detailTabIndex == 3)
+                            {
+                                <div class="dch-tab-content dch-table-wrap">
+                                    <table class="table table-sm table-hover dch-table">
+                                        <thead class="table-light"><tr><th>شماره</th><th>تاریخ</th><th>علت</th><th>اقدام</th><th>گروه</th><th>مبلغ</th><th>کاربر</th><th>توضیحات</th></tr></thead>
+                                        <tbody>
+                                        @foreach (var d in _discountList)
+                                        {
+                                            <tr><td>@d.DiscountID</td><td>@d.Date</td><td>@d.DiscountReferTypeName</td><td>@d.DiscountActionTakenName</td><td>@d.DiscountTypeName</td><td>@d.DiscountAmount.ToString("N0")</td><td>@d.PersName</td><td>@d.Note</td></tr>
+                                        }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            }
+                        </div>
+                    }
+                </section>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .dch-page { height: 100%; min-height: 0; overflow: hidden; }
+    .dch-shell, .dch-body { height: 100%; min-height: 0; overflow: hidden; }
+    .dch-body { display: flex; flex-direction: column; padding: .75rem 1rem; }
+    .dch-toolbar, .dch-filter-card { flex: 0 0 auto; }
+    .dch-filter-card { border:1px solid #edf2f7; border-radius:14px; background:#fff; padding:.65rem; margin:.65rem 0; }
+    .dch-layout { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(420px, 1.05fr) minmax(0, 1.6fr); gap: .75rem; overflow: hidden; }
+    .dch-list-panel, .dch-detail-panel { min-height:0; overflow:hidden; border:1px solid #edf2f7; border-radius:14px; background:#fff; display:flex; flex-direction:column; }
+    .dch-panel-title { flex:0 0 auto; padding:.65rem .75rem; border-bottom:1px solid #edf2f7; display:flex; justify-content:space-between; align-items:center; }
+    .dch-table-wrap { flex:1; min-height:0; overflow:auto; }
+    .dch-table { font-size:.78rem; white-space:nowrap; margin-bottom:0; }
+    .dch-table thead { position:sticky; top:0; z-index:1; }
+    .dch-table th, .dch-table td { padding:.42rem .5rem; vertical-align:middle; }
+    .dch-badges, .dch-summary-badges { display:flex; gap:.25rem; flex-wrap:wrap; }
+    .dch-selected-summary { flex:0 0 auto; padding:.65rem .75rem; border-bottom:1px solid #edf2f7; display:flex; justify-content:space-between; gap:.5rem; align-items:center; flex-wrap:wrap; }
+    .dch-tabs { flex:1; min-height:0; overflow:hidden; display:flex; flex-direction:column; }
+    .dch-tab-buttons { flex:0 0 auto; display:flex; gap:.35rem; padding:.5rem .65rem; border-bottom:1px solid #edf2f7; background:#fff; }
+    .dch-tab-btn { border:1px solid #dbe3ef; background:#f8fafc; color:#334155; border-radius:10px; padding:.35rem .75rem; font-size:.82rem; cursor:pointer; }
+    .dch-tab-btn.active { background:#0d6efd; color:#fff; border-color:#0d6efd; }
+    .dch-tab-content { padding:.65rem; height:100%; min-height:0; overflow:auto; }
+    .dch-info-box { border:1px solid #edf2f7; border-radius:12px; padding:.6rem .75rem; display:flex; justify-content:space-between; background:#f8fafc; }
+    .dch-info-box span { color:#64748b; }
+    .dch-info-box strong { color:#0f766e; }
+    .small-wrap { max-height: 240px; border:1px solid #edf2f7; border-radius:12px; }
+    @@media(max-width: 1200px) { .dch-layout { grid-template-columns: 1fr; overflow:auto; } .dch-list-panel, .dch-detail-panel { min-height:360px; } }
+</style>

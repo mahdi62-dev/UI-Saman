@@ -1,0 +1,227 @@
+@page "/ReportPermission"
+@using BLL.Models.SAC
+@layout MainLayout
+
+<div class="row report-permission-page permission-page border rtl">
+    <div class="col-12 report-permission-main-col">
+        <div class="card shadow report-permission-shell">
+            <div class="card-body report-permission-body">
+                <div class="report-permission-header border-bottom">
+                    <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain" Title="سامان سلامت">
+                        <TitleTemplate>
+                            <div>
+                                <h6 class="title mb-0">دسترسی گزارشات کاربران</h6>
+                                <small class="text-muted">تعیین گزارش‌های مجاز برای هر کاربر، مشابه روال SACReport ویندوزی</small>
+                            </div>
+                        </TitleTemplate>
+                        <Items>
+                            <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-refresh" Tooltip="بارگذاری مجدد" Click="@DoRefresh" />
+                            <DxToolbarItem IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره دسترسی گزارشات" Click="@DoSave" Enabled="@(_IsEnableSave && CanSavePermission && _selectedUser.PersID > 0)" />
+                        </Items>
+                    </DxToolbar>
+                </div>
+
+                <div class="row g-3 report-permission-content">
+                    <div class="col-xl-4 col-lg-5 col-md-5 col-sm-12 report-permission-side-col">
+                        <div class="report-permission-side-card border rounded p-3 h-100">
+                            <div class="d-flex align-items-center justify-content-between mb-2">
+                                <label class="control-label fw-bold mb-0">انتخاب پرسنل / کاربر</label>
+                                @if (_selectedUser.PersID > 0)
+                                {
+                                    <span class="badge bg-success-subtle text-success">کاربر انتخاب‌شده</span>
+                                }
+                            </div>
+
+                            <DxComboBox Data="@_userList"
+                                        ValueFieldName="@nameof(_selectedUser.PersID)"
+                                        TextFieldName="@nameof(_selectedUser.PersName)"
+                                        AllowUserInput="true"
+                                        ListRenderMode="ListRenderMode.Entire"
+                                        FilteringMode="DataGridFilteringMode.Contains"
+                                        @bind-Value="@_selectedUser.PersID"
+                                        SelectedItemChanged="@((ReportUser r) => SelectUserChanged(r))"
+                                        SearchMode="ListSearchMode.AutoSearch"
+                                        SearchFilterCondition="ListSearchFilterCondition.Contains"
+                                        SearchTextParseMode="ListSearchTextParseMode.GroupWordsByAnd"
+                                        EditFormat="{1}"
+                                        CssClass="w-100"
+                                        DropDownWidthMode="DropDownWidthMode.EditorWidth">
+                                <DxListEditorColumn FieldName="@nameof(_selectedUser.PersID)" Caption="کد پرسنلی" Width="90px" />
+                                <DxListEditorColumn FieldName="@nameof(_selectedUser.PersName)" Caption="نام پرسنل" Width="260px" />
+                                <DxListEditorColumn FieldName="@nameof(_selectedUser.ResuName)" Caption="نام کاربری" Width="150px" />
+                            </DxComboBox>
+
+                            <div class="report-account-panel mt-3">
+                                <div class="report-panel-title">اطلاعات کاربر</div>
+                                <div class="row">
+                                    <div class="col-12 mt-2">
+                                        <label class="control-label">نام پرسنل</label>
+                                        <DxTextBox Text="@_selectedUser.PersName" ReadOnly="true" CssClass="w-100" />
+                                    </div>
+                                    <div class="col-md-6 col-sm-12 mt-2">
+                                        <label class="control-label">کد پرسنلی</label>
+                                        <DxTextBox Text="@_selectedUser.PersID.ToString()" ReadOnly="true" CssClass="w-100" />
+                                    </div>
+                                    <div class="col-md-6 col-sm-12 mt-2">
+                                        <label class="control-label">نام کاربری</label>
+                                        <DxTextBox Text="@_selectedUser.ResuName" ReadOnly="true" CssClass="w-100" />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mt-3 report-summary">
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span>کل گزارش‌ها/شاخه‌ها</span>
+                                    <strong>@_ReportCount</strong>
+                                </div>
+                                <div class="d-flex justify-content-between mb-2 text-success">
+                                    <span>گزارش‌های مجاز</span>
+                                    <strong>@_AllowedCount</strong>
+                                </div>
+                                <div class="d-flex justify-content-between mb-2 text-warning">
+                                    <span>تغییرات ذخیره‌نشده</span>
+                                    <strong>@_ChangedCount</strong>
+                                </div>
+                            </div>
+
+                            <div class="copy-report-panel mt-3">
+                                <div class="report-panel-title">کپی دسترسی گزارشات از کاربر دیگر</div>
+                                <DxComboBox Data="@_userList"
+                                            ValueFieldName="@nameof(_copyFromUser.PersID)"
+                                            TextFieldName="@nameof(_copyFromUser.PersName)"
+                                            AllowUserInput="true"
+                                            ListRenderMode="ListRenderMode.Entire"
+                                            FilteringMode="DataGridFilteringMode.Contains"
+                                            @bind-Value="@_copyFromUser.PersID"
+                                            SelectedItemChanged="@((ReportUser r) => SelectCopyUserChanged(r))"
+                                            SearchMode="ListSearchMode.AutoSearch"
+                                            SearchFilterCondition="ListSearchFilterCondition.Contains"
+                                            SearchTextParseMode="ListSearchTextParseMode.GroupWordsByAnd"
+                                            EditFormat="{1}"
+                                            CssClass="w-100"
+                                            DropDownWidthMode="DropDownWidthMode.EditorWidth">
+                                    <DxListEditorColumn FieldName="@nameof(_copyFromUser.PersName)" Caption="نام پرسنل" Width="300px" />
+                                    <DxListEditorColumn FieldName="@nameof(_copyFromUser.ResuName)" Caption="نام کاربری" Width="160px" />
+                                    <DxListEditorColumn FieldName="@nameof(_copyFromUser.PersID)" Caption="کد پرسنلی" Width="80px" />
+                                </DxComboBox>
+                                <DxButton Text="کپی دسترسی گزارشات به کاربر جاری"
+                                          CssClass="mt-2 w-100"
+                                          RenderStyle="ButtonRenderStyle.Secondary"
+                                          Click="@DoCopyReportPermission"
+                                          Enabled="@(_HasSelectedUser && CanSavePermission && _copyFromUser.PersID > 0 && _copyFromUser.PersID != _selectedUser.PersID)" />
+                            </div>
+
+                            <div class="mt-3 d-grid gap-2">
+                                <DxButton Text="دادن دسترسی به همه گزارش‌ها"
+                                          RenderStyle="ButtonRenderStyle.Success"
+                                          Click="@AllowAll"
+                                          Enabled="@(_HasSelectedUser && CanSavePermission)" />
+                                <DxButton Text="حذف همه دسترسی‌های گزارش"
+                                          RenderStyle="ButtonRenderStyle.Danger"
+                                          Click="@DenyAll"
+                                          Enabled="@(_HasSelectedUser && CanSavePermission)" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-xl-8 col-lg-7 col-md-7 col-sm-12 report-permission-grid-col">
+                        <div class="report-permission-tree-card border rounded p-2 h-100">
+                            <div class="report-tree-actions border-bottom pb-2 mb-2 d-flex gap-2 align-items-center flex-wrap">
+                                <DxButton Text="انتخاب زیرمجموعه" RenderStyle="ButtonRenderStyle.Secondary" Click="@CheckSelectedChildren" Enabled="@(_HasSelectedUser && CanSavePermission && _selectedReportItem is not null)" />
+                                <DxButton Text="حذف زیرمجموعه" RenderStyle="ButtonRenderStyle.Secondary" Click="@UncheckSelectedChildren" Enabled="@(_HasSelectedUser && CanSavePermission && _selectedReportItem is not null)" />
+                                <DxButton Text="باز کردن همه" RenderStyle="ButtonRenderStyle.Secondary" Click="@ExpandAllTree" Enabled="@(_reportList.Any())" />
+                                <DxButton Text="بستن همه" RenderStyle="ButtonRenderStyle.Secondary" Click="@CollapseAllTree" Enabled="@(_reportList.Any())" />
+                                <small class="text-muted">درخت به صورت پیش‌فرض بسته می‌ماند. روی شاخه کلیک کن یا با دکمه‌ها زیرمجموعه را انتخاب/حذف کن.</small>
+                            </div>
+                            <div class="report-tree-scroll rtl" @oncontextmenu="@TreeContextToggleChildren" @oncontextmenu:preventDefault="true">
+                                <DxTreeView @key="@TreeKey"
+                                            @ref="@treeReportList"
+                                            Data="@_reportList"
+                                            AnimationType="LayoutAnimationType.Slide"
+                                            FilterMinLength="2"
+                                            ShowFilterPanel="true"
+                                            FilterMode="NavigationFilterMode.EntireBranch"
+                                            AllowSelectNodes="true"
+                                            SelectionChanged="@ReportTreeSelectChanged"
+                                            NodeExpandCollapseAction="TreeViewNodeExpandCollapseAction.NodeClick"
+                                            CollapseButtonIconCssClass="oi oi-minus"
+                                            ExpandButtonIconCssClass="oi oi-plus"
+                                            CheckMode="TreeViewCheckMode.Multiple"
+                                            CheckNodeByClick="true"
+                                            CheckedChanged="@CheckingChanged"
+                                            CssClass="report-permission-tree">
+                                    <DataMappings>
+                                        <DxTreeViewDataMapping Text="Name"
+                                                               Key="RepID"
+                                                               ParentKey="ParentID" />
+                                    </DataMappings>
+                                    <NodeTextTemplate Context="nodeTextContext">
+                                        @if (nodeTextContext.DataItem is ReportPermissionItem item)
+                                        {
+                                            <span class="report-tree-node @(item.IsAllow ? "report-tree-node-allowed" : "")">
+                                                <span class="report-access-badge @(item.IsAllow ? "allowed" : "denied")">
+                                                    @(item.IsAllow ? "✓ مجاز" : "— بدون دسترسی")
+                                                </span>
+                                                <span class="report-tree-title">@item.Name</span>
+                                                @if (item.IsRep)
+                                                {
+                                                    <small class="report-tree-code">#@item.RepID</small>
+                                                }
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span>@nodeTextContext.Text</span>
+                                        }
+                                    </NodeTextTemplate>
+                                </DxTreeView>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<UI.Components.Shared.UC.MassagePopup.MassagePopup PopupVisible="@_PopMsgVisible"
+                                                   PopupHeaderText="@_PopMsgHeaderText"
+                                                   PopupMessage="@_PopMsgBodyMessage"
+                                                   PopupClosed="@PopMsgClosed"
+                                                   ButtonText1="@_ButtonText1"
+                                                   IsWarningMessage="@_IsWarningMessage">
+</UI.Components.Shared.UC.MassagePopup.MassagePopup>
+
+<style>
+    .report-permission-page.permission-page { margin:0; height:calc(100vh - 76px); max-height:calc(100vh - 76px); min-height:0; overflow:hidden; background:transparent; box-sizing:border-box; }
+    .report-permission-main-col { height:100%; min-height:0; padding:0 !important; overflow:hidden; }
+    .report-permission-shell { height:100%; min-height:0; overflow:hidden; }
+    .report-permission-body { height:100%; min-height:0; display:flex; flex-direction:column; overflow:hidden; padding:.75rem 1rem; }
+    .report-permission-header { flex:0 0 auto; background:#fff; }
+    .report-permission-content { flex:1; min-height:0; overflow:hidden; margin:0 !important; align-items:stretch; }
+    .report-permission-side-col, .report-permission-grid-col { height:100%; min-height:0; padding-top:0 !important; padding-bottom:0 !important; display:flex; flex-direction:column; overflow:hidden; }
+    .report-permission-side-card, .report-permission-tree-card { background:#fff; border-color:#e5e7eb !important; box-shadow:0 8px 24px rgba(15,23,42,.06); border-radius:14px !important; flex:1; height:100%; max-height:100%; min-height:0; }
+    .report-permission-side-card { overflow-y:auto; overflow-x:hidden; box-sizing:border-box; }
+    .report-permission-tree-card { display:flex; flex-direction:column; overflow:hidden; }
+    .report-tree-actions { flex-shrink:0; background:#fff; }
+    .report-tree-scroll { flex:1; min-height:0; overflow:auto; }
+    .report-permission-tree { min-width:620px; }
+    .report-tree-node { display:inline-flex; align-items:center; gap:.45rem; line-height:1.8; border-radius:8px; padding:.05rem .25rem; }
+    .report-tree-node-allowed { background:#f0fdf4; }
+    .report-tree-title { color:#334155; font-weight:600; }
+    .report-tree-code { color:#64748b; direction:ltr; }
+    .report-access-badge { display:inline-flex; align-items:center; justify-content:center; min-width:82px; border-radius:999px; padding:.12rem .45rem; font-size:.72rem; font-weight:700; }
+    .report-access-badge.allowed { background:#dcfce7; color:#166534; border:1px solid #86efac; }
+    .report-access-badge.denied { background:#f1f5f9; color:#64748b; border:1px solid #e2e8f0; }
+    .report-panel-title { color:#0f766e; font-weight:700; padding-bottom:6px; border-bottom:1px solid #e5e7eb; margin-bottom:6px; }
+    .report-summary, .copy-report-panel { background:#fff; border:1px solid #e5e7eb; border-radius:14px; padding:12px 14px; }
+    .report-permission-side-card::-webkit-scrollbar, .report-tree-scroll::-webkit-scrollbar { width:8px; height:8px; }
+    .report-permission-side-card::-webkit-scrollbar-track, .report-tree-scroll::-webkit-scrollbar-track { background:#f1f1f1; border-radius:10px; }
+    .report-permission-side-card::-webkit-scrollbar-thumb, .report-tree-scroll::-webkit-scrollbar-thumb { background:linear-gradient(135deg,#667eea 0%,#764ba2 100%); border-radius:10px; }
+    @@media(max-width: 767.98px) {
+        .report-permission-page.permission-page { height:calc(100vh - 76px); max-height:none; overflow:auto; }
+        .report-permission-body, .report-permission-content, .report-permission-side-col, .report-permission-grid-col { height:auto; min-height:0; overflow:visible; }
+        .report-permission-side-card, .report-permission-tree-card { height:auto; max-height:none; }
+        .report-tree-scroll { max-height:55vh; }
+    }
+</style>

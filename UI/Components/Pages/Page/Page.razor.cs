@@ -69,7 +69,7 @@ public partial class Page : ComponentBase
 
     private static readonly HashSet<int> OutpatientServiceModIDs = new()
     {
-        9, 10, 11, 12, 13, 14, 15,
+        7, 9, 10, 11, 12, 13, 14, 15,
         29, 30, 31, 32, 33, 34, 35, 36, 37
     };
 
@@ -202,6 +202,30 @@ public partial class Page : ComponentBase
         // همان شرط ModID پذیرش سرپایی برای ثبت خدمت هم اعمال می‌شود؛
         // یعنی کاربر فقط بخش‌های مربوط به ماژول جاری را می‌بیند.
         var depList = _bllDep.GetDepList("ModID = " + _AppDataState.DS.ModID);
+
+        // DayCare ممکن است در بعضی مراکز با DepID ثابت خودش یا بخش تعریف‌شده در Context کار کند.
+        // اگر در vDep هنوز ModID=7 درست تنظیم نشده باشد، حداقل DepID جاری/بخش پذیرش به لیست اضافه می‌شود تا ثبت خدمت متوقف نشود.
+        if (_AppDataState.DS.ModID == 7)
+        {
+            var candidateDepIDs = new[] { _AppDataState.DS.DepID, _AppDataState.EncCur.DepID, 7 }
+                .Where(x => x > 0)
+                .Distinct();
+
+            foreach (var depID in candidateDepIDs)
+            {
+                if (depList.Any(d => d.DepID == depID)) continue;
+                try
+                {
+                    var dep = _bllDep.DepCRUD(new BLL.Models.Dep { CRUD = 1, DepID = depID });
+                    if (dep != null && dep.DepID > 0)
+                        depList.Add(dep);
+                }
+                catch
+                {
+                    // نبودن Dep fallback نباید صفحه ثبت خدمت را از کار بیندازد.
+                }
+            }
+        }
 
         // دسترسی بخش‌های ثبت خدمت از دیتابیس SACUserPermission خوانده می‌شود
         // تا بعد از تغییر دسترسی‌ها، Page دقیقاً همان دسترسی ذخیره‌شده را اعمال کند.
@@ -644,9 +668,17 @@ public partial class Page : ComponentBase
         _bllServiceReg.UpdateServiceRegStaff(row.SRID, row.DrID, row.PersID);
     }
 
+    protected void DoDayCareBack()
+    {
+        _AppDataState.DS.ModID = 7;
+        _AppDataState.DS.DepID = 7;
+        _AppDataState.NotifyStateChanged();
+        NavigationManager.NavigateTo("./DayCare");
+    }
+
     protected void DoEncCur()
     {
-        NavigationManager.NavigateTo("./EncCur");
+        NavigationManager.NavigateTo(_AppDataState.DS.ModID == 7 ? "./DayCare" : "./EncCur");
     }
 
     private void OnPageChanged()

@@ -29,6 +29,10 @@
                             }
                         </TitleTemplate>
                         <Items>
+                            @if (_AppDataState.DS.ModID == 7)
+                            {
+                                <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-daycare-bed" Tooltip="بازگشت به بخش مراقبت روزانه" Click="@DoDayCareBack" />
+                            }
                             <DxToolbarItem BeginGroup="true" IconCssClass="tb-icon tb-icon-report-list ms-2" Alignment="ToolbarItemAlignment.Right" Enabled="_IsEnableRepList" Tooltip="گزارشات">
                                 <Items>
                                     <DxToolbarItem IconCssClass="tb-icon tb-icon-printer ms-2" Text="شرح عمل" Click="@DoPrintRepSurgDesc"/>
@@ -389,6 +393,10 @@
                                     }
                                 </TitleTemplate>
                                 <Items>
+                                    @if (_AppDataState.DS.ModID == 7)
+                                    {
+                                        <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-daycare-bed" Tooltip="بازگشت به بخش مراقبت روزانه" Click="@DoDayCareBack" />
+                                    }
                                     <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon tb-icon-document" Tooltip="جوابدهی" Click="@DoReport"/>
                                     <DxToolbarItem IconCssClass="tb-icon tb-icon-new" Tooltip="برگه جدید" Click="@DoPageNew"/>
                                 </Items>

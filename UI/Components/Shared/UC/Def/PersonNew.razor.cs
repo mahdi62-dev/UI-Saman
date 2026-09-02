@@ -10,7 +10,7 @@ using UI.APK;
 
 namespace UI.Components.Shared.UC.Def;
 
-public partial class PersonNew : ComponentBase
+public partial class PersonNew : ComponentBase, IDisposable
 {
     private const string ExportFileName = "ExportResult";
     private readonly MaskValid _appMaskValid = new();
@@ -42,6 +42,13 @@ public partial class PersonNew : ComponentBase
     protected string PageTitle = "/ پذیرش بیمار";
     protected string _PersonMessage = "";
     protected bool _PersonMessageIsError;
+    protected bool _DuplicatePopupVisible;
+    protected string _DuplicatePopupHeader = "کد ملی تکراری";
+    protected string _DuplicatePopupMessage = "";
+    private bool _HasDuplicateNationalCode;
+    private string _DuplicateNationalCode = "";
+    private int _messageVersion;
+    private int _duplicatePopupVersion;
     private IGrid MyGrid { get; set; }
     private IReadOnlyList<object> SelectedGridRows { get; set; }
 
@@ -69,6 +76,7 @@ public partial class PersonNew : ComponentBase
     private void OnRowClick(GridRowClickEventArgs e)
     {
         ClearPersonMessage();
+        ClearDuplicateNationalCodeState();
         _Pers.PersID = (int)e.Grid.GetRowValue(e.VisibleIndex, "PersID");
 
         if (_Pers is null || _Pers.PersID == 0) return;
@@ -82,6 +90,7 @@ public partial class PersonNew : ComponentBase
     protected void DoNew()
     {
         ClearPersonMessage();
+        ClearDuplicateNationalCodeState();
         _Pers = new BLL.Models.Personnel();
         _PersList = _bllPersonnel.GetPersListAll("PersID>0", "PersID");
         _IsEnabled = true;
@@ -93,42 +102,104 @@ public partial class PersonNew : ComponentBase
         _Pers.NationalCode = value;
 
         if (!_IsEnabled) return;
-        if (_Pers.PersID > 0) return;
-        if (string.IsNullOrWhiteSpace(value) || value.Trim().Length < 10) return;
 
-        LoadDuplicateNationalCode(value.Trim());
-    }
-
-    private bool LoadDuplicateNationalCode(string nationalCode)
-    {
-        var duplicate = _bllPersonnel.GetPersByNationalCode(nationalCode, _Pers.PersID);
-        if (duplicate == null || duplicate.PersID == 0)
-            return false;
-
-        _Pers = duplicate;
-        _IsEnabled = true;
-        _PersonMessageIsError = true;
-        _PersonMessage = "کد ملی تکراری در سیستم موجود می‌باشد. اطلاعات فرد موجود بارگذاری شد.";
-
-        if (MyGrid != null)
+        var nationalCode = (value ?? string.Empty).Trim();
+        if (string.IsNullOrWhiteSpace(nationalCode) || nationalCode.Length < 10)
         {
-            MyGrid.ClearSelection();
-            MyGrid.Reload();
+            ClearDuplicateNationalCodeState();
+            return;
         }
 
+        CheckDuplicateNationalCode(nationalCode);
+    }
+
+    private bool CheckDuplicateNationalCode(string nationalCode)
+    {
+        nationalCode = (nationalCode ?? string.Empty).Trim();
+        if (string.IsNullOrWhiteSpace(nationalCode)) return false;
+
+        var duplicate = _bllPersonnel.GetPersByNationalCode(nationalCode, _Pers.PersID);
+        if (duplicate == null || duplicate.PersID == 0)
+        {
+            ClearDuplicateNationalCodeState();
+            return false;
+        }
+
+        _HasDuplicateNationalCode = true;
+        _DuplicateNationalCode = nationalCode;
+        RequiredErrorNationalCode = errorLClassLabel;
+
+        var fullName = !string.IsNullOrWhiteSpace(duplicate.Name)
+            ? duplicate.Name
+            : string.Join(" ", new[] { duplicate.FirstName, duplicate.LastName }.Where(x => !string.IsNullOrWhiteSpace(x)));
+
+        if (string.IsNullOrWhiteSpace(fullName))
+            fullName = "بدون نام ثبت‌شده";
+
+        _DuplicatePopupHeader = "کد ملی تکراری";
+        _DuplicatePopupMessage = $"فرد مورد نظر با نام «{fullName}» و کد پرسنلی {duplicate.PersID} قبلاً تعریف شده است. امکان ذخیره پرسنل جدید با این کد ملی وجود ندارد.";
+        _DuplicatePopupVisible = true;
+        _ = AutoHideDuplicatePopupAsync(++_duplicatePopupVersion);
+
+        _ = ShowPersonMessageAsync($"کد ملی {nationalCode} تکراری است و ذخیره انجام نمی‌شود.", true);
+        StateHasChanged();
         return true;
+    }
+
+    private void ClearDuplicateNationalCodeState()
+    {
+        _HasDuplicateNationalCode = false;
+        _DuplicateNationalCode = "";
     }
 
     private void ClearPersonMessage()
     {
+        _messageVersion++;
         _PersonMessage = "";
         _PersonMessageIsError = false;
     }
 
+    private async Task ShowPersonMessageAsync(string message, bool isError)
+    {
+        var version = ++_messageVersion;
+        _PersonMessage = message;
+        _PersonMessageIsError = isError;
+        await InvokeAsync(StateHasChanged);
+
+        await Task.Delay(5000);
+        if (version != _messageVersion) return;
+
+        _PersonMessage = "";
+        _PersonMessageIsError = false;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task AutoHideDuplicatePopupAsync(int version)
+    {
+        await Task.Delay(5000);
+        if (version != _duplicatePopupVersion) return;
+
+        _DuplicatePopupVisible = false;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    protected void DuplicatePopupClosed()
+    {
+        _duplicatePopupVersion++;
+        _DuplicatePopupVisible = false;
+    }
+
     protected void DoSave()
     {
-        if (_Pers.PersID == 0 && !string.IsNullOrWhiteSpace(_Pers.NationalCode))
-            if (LoadDuplicateNationalCode(_Pers.NationalCode.Trim())) return;
+        var nationalCode = (_Pers.NationalCode ?? string.Empty).Trim();
+        if (!string.IsNullOrWhiteSpace(nationalCode) && CheckDuplicateNationalCode(nationalCode))
+            return;
+
+        if (_HasDuplicateNationalCode)
+        {
+            _ = ShowPersonMessageAsync("کد ملی تکراری است. لطفاً کد ملی را اصلاح کنید.", true);
+            return;
+        }
 
         if (!CheckValidation()) return;
 
@@ -140,6 +211,9 @@ public partial class PersonNew : ComponentBase
         _Pers.UserPersID = _AppDataState.Oper.OperPersID;
         _Pers = _bllPersonnel.PersCRUD(_Pers);
         _PersList = _bllPersonnel.GetPersListAll("PersID>0", "PersID");
+        ClearDuplicateNationalCodeState();
+        _ = ShowPersonMessageAsync("اطلاعات پرسنل با موفقیت ذخیره شد.", false);
+        MyGrid?.Reload();
 
         //MyGrid.SetFocusedRowIndex();
     }
@@ -152,6 +226,12 @@ public partial class PersonNew : ComponentBase
     private async Task ExportXlsxItem_Click()
     {
         await MyGrid.ExportToXlsxAsync(ExportFileName);
+    }
+
+    public void Dispose()
+    {
+        _messageVersion++;
+        _duplicatePopupVersion++;
     }
 
     #region Inject

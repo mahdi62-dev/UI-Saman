@@ -1,6 +1,17 @@
-﻿@if (!_AppDataState.IsMobileLayout)
+@if (!_AppDataState.IsMobileLayout)
 {
-    @if (IsInpatientAdmissionToolbar)
+    @if (IsDayCareAdmissionToolbar)
+    {
+        @if (Can("Toolbar.DayCare.NewAdmission"))
+        {
+            <DxToolbarItem BeginGroup="true" Name="Center" IconCssClass="tb-icon tb-icon-daycare-admission" Tooltip="پذیرش DayCare" Click="@DoEncNew" />
+        }
+        @if (Can("Toolbar.DayCare.Profile"))
+        {
+            <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-daycare-bed" Tooltip="بخش مراقبت روزانه" Click="@DoDayCare" />
+        }
+    }
+    else if (IsInpatientAdmissionToolbar)
     {
         @if (Can("Toolbar.Enc.Profile"))
         {
@@ -59,7 +70,18 @@ else
 {
     <DxToolbarItem BeginGroup="true" IconCssClass="tb-icon tb-icon-home-1" Alignment="ToolbarItemAlignment.Left">
         <Items>
-            @if (IsInpatientAdmissionToolbar)
+            @if (IsDayCareAdmissionToolbar)
+            {
+                @if (Can("Toolbar.DayCare.NewAdmission"))
+                {
+                    <DxToolbarItem BeginGroup="true" Name="Center" IconCssClass="tb-icon tb-icon-daycare-admission" Tooltip="پذیرش DayCare" Text="پذیرش DayCare" Click="@DoEncNew" />
+                }
+                @if (Can("Toolbar.DayCare.Profile"))
+                {
+                    <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-daycare-bed" Tooltip="بخش مراقبت روزانه" Text="بخش مراقبت روزانه" Click="@DoDayCare" />
+                }
+            }
+            else if (IsInpatientAdmissionToolbar)
             {
                 @if (Can("Toolbar.Enc.Profile"))
                 {

@@ -1375,3 +1375,33 @@ body.modal-open .main { -webkit-overflow-scrolling: auto; }
     --dxbl-menu-bottom-left-border-radius: 0;
     --dxbl-menu-bottom-right-border-radius: 0;
 }
+/* DayCare specific toolbar icons */
+.tb-icon-daycare-admission {
+    -webkit-mask-image: url("../images/icons/daycare-admission.svg");
+    mask-image: url("../images/icons/daycare-admission.svg");
+}
+
+.tb-icon-daycare-bed {
+    -webkit-mask-image: url("../images/icons/daycare-bed.svg");
+    mask-image: url("../images/icons/daycare-bed.svg");
+}
+
+.tb-icon-daycare-history {
+    -webkit-mask-image: url("../images/icons/daycare-history.svg");
+    mask-image: url("../images/icons/daycare-history.svg");
+}
+
+.tb-icon-daycare-service {
+    -webkit-mask-image: url("../images/icons/daycare-service.svg");
+    mask-image: url("../images/icons/daycare-service.svg");
+}
+
+.tb-icon-nurse-team {
+    -webkit-mask-image: url("../images/icons/nurse-team.svg");
+    mask-image: url("../images/icons/nurse-team.svg");
+}
+
+.tb-icon-daycare-discharge {
+    -webkit-mask-image: url("../images/icons/daycare-discharge.svg");
+    mask-image: url("../images/icons/daycare-discharge.svg");
+}

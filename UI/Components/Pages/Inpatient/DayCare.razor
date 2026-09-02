@@ -1,0 +1,372 @@
+@page "/DayCare"
+@using BLL.Models
+@layout MainLayout
+
+<PageTitle>سامان سلامت - مراقبت روزانه</PageTitle>
+
+<div class="dc-page rtl">
+    <div class="card shadow dc-shell">
+        <div class="card-body dc-body">
+            <div class="dc-toolbar border-bottom">
+                <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain">
+                    <TitleTemplate>
+                        <div>
+                            <h6 class="title mb-0">بخش مراقبت روزانه</h6>
+                            <small class="text-muted">پیش‌پذیرش، لیست انتظار و پذیرش بیمار روی تخت/صندلی DayCare</small>
+                        </div>
+                    </TitleTemplate>
+                    <Items>
+                        @if (Can("Toolbar.DayCare.Refresh"))
+                        {
+                            <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-refresh" Tooltip="بارگذاری" Click="@LoadData" />
+                        }
+                        @if (Can("Toolbar.DayCare.NewAdmission"))
+                        {
+                            <DxToolbarItem IconCssClass="tb-icon tb-icon-daycare-admission" Tooltip="پیش‌پذیرش DayCare" Click="@OpenNewAdmission" />
+                        }
+                        @if (Can("Toolbar.DayCare.AdmitToBed"))
+                        {
+                            <DxToolbarItem IconCssClass="tb-icon tb-icon-daycare-bed" Tooltip="پذیرش روی تخت/صندلی" Click="@ShowAdmitPopup" Enabled="@(_selectedWaiting != null)" />
+                        }
+                        @if (Can("Toolbar.DayCare.Service"))
+                        {
+                            <DxToolbarItem IconCssClass="tb-icon tb-icon-daycare-service" Tooltip="ثبت خدمات DayCare" Click="@OpenServicePage" Enabled="@(_selectedAdmitted != null)" />
+                        }
+                        @if (Can("Toolbar.DayCare.NurseTeam"))
+                        {
+                            <DxToolbarItem IconCssClass="tb-icon tb-icon-nurse-team" Tooltip="ثبت پرستاران شیفت" Click="@ShowNurseTeamPopup" Enabled="@(_selectedAdmitted != null)" />
+                        }
+                        @if (Can("Toolbar.DayCare.Discharge"))
+                        {
+                            <DxToolbarItem IconCssClass="tb-icon tb-icon-daycare-discharge" Tooltip="ارسال به صف ترخیص" Click="@ShowDischargePopup" Enabled="@CanSendToDischarge" />
+                        }
+                        @if (Can("Toolbar.DayCare.Profile"))
+                        {
+                            <DxToolbarItem IconCssClass="tb-icon tb-icon-enccur-profile" Tooltip="پرونده بیمار" Click="@OpenPatientProfile" Enabled="@((_selectedAdmitted ?? _selectedWaiting) != null)" />
+                        }
+                        @if (Can("Toolbar.DayCare.History"))
+                        {
+                            <DxToolbarItem IconCssClass="tb-icon tb-icon-daycare-history" Tooltip="سوابق بیماران DayCare" Click="@OpenHistoryPage" />
+                        }
+                    </Items>
+                </DxToolbar>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(_message))
+            {
+                <div class="alert @(_messageIsError ? "alert-danger" : "alert-info") py-2 my-2">@_message</div>
+            }
+
+            <div class="dc-kpi-row">
+                <div class="dc-kpi dc-kpi-primary"><span>لیست انتظار</span><strong>@_waitingList.Count</strong></div>
+                <div class="dc-kpi dc-kpi-success"><span>پذیرش‌شده در بخش</span><strong>@_admittedList.Count</strong></div>
+                <div class="dc-kpi dc-kpi-info"><span>تخت/صندلی خالی</span><strong>@FreeDayCareBeds</strong></div>
+                <div class="dc-kpi dc-kpi-danger"><span>تخت/صندلی اشغال</span><strong>@OccupiedDayCareBeds</strong></div>
+            </div>
+
+            <div class="dc-filter-bar">
+                <div class="input-group input-group-sm dc-search">
+                    <span class="input-group-text">جستجو</span>
+                    <input class="form-control" placeholder="کد پذیرش، نام، نام خانوادگی، کد ملی..." value="@_searchText" @oninput="@SearchChanged" />
+                </div>
+            </div>
+
+            <div class="dc-layout">
+                <section class="dc-panel">
+                    <div class="dc-panel-title">
+                        <span>لیست انتظار DayCare</span>
+                        <small class="text-muted">ابتدا بیمار را انتخاب کنید و سپس پذیرش در بخش را بزنید.</small>
+                    </div>
+                    <div class="dc-table-wrap">
+                        <table class="table table-sm table-hover align-middle dc-table">
+                            <thead class="table-light">
+                            <tr>
+                                <th>کد پذیرش</th>
+                                <th>بیمار</th>
+                                <th>سن/جنس</th>
+                                <th>تاریخ</th>
+                                <th>تشخیص</th>
+                                <th>ثبت‌ها</th>
+                                <th>وضعیت</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            @foreach (var p in _waitingList)
+                            {
+                                <tr class="@WaitingRowClass(p)" role="button" @onclick="@(() => SelectWaiting(p))">
+                                    <td><strong>@p.EncID</strong></td>
+                                    <td><strong>@p.FullName</strong><br /><small class="text-muted">@p.NationalCode</small></td>
+                                    <td>@p.Age سال<br /><small>@p.GenderName</small></td>
+                                    <td>@p.StartDate</td>
+                                    <td>@p.AdmissionDiagnosis<br /><small class="text-muted">@p.InitialDiagnosis</small></td>
+                                    <td class="dc-badges"><span class="badge bg-secondary">بدون خدمت</span></td>
+                                    <td><span class="badge bg-warning text-dark">در انتظار پذیرش بخش</span></td>
+                                </tr>
+                            }
+                            @if (!_waitingList.Any())
+                            {
+                                <tr><td colspan="7" class="text-center text-muted py-4">بیماری در لیست انتظار DayCare وجود ندارد.</td></tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section class="dc-panel">
+                    <div class="dc-panel-title">
+                        <span>بیماران پذیرش‌شده در DayCare</span>
+                        <small class="text-muted">برای ثبت خدمت یا پرونده، بیمار را انتخاب کنید.</small>
+                    </div>
+                    <div class="dc-table-wrap">
+                        <table class="table table-sm table-hover align-middle dc-table">
+                            <thead class="table-light">
+                            <tr>
+                                <th>کد پذیرش</th>
+                                <th>بیمار</th>
+                                <th>اتاق/تخت-صندلی</th>
+                                <th>تشخیص</th>
+                                <th>ثبت‌ها</th>
+                                <th>وضعیت</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            @foreach (var p in _admittedList)
+                            {
+                                <tr class="@AdmittedRowClass(p)" role="button" @onclick="@(() => SelectAdmitted(p))">
+                                    <td><strong>@p.EncID</strong><br /><small class="text-muted">@p.StartDate</small></td>
+                                    <td><strong>@p.FullName</strong><br /><small class="text-muted">@p.NationalCode</small></td>
+                                    <td>@p.RoomName<br /><strong>@p.BedDisplayName</strong></td>
+                                    <td>@p.AdmissionDiagnosis<br /><small class="text-muted">@p.ICD10Code</small></td>
+                                    <td class="dc-badges">
+                                        <span class="badge @ServiceBadgeClass(p)" title="@ServiceBadgeTitle(p)">خدمت: @p.ServiceRegCount</span>
+                                        <span class="badge @CashBadgeClass(p)" title="@CashBadgeTitle(p)">قبض: @p.CashCount</span>
+                                        <span class="badge @NurseTeamBadgeClass(p)" title="@NurseBadgeTitle(p)">پرستار: @p.NurseTeamCount/3</span>
+                                        <span class="badge @RemainBadgeClass(p)" title="@RemainBadgeTitle(p)">مانده: @p.PageRemainAmount.ToString("N0")</span>
+                                    </td>
+                                    <td><span class="badge bg-success">@(!string.IsNullOrWhiteSpace(p.EncStatusName) ? p.EncStatusName : "پذیرش‌شده")</span></td>
+                                </tr>
+                            }
+                            @if (!_admittedList.Any())
+                            {
+                                <tr><td colspan="6" class="text-center text-muted py-4">بیمار پذیرش‌شده‌ای برای نمایش وجود ندارد.</td></tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<DxPopup @bind-Visible="@_admitPopupVisible"
+         Width="80%"
+         Height="62%"
+         HeaderText="پذیرش بیمار در بخش مراقبت روزانه"
+         ShowFooter="true"
+         HorizontalAlignment="HorizontalAlignment.Center"
+         VerticalAlignment="VerticalAlignment.Center"
+         AllowDrag="true"
+         CssClass="rtl dc-admit-popup">
+    <BodyTemplate>
+        <div class="dc-admit-body">
+        @if (_selectedWaiting != null)
+        {
+            <div class="alert alert-light border py-2 small">
+                بیمار انتخاب‌شده: <strong>@_selectedWaiting.FullName</strong>
+                <span class="text-muted mx-2">|</span>
+                کد پذیرش: <strong>@_selectedWaiting.EncID</strong>
+            </div>
+        }
+        <div class="row dc-admit-fields">
+            <div class="col-md-4 col-sm-12 mt-2">
+                <label class="control-label">بخش DayCare</label>
+                <DxComboBox Data="@ActiveDayCareWardList"
+                            Value="@_admitWardID"
+                            ValueChanged="@((int value) => OnWardChanged(value))"
+                            TextFieldName="WardName"
+                            ValueFieldName="WardID"
+                            ListRenderMode="ListRenderMode.Entire"
+                            FilteringMode="DataGridFilteringMode.Contains"
+                            NullText="انتخاب بخش" />
+            </div>
+            <div class="col-md-4 col-sm-12 mt-2">
+                <label class="control-label">اتاق</label>
+                <DxComboBox Data="@FilteredRoomList"
+                            Value="@_admitRoomID"
+                            ValueChanged="@((int value) => OnRoomChanged(value))"
+                            TextFieldName="RoomDisplayName"
+                            ValueFieldName="RoomID"
+                            ListRenderMode="ListRenderMode.Entire"
+                            FilteringMode="DataGridFilteringMode.Contains"
+                            NullText="انتخاب اتاق"
+                            Enabled="@(_admitWardID > 0)" />
+            </div>
+            <div class="col-md-4 col-sm-12 mt-2">
+                <label class="control-label">تخت/صندلی</label>
+                <DxComboBox Data="@FilteredFreeBedList"
+                            Value="@_admitBedID"
+                            ValueChanged="@((int value) => OnBedChanged(value))"
+                            TextFieldName="BedDisplayName"
+                            ValueFieldName="BedID"
+                            ListRenderMode="ListRenderMode.Entire"
+                            FilteringMode="DataGridFilteringMode.Contains"
+                            NullText="انتخاب تخت/صندلی آزاد"
+                            Enabled="@(_admitRoomID > 0)" />
+            </div>
+        </div>
+        <div class="dc-admit-hint alert alert-info py-2 small mt-3">
+            بعد از انتخاب تخت/صندلی و ثبت پذیرش، بیمار از لیست انتظار خارج شده و در لیست بیماران پذیرش‌شده DayCare نمایش داده می‌شود.
+        </div>
+        </div>
+    </BodyTemplate>
+    <FooterTemplate>
+        <DxButton Text="پذیرش در بخش" RenderStyle="ButtonRenderStyle.Primary" Click="@AdmitSelectedToBed" />
+        <DxButton Text="انصراف" RenderStyle="ButtonRenderStyle.Secondary" Click="@CloseAdmitPopup" />
+    </FooterTemplate>
+</DxPopup>
+
+<DxPopup @bind-Visible="@_dischargePopupVisible"
+         Width="620px"
+         HeaderText="ارسال بیمار به صف ترخیص"
+         ShowFooter="true"
+         HorizontalAlignment="HorizontalAlignment.Center"
+         VerticalAlignment="VerticalAlignment.Center"
+         AllowDrag="true"
+         CssClass="rtl dc-discharge-popup">
+    <BodyTemplate>
+        <div class="dc-discharge-body">
+            @if (_selectedAdmitted != null)
+            {
+                <div class="alert alert-warning py-2 small">
+                    آیا بیمار <strong>@_selectedAdmitted.FullName</strong> با کد پذیرش <strong>@_selectedAdmitted.EncID</strong> به صف ترخیص ارسال شود؟
+                    <br />
+                    با این عملیات تخت/صندلی بیمار آزاد می‌شود و بیمار از لیست فعال DayCare خارج و در سوابق/ترخیص قابل پیگیری خواهد بود.
+                </div>
+            }
+        </div>
+    </BodyTemplate>
+    <FooterTemplate>
+        <DxButton Text="ارسال به صف ترخیص" RenderStyle="ButtonRenderStyle.Warning" Click="@SendSelectedToDischargeQueue" Enabled="@CanSendToDischarge" />
+        <DxButton Text="انصراف" RenderStyle="ButtonRenderStyle.Secondary" Click="@CloseDischargePopup" />
+    </FooterTemplate>
+</DxPopup>
+
+<DxPopup @bind-Visible="@_nurseTeamPopupVisible"
+         Width="720px"
+         HeaderText="ثبت پرستاران شیفت بیمار"
+         ShowFooter="true"
+         HorizontalAlignment="HorizontalAlignment.Center"
+         VerticalAlignment="VerticalAlignment.Center"
+         AllowDrag="true"
+         CssClass="rtl dc-nurse-popup">
+    <BodyTemplate>
+        <div class="dc-nurse-body">
+            @if (_selectedAdmitted != null)
+            {
+                <div class="alert alert-light border py-2 small">
+                    بیمار: <strong>@_selectedAdmitted.FullName</strong>
+                    <span class="text-muted mx-2">|</span>
+                    کد پذیرش: <strong>@_selectedAdmitted.EncID</strong>
+                    @if (!CanSaveNurseTeam)
+                    {
+                        <div class="text-danger mt-1">وضعیت بیمار یا دسترسی کاربر اجازه ذخیره تغییرات را نمی‌دهد.</div>
+                    }
+                </div>
+            }
+
+            <div class="row g-2">
+                <div class="col-md-4 col-sm-12">
+                    <label class="control-label">پرستار شیفت روز</label>
+                    <DxComboBox Data="@_nurseList"
+                                @bind-Value="@_encTeam.NurseDay"
+                                TextFieldName="Name"
+                                ValueFieldName="PersID"
+                                ListRenderMode="ListRenderMode.Entire"
+                                FilteringMode="DataGridFilteringMode.Contains"
+                                DropDownWidthMode="DropDownWidthMode.EditorWidth"
+                                NullText="انتخاب پرستار"
+                                Enabled="@CanSaveNurseTeam" />
+                </div>
+                <div class="col-md-4 col-sm-12">
+                    <label class="control-label">پرستار شیفت عصر</label>
+                    <DxComboBox Data="@_nurseList"
+                                @bind-Value="@_encTeam.NurseEvening"
+                                TextFieldName="Name"
+                                ValueFieldName="PersID"
+                                ListRenderMode="ListRenderMode.Entire"
+                                FilteringMode="DataGridFilteringMode.Contains"
+                                DropDownWidthMode="DropDownWidthMode.EditorWidth"
+                                NullText="انتخاب پرستار"
+                                Enabled="@CanSaveNurseTeam" />
+                </div>
+                <div class="col-md-4 col-sm-12">
+                    <label class="control-label">پرستار شیفت شب</label>
+                    <DxComboBox Data="@_nurseList"
+                                @bind-Value="@_encTeam.NurseNight"
+                                TextFieldName="Name"
+                                ValueFieldName="PersID"
+                                ListRenderMode="ListRenderMode.Entire"
+                                FilteringMode="DataGridFilteringMode.Contains"
+                                DropDownWidthMode="DropDownWidthMode.EditorWidth"
+                                NullText="انتخاب پرستار"
+                                Enabled="@CanSaveNurseTeam" />
+                </div>
+            </div>
+        </div>
+    </BodyTemplate>
+    <FooterTemplate>
+        <DxButton Text="ذخیره" RenderStyle="ButtonRenderStyle.Primary" Click="@SaveNurseTeam" Enabled="@CanSaveNurseTeam" />
+        <DxButton Text="بستن" RenderStyle="ButtonRenderStyle.Secondary" Click="@CloseNurseTeamPopup" />
+    </FooterTemplate>
+</DxPopup>
+
+<style>
+    .dc-page { height: 100%; min-height: 0; overflow: hidden; }
+    .dc-shell, .dc-body { height: 100%; min-height: 0; overflow: hidden; }
+    .dc-body { display: flex; flex-direction: column; padding: .75rem 1rem; }
+    .dc-toolbar, .dc-filter-bar, .dc-kpi-row { flex: 0 0 auto; }
+    .dc-kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: .6rem; padding: .65rem 0; }
+    .dc-kpi { border-radius: 14px; padding: .75rem; background: #fff; border: 1px solid #edf2f7; box-shadow: 0 8px 20px rgba(15,23,42,.05); display: flex; justify-content: space-between; align-items: center; }
+    .dc-kpi span { color: #64748b; font-size: .78rem; }
+    .dc-kpi strong { font-size: 1.15rem; }
+    .dc-kpi-primary strong { color:#2563eb; } .dc-kpi-success strong { color:#16a34a; } .dc-kpi-info strong { color:#0891b2; } .dc-kpi-danger strong { color:#dc2626; } .dc-kpi-secondary strong { color:#64748b; }
+    .dc-filter-bar { display: flex; gap: .5rem; align-items: center; padding: .55rem; border: 1px solid #edf2f7; border-radius: 14px; background: #fff; margin-bottom: .55rem; }
+    .dc-search { max-width: 520px; }
+    .dc-layout { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(310px, 1fr) minmax(0, 2fr); gap: .75rem; overflow: hidden; }
+    .dc-panel { min-width: 0; height: 100%; display: flex; flex-direction: column; overflow: hidden; border: 1px solid #edf2f7; border-radius: 14px; background: #fff; }
+    .dc-panel-title { padding: .65rem .75rem; border-bottom: 1px solid #edf2f7; display: flex; justify-content: space-between; gap: .5rem; align-items: center; font-weight: 700; }
+    .dc-table-wrap { flex: 1; min-height: 0; overflow: auto; }
+    .dc-table { font-size: .78rem; white-space: nowrap; margin-bottom: 0; }
+    .dc-table thead { position: sticky; top: 0; z-index: 1; }
+    .dc-table th, .dc-table td { padding: .45rem .55rem; vertical-align: middle; }
+    /* مهم: این کلاس روی سلول جدول قرار دارد؛ نباید display:flex شود چون عرض/ارتفاع و رنگ انتخاب ردیف جدول را خراب می‌کند. */
+    td.dc-badges {
+        display: table-cell;
+        vertical-align: middle;
+        white-space: nowrap;
+        min-width: 0;
+        padding-top: .35rem !important;
+        padding-bottom: .35rem !important;
+    }
+
+    td.dc-badges .badge {
+        display: inline-block;
+        line-height: 1;
+        font-size: .68rem;
+        padding: .22rem .38rem;
+        font-weight: 600;
+        margin-inline-end: .18rem;
+        vertical-align: middle;
+    }
+    .dc-admit-popup { max-width: 1100px; }
+    .dc-nurse-popup { max-width: 760px; }
+    .dc-discharge-popup { max-width: 650px; }
+    .dc-discharge-body { min-height: 120px; padding: .5rem .25rem; }
+    .dc-nurse-body { min-height: 170px; padding: .5rem .25rem; }
+    .dc-admit-body { min-height: 300px; padding: .5rem .25rem; display: flex; flex-direction: column; }
+    .dc-admit-fields { flex: 0 0 auto; }
+    .dc-admit-hint { margin-top: auto; }
+    @@media(max-width: 1200px) { .dc-layout { grid-template-columns: 1fr; overflow: auto; } .dc-panel { min-height: 320px; } .dc-kpi-row { grid-template-columns: repeat(2, 1fr); } }
+</style>

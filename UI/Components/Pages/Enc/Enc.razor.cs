@@ -80,9 +80,11 @@ public partial class Enc : ComponentBase
     protected BLL.Models.EncInpatient encInpatient = new();
     private int _loadedInpatientBedID;
 
-    // خیلی مهم: نمایش کارت بستری فقط باید بر اساس مسیر جاری برنامه باشد، نه ModID رکوردی که ممکن است از قبل در State/جستجو لود شده باشد.
+    // خیلی مهم: نمایش کارت بستری فقط باید بر اساس Context جاری برنامه باشد، نه ModID رکوردی که ممکن است از قبل در State/جستجو لود شده باشد.
     // اگر enc.ModID را هم شرط کنیم، در پذیرش سرپایی با لود شدن یک بیمار/پذیرش قدیمی بستری، کارت بستری اشتباهی نمایش داده می‌شود.
     protected bool IsInpatientAdmission => _AppDataState.DS.ModID == 1;
+    protected bool IsDayCareAdmission => _AppDataState.DS.ModID == 7;
+    protected bool IsInpatientLikeAdmission => IsInpatientAdmission || IsDayCareAdmission;
     private List<BLL.Models.Dep> EncDepList = new();
     private List<BLL.Models.Dr> EncDrList = new();
     protected bool EncEdit = true;
@@ -167,11 +169,26 @@ public partial class Enc : ComponentBase
     [Parameter]
     public string? param
     {
-        set => OnLoad();
+        set
+        {
+            if (NavigationManager?.Uri.Contains("/EncDayCare", StringComparison.OrdinalIgnoreCase) == true)
+            {
+                _AppDataState.DS.ModID = 7;
+                _AppDataState.DS.DepID = 7;
+            }
+            OnLoad();
+        }
     }
 
     protected override void OnInitialized()
     {
+        if (NavigationManager.Uri.Contains("/EncDayCare", StringComparison.OrdinalIgnoreCase))
+        {
+            _AppDataState.DS.ModID = 7;
+            _AppDataState.DS.DepID = 7;
+            _AppDataState.NotifyStateChanged();
+        }
+
         curDateTime = _appSDate.ShamsiDate();
 
         FormSetting();
@@ -213,12 +230,16 @@ public partial class Enc : ComponentBase
         enc.Country = uiEncCountryDefaultValue;
         enc.City = uiEncCityDefaultValue;
         enc.Gender = uiEncGenderDefaultValue;
+
+        if (IsDayCareAdmission)
+            enc.DepID = 7;
     }
 
     public void OnLoad()
     {
-        //جدید کردن پذیرش با دکمه تولبار بالا
-        NavigationManager.NavigateTo("./Enc");
+        // جدید کردن پذیرش با دکمه تولبار بالا؛ برای DayCare مسیر مستقل نگه داشته می‌شود تا بعد از F5 هم Context قابل تشخیص باشد.
+        if (!IsDayCareAdmission)
+            NavigationManager.NavigateTo("./Enc");
 
         if (_AppDataState.EncState.EncEditMode || _AppDataState.EncState.PatientEditMode)
         {
@@ -429,7 +450,7 @@ public partial class Enc : ComponentBase
 
     private bool HasActiveInpatientAdmission()
     {
-        if (!IsInpatientAdmission) return false;
+        if (!IsInpatientLikeAdmission) return false;
         if (string.IsNullOrWhiteSpace(enc.NationalCode)) return false;
 
         try
@@ -454,18 +475,19 @@ public partial class Enc : ComponentBase
             var encStatusName = row.Table.Columns.Contains("EncStatusName") ? row["EncStatusName"]?.ToString() : "";
             var encID = row["EncID"]?.ToString();
 
-            _PopupHeaderText = "پذیرش بستری تکراری";
+            _PopupHeaderText = IsDayCareAdmission ? "پذیرش DayCare تکراری" : "پذیرش بستری تکراری";
             _PopupButtonText1 = "تائید";
             _PopupButtonText2 = null;
             _PopupIsWarningMessage = true;
             _PopupDialogVisible = true;
+            var admissionTitle = IsDayCareAdmission ? "DayCare/بستری موقت" : "بستری";
             _PopupBodyMassage =
-                $"بیمار {fullName} با کد ملی {nationalCode} در حال حاضر پذیرش بستری فعال دارد.\n" +
+                $"بیمار {fullName} با کد ملی {nationalCode} در حال حاضر پذیرش فعال {admissionTitle} دارد.\n" +
                 $"کد پذیرش: {encID}\n" +
                 $"وضعیت: {encStatusName}\n" +
                 $"بخش: {wardName}\n" +
                 $"اتاق/تخت: {roomName} {bedNo} {bedName}\n\n" +
-                "تا زمانی که ترخیص نهایی نشده، امکان پذیرش بستری مجدد وجود ندارد.";
+                "تا زمانی که ترخیص نهایی/تسویه کامل انجام نشده، امکان پذیرش مجدد وجود ندارد.";
 
             return true;
         }
@@ -574,7 +596,7 @@ public partial class Enc : ComponentBase
         _patientDebtConfirmed = false;
         _IsSubmitting = false;
         _AppDataState.EncCur = enc;
-        NavigationManager.NavigateTo("./EncCur");
+        NavigationManager.NavigateTo(IsDayCareAdmission ? "./DayCare" : "./EncCur");
     }
 
     private void NormalizePatientLookupValues()
@@ -762,9 +784,9 @@ public partial class Enc : ComponentBase
         enc.ModID = _AppDataState.DS.ModID;
 
         // EncType طبق AD/ADR:
-        // 0 = سرپایی، 1 = بستری موقت، 2 = بستری
-        // پذیرش بستری فعلی با ModID=1 ذخیره می‌شود.
-        enc.EncType = IsInpatientAdmission ? 2 : 0;
+        // 0 = سرپایی، 1 = بستری موقت/مراقبت روزانه، 2 = بستری
+        // پذیرش بستری فعلی با ModID=1 و DayCare با ModID=7 ذخیره می‌شود.
+        enc.EncType = IsInpatientAdmission ? 2 : (IsDayCareAdmission ? 1 : 0);
 
         enc = _bllEnc.EncCRUD(enc, _AppDataState.Oper.OperPersID);
     }
@@ -826,7 +848,7 @@ public partial class Enc : ComponentBase
     private void ValidateInpatientRequired(ref bool isValid)
     {
         InpatientRequiredErrors.Clear();
-        if (!IsInpatientAdmission) return;
+        if (!IsInpatientLikeAdmission) return;
 
         var inpatientValid = true;
 
@@ -840,16 +862,20 @@ public partial class Enc : ComponentBase
 
         Check("AdmissionType", encInpatient.AdmissionType > 0);
         Check("AdmissionSource", encInpatient.AdmissionSource > 0);
-        Check("WardID", encInpatient.WardID > 0);
-        Check("RoomID", encInpatient.RoomID > 0);
-        Check("BedID", encInpatient.BedID > 0);
+        if (!IsDayCareAdmission)
+        {
+            Check("WardID", encInpatient.WardID > 0);
+            Check("RoomID", encInpatient.RoomID > 0);
+            Check("BedID", encInpatient.BedID > 0);
+        }
         Check("AdmissionDiagnosis", !string.IsNullOrWhiteSpace(encInpatient.AdmissionDiagnosis));
         Check("InitialDiagnosis", !string.IsNullOrWhiteSpace(encInpatient.InitialDiagnosis));
         Check("ICD10Code", !string.IsNullOrWhiteSpace(encInpatient.ICD10Code));
         Check("IntroduceLetterNo", !string.IsNullOrWhiteSpace(encInpatient.IntroduceLetterNo));
         Check("IntroduceLetterDate", !string.IsNullOrWhiteSpace(encInpatient.IntroduceLetterDate));
         Check("IntroduceLetterExpireDate", !string.IsNullOrWhiteSpace(encInpatient.IntroduceLetterExpireDate));
-        Check("DepositAmount", encInpatient.DepositAmount > 0);
+        if (!IsDayCareAdmission)
+            Check("DepositAmount", encInpatient.DepositAmount > 0);
         Check("CompanionFullName", !string.IsNullOrWhiteSpace(encInpatient.CompanionFullName));
         Check("CompanionRelation", !string.IsNullOrWhiteSpace(encInpatient.CompanionRelation));
         Check("CompanionNationalCode", !string.IsNullOrWhiteSpace(encInpatient.CompanionNationalCode));
@@ -1104,7 +1130,7 @@ public partial class Enc : ComponentBase
 
     private void LoadInpatientInfo()
     {
-        if (!IsInpatientAdmission || enc.EncID <= 0)
+        if (!IsInpatientLikeAdmission || enc.EncID <= 0)
         {
             encInpatient = new BLL.Models.EncInpatient { EncID = enc.EncID };
             _loadedInpatientBedID = 0;
@@ -1125,26 +1151,42 @@ public partial class Enc : ComponentBase
 
     private void SaveInpatientInfo()
     {
-        if (!IsInpatientAdmission || enc.EncID <= 0) return;
+        if (!IsInpatientLikeAdmission || enc.EncID <= 0) return;
 
         var oldBedID = _loadedInpatientBedID;
         var newBedID = encInpatient.BedID;
-        var policy = _bllEncInpatient.GetDepositPolicy(newBedID, encInpatient.BedClass);
+        var policy = IsDayCareAdmission
+            ? new BLL.Models.InpatientDepositPolicy { RequireDeposit = false, DepositAmount = 0, InitialEncStatus = 1, InitialBedStatus = 0, FinalEncStatus = 2 }
+            : _bllEncInpatient.GetDepositPolicy(newBedID, encInpatient.BedClass);
 
         encInpatient.EncID = enc.EncID;
         encInpatient.CRUD = encInpatient.EncID > 0 ? 2 : 0;
         encInpatient.CenterID = _AppDataState.Center.CenterID > 0 ? _AppDataState.Center.CenterID : 1;
         encInpatient.UserPersID = _AppDataState.Oper.OperPersID;
 
-        // ودیعه و وضعیت پیش‌پذیرش/پذیرش نهایی بر اساس تنظیمات
-        encInpatient.DepositRequired = policy.RequireDeposit;
-        if (encInpatient.DepositAmount <= 0)
-            encInpatient.DepositAmount = policy.DepositAmount;
-        encInpatient.PreAdmissionStatus = policy.InitialEncStatus;
-        if (string.IsNullOrWhiteSpace(encInpatient.BedReservationDate))
-            encInpatient.BedReservationDate = curDateTime;
-        if (string.IsNullOrWhiteSpace(encInpatient.BedReservationExpireDate) && policy.ReservationExpireMinutes > 0)
-            encInpatient.BedReservationExpireDate = curDateTime;
+        // در DayCare مرحله اول فقط پیش‌پذیرش و لیست انتظار است؛ تخت/صندلی در صفحه DayCare توسط منشی بخش انتخاب می‌شود.
+        if (IsDayCareAdmission)
+        {
+            encInpatient.WardID = 0;
+            encInpatient.RoomID = 0;
+            encInpatient.BedID = 0;
+            encInpatient.BedClass = 0;
+            encInpatient.DepositRequired = false;
+            encInpatient.DepositAmount = 0;
+            encInpatient.PreAdmissionStatus = 1;
+        }
+        else
+        {
+            // ودیعه و وضعیت پیش‌پذیرش/پذیرش نهایی بر اساس تنظیمات
+            encInpatient.DepositRequired = policy.RequireDeposit;
+            if (encInpatient.DepositAmount <= 0)
+                encInpatient.DepositAmount = policy.DepositAmount;
+            encInpatient.PreAdmissionStatus = policy.InitialEncStatus;
+            if (string.IsNullOrWhiteSpace(encInpatient.BedReservationDate))
+                encInpatient.BedReservationDate = curDateTime;
+            if (string.IsNullOrWhiteSpace(encInpatient.BedReservationExpireDate) && policy.ReservationExpireMinutes > 0)
+                encInpatient.BedReservationExpireDate = curDateTime;
+        }
 
         encInpatient = _bllEncInpatient.Save(encInpatient);
 
@@ -1157,14 +1199,17 @@ public partial class Enc : ComponentBase
             enc.EncStatus = policy.InitialEncStatus;
             _AppDataState.EncCur.EncStatus = policy.InitialEncStatus;
 
-            if (oldBedID > 0 && oldBedID != newBedID)
-                _bllEncInpatient.UpdateBedStatus(oldBedID, 0, _AppDataState.Oper.OperPersID); // آزاد
+            if (!IsDayCareAdmission)
+            {
+                if (oldBedID > 0 && oldBedID != newBedID)
+                    _bllEncInpatient.UpdateBedStatus(oldBedID, 0, _AppDataState.Oper.OperPersID); // آزاد
 
-            if (newBedID > 0)
-                _bllEncInpatient.UpdateBedStatus(newBedID, policy.InitialBedStatus, _AppDataState.Oper.OperPersID); // 2 رزرو یا 1 اشغال
+                if (newBedID > 0)
+                    _bllEncInpatient.UpdateBedStatus(newBedID, policy.InitialBedStatus, _AppDataState.Oper.OperPersID); // 2 رزرو یا 1 اشغال
 
-            _loadedInpatientBedID = newBedID;
-            LoadInpatientBedDefinitions();
+                _loadedInpatientBedID = newBedID;
+                LoadInpatientBedDefinitions();
+            }
         }
         catch
         {

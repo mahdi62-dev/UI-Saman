@@ -60,7 +60,7 @@ public partial class EncSidebar : ComponentBase
 
     protected override void OnInitialized()
     {
-        var desiredEncType = _AppDataState.DS.ModID == 1 ? 2 : 0;
+        var desiredEncType = _AppDataState.DS.ModID == 1 ? 2 : (_AppDataState.DS.ModID == 7 ? 1 : 0);
         if (_AppDataState.EncCur.EncID == 0 || _AppDataState.EncCur.EncType != desiredEncType)
         {
             EncNavigate(100); //EncLast بر اساس سرپایی/بستری
@@ -91,7 +91,7 @@ public partial class EncSidebar : ComponentBase
 
         if (encID == 0) encID = _AppDataState.EncCur.EncID;
 
-        var desiredEncType = _AppDataState.DS.ModID == 1 ? 2 : 0;
+        var desiredEncType = _AppDataState.DS.ModID == 1 ? 2 : (_AppDataState.DS.ModID == 7 ? 1 : 0);
         _AppDataState.EncCur = _bllEncList.EncNavigateByType(encID, 0, desiredEncType);
         _AppDataState.EncCur.ModID = _AppDataState.DS.ModID;
         _AppDataState.EncCur.EncType = desiredEncType;
@@ -111,7 +111,7 @@ public partial class EncSidebar : ComponentBase
 
         var encIdOld = _AppDataState.EncCur.EncID;
 
-        var desiredEncType = _AppDataState.DS.ModID == 1 ? 2 : 0;
+        var desiredEncType = _AppDataState.DS.ModID == 1 ? 2 : (_AppDataState.DS.ModID == 7 ? 1 : 0);
         _AppDataState.EncCur = _bllEnc.EncNavigateByType(encIdOld, FuncType, desiredEncType);
         _AppDataState.EncCur.ModID = _AppDataState.DS.ModID;
         _AppDataState.EncCur.EncType = desiredEncType;

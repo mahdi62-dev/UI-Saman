@@ -9,6 +9,7 @@ public partial class EncToolbar : ComponentBase
     private readonly BLL.EncToolbarAccessBLL _toolbarAccessBll = new();
 
     protected bool IsInpatientAdmissionToolbar => _AppDataState.DS.ModID == 1;
+    protected bool IsDayCareAdmissionToolbar => _AppDataState.DS.ModID == 7;
 
     protected bool Can(string permissionKey)
     {
@@ -44,7 +45,24 @@ public partial class EncToolbar : ComponentBase
     protected void DoEncNew()
     {
         _AppDataState.EncState.Sch = null;
+        if (IsDayCareAdmissionToolbar)
+        {
+            _AppDataState.DS.ModID = 7;
+            _AppDataState.DS.DepID = 7;
+            _AppDataState.NotifyStateChanged();
+            NavigationManager.NavigateTo("./EncDayCare/data");
+            return;
+        }
+
         NavigationManager.NavigateTo("./Enc/data");
+    }
+
+    protected void DoDayCare()
+    {
+        _AppDataState.DS.ModID = 7;
+        _AppDataState.DS.DepID = 7;
+        _AppDataState.NotifyStateChanged();
+        NavigationManager.NavigateTo("./DayCare");
     }
 
     protected void DoEncSearch()

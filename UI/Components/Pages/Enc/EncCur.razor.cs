@@ -36,7 +36,8 @@ public partial class EncCur : IDisposable
     // اگر قبلاً در بستری بوده‌ایم و بعد وارد سرپایی شویم، EncCur قبلی ممکن است EncType=2 داشته باشد
     // و نباید صفحه سرپایی را شبیه بستری کند.
     protected bool IsInpatientContext => _AppDataState.DS.ModID == 1;
-    private int DesiredEncType => IsInpatientContext ? 2 : 0;
+    protected bool IsDayCareContext => _AppDataState.DS.ModID == 7;
+    private int DesiredEncType => IsInpatientContext ? 2 : (IsDayCareContext ? 1 : 0);
 
     //[Parameter] public string ReportName { get; set; }
 
@@ -73,7 +74,7 @@ public partial class EncCur : IDisposable
 
     private void LoadInpatientSidebarInfo()
     {
-        if (!IsInpatientContext || _AppDataState.EncCur.EncID <= 0)
+        if (!(IsInpatientContext || IsDayCareContext) || _AppDataState.EncCur.EncID <= 0)
         {
             _encInpatient = new BLL.Models.EncInpatient();
             _inpWardName = _inpRoomName = _inpBedName = _inpBedClassName = "";
@@ -107,7 +108,7 @@ public partial class EncCur : IDisposable
 
     protected override void OnAfterRender(bool firstRender)
     {
-        if (IsInpatientContext && _loadedInpatientEncID != _AppDataState.EncCur.EncID)
+        if ((IsInpatientContext || IsDayCareContext) && _loadedInpatientEncID != _AppDataState.EncCur.EncID)
         {
             LoadInpatientSidebarInfo();
             StateHasChanged();
