@@ -1,0 +1,120 @@
+@page "/CashReceiptTemplateSetting"
+@using BLL.Models
+@layout MainLayout
+
+<div class="receipt-setting-page rtl">
+    <div class="card shadow receipt-setting-card">
+        <div class="card-body receipt-setting-body">
+            <div class="border-bottom receipt-setting-toolbar">
+                <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain">
+                    <TitleTemplate>
+                        <div>
+                            <h6 class="title mb-0">تنظیم قالب چاپ قبض صندوق</h6>
+                            <small class="text-muted">سایز کاغذ، مشخصات مرکز، لوگو، ریز برگه‌ها و تنظیمات چاپ قبض</small>
+                        </div>
+                    </TitleTemplate>
+                    <Items>
+                        <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-new" Tooltip="قالب جدید" Click="@NewTemplate" />
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره" Click="@Save" />
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-delete" Tooltip="غیرفعال کردن" Click="@Delete" Enabled="@(_template.TemplateID > 0)" />
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-refresh" Tooltip="بارگذاری" Click="@Load" />
+                    </Items>
+                </DxToolbar>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(_message))
+            {
+                <div class="alert @(_messageIsError ? "alert-danger" : "alert-success") py-2 my-2">@_message</div>
+            }
+
+            <div class="receipt-setting-layout">
+                <aside class="receipt-template-list">
+                    <div class="receipt-panel-title">قالب‌ها</div>
+                    <div class="receipt-template-list-scroll">
+                        @foreach (var t in _templateList)
+                        {
+                            <div class="receipt-template-item @(_template.TemplateID == t.TemplateID ? "active" : "")" @onclick="@(() => SelectTemplate(t))">
+                                <strong>@t.TemplateName</strong>
+                                <small>@t.ReceiptType - @t.PaperSize - @t.WidthMm mm</small>
+                                @if (t.IsDefault)
+                                {
+                                    <span class="badge bg-success">پیش‌فرض</span>
+                                }
+                            </div>
+                        }
+                    </div>
+                </aside>
+
+                <main class="receipt-template-form">
+                    <div class="row g-2">
+                        <div class="col-lg-3 col-md-4 col-sm-12"><label>نام قالب</label><DxTextBox @bind-Text="_template.TemplateName" /></div>
+                        <div class="col-lg-2 col-md-4 col-sm-12"><label>نوع قبض</label><DxComboBox Data="@_receiptTypes" @bind-Value="_template.ReceiptType" TextFieldName="Text" ValueFieldName="Value" /></div>
+                        <div class="col-lg-2 col-md-4 col-sm-12"><label>سایز کاغذ</label><DxComboBox Data="@_paperSizes" Value="@_template.PaperSize" ValueChanged="@((string v) => PaperSizeChanged(v))" TextFieldName="Text" ValueFieldName="Value" /></div>
+                        <div class="col-lg-1 col-md-3 col-sm-6"><label>عرض mm</label><DxSpinEdit @bind-Value="_template.WidthMm" /></div>
+                        <div class="col-lg-1 col-md-3 col-sm-6"><label>ارتفاع mm</label><DxSpinEdit @bind-Value="_template.HeightMm" /></div>
+                        <div class="col-lg-1 col-md-3 col-sm-6"><label>فونت</label><DxTextBox @bind-Text="_template.FontName" /></div>
+                        <div class="col-lg-1 col-md-3 col-sm-6"><label>سایز</label><DxSpinEdit @bind-Value="_template.FontSize" /></div>
+                        <div class="col-lg-1 col-md-3 col-sm-6 d-flex align-items-end"><DxCheckBox @bind-Checked="_template.IsDefault">پیش‌فرض</DxCheckBox></div>
+
+                        <div class="col-lg-1 col-md-3 col-sm-6"><label>حاشیه بالا</label><DxSpinEdit @bind-Value="_template.MarginTopMm" /></div>
+                        <div class="col-lg-1 col-md-3 col-sm-6"><label>راست</label><DxSpinEdit @bind-Value="_template.MarginRightMm" /></div>
+                        <div class="col-lg-1 col-md-3 col-sm-6"><label>پایین</label><DxSpinEdit @bind-Value="_template.MarginBottomMm" /></div>
+                        <div class="col-lg-1 col-md-3 col-sm-6"><label>چپ</label><DxSpinEdit @bind-Value="_template.MarginLeftMm" /></div>
+                        <div class="col-lg-2 col-md-4 col-sm-12 d-flex align-items-end"><DxCheckBox @bind-Checked="_template.ShowLogo">نمایش لوگو</DxCheckBox></div>
+                        <div class="col-lg-3 col-md-5 col-sm-12"><label>مسیر لوگو</label><DxTextBox @bind-Text="_template.LogoPath" /></div>
+                        <div class="col-lg-1 col-md-3 col-sm-6"><label>عرض لوگو</label><DxSpinEdit @bind-Value="_template.LogoWidthMm" /></div>
+                        <div class="col-lg-1 col-md-3 col-sm-6"><label>نسخه چاپ</label><DxSpinEdit @bind-Value="_template.Copies" /></div>
+
+                        <div class="col-lg-4 col-md-6 col-sm-12"><label>نام مرکز</label><DxTextBox @bind-Text="_template.CenterName" /></div>
+                        <div class="col-lg-4 col-md-6 col-sm-12"><label>زیرعنوان مرکز</label><DxTextBox @bind-Text="_template.CenterSubTitle" /></div>
+                        <div class="col-lg-2 col-md-6 col-sm-12"><label>تلفن</label><DxTextBox @bind-Text="_template.Tel" /></div>
+                        <div class="col-lg-2 col-md-6 col-sm-12 d-flex align-items-end"><DxCheckBox @bind-Checked="_template.ShowPageDetails">نمایش ریز برگه‌ها</DxCheckBox></div>
+
+                        <div class="col-lg-6 col-md-12"><label>آدرس</label><DxTextBox @bind-Text="_template.Address" /></div>
+                        <div class="col-lg-6 col-md-12"><label>متن پایین قبض</label><DxTextBox @bind-Text="_template.FooterText" /></div>
+                        <div class="col-lg-2 col-md-4 d-flex align-items-end"><DxCheckBox @bind-Checked="_template.ShowOperatorName">نمایش کاربر</DxCheckBox></div>
+                        <div class="col-lg-2 col-md-4 d-flex align-items-end"><DxCheckBox @bind-Checked="_template.ShowPrintDate">نمایش تاریخ چاپ</DxCheckBox></div>
+                        <div class="col-lg-2 col-md-4 d-flex align-items-end"><DxCheckBox @bind-Checked="_template.IsActive">فعال</DxCheckBox></div>
+                    </div>
+
+                    <div class="receipt-preview-wrap mt-3">
+                        <div class="receipt-preview-title">پیش‌نمایش تقریبی</div>
+                        <div class="receipt-preview" style="@PreviewStyle">
+                            @if (_template.ShowLogo && !string.IsNullOrWhiteSpace(_template.LogoPath))
+                            {
+                                <img src="@_template.LogoPath" style="width:@(_template.LogoWidthMm)mm" />
+                            }
+                            <h6>@_template.CenterName</h6>
+                            <small>@_template.CenterSubTitle</small>
+                            <div class="receipt-preview-row"><span>شماره قبض</span><strong>12345</strong></div>
+                            <div class="receipt-preview-row"><span>بیمار</span><strong>نمونه تست</strong></div>
+                            <div class="receipt-preview-row"><span>مبلغ</span><strong>1,000,000 ریال</strong></div>
+                            @if (_template.ShowPageDetails)
+                            {
+                                <div class="receipt-preview-row"><span>برگه‌ها</span><strong>1، 2، 3</strong></div>
+                            }
+                            <footer>@_template.FooterText</footer>
+                        </div>
+                    </div>
+                </main>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .receipt-setting-page { height:100%; min-height:0; overflow:hidden; }
+    .receipt-setting-card, .receipt-setting-body { height:100%; min-height:0; overflow:hidden; }
+    .receipt-setting-body { display:flex; flex-direction:column; padding:.75rem 1rem; }
+    .receipt-setting-toolbar { flex:0 0 auto; }
+    .receipt-setting-layout { flex:1; min-height:0; display:grid; grid-template-columns:300px 1fr; gap:.75rem; padding-top:.75rem; overflow:hidden; }
+    .receipt-template-list, .receipt-template-form { min-height:0; overflow:auto; border:1px solid #edf2f7; border-radius:14px; background:#fff; padding:.75rem; }
+    .receipt-panel-title, .receipt-preview-title { font-weight:700; color:#334155; padding-bottom:.5rem; border-bottom:1px solid #edf2f7; margin-bottom:.5rem; }
+    .receipt-template-item { border:1px solid #edf2f7; border-radius:12px; padding:.6rem; margin-bottom:.5rem; cursor:pointer; display:flex; flex-direction:column; gap:.25rem; }
+    .receipt-template-item.active, .receipt-template-item:hover { border-color:#38bdf8; background:#f0f9ff; }
+    .receipt-template-form label { font-size:.78rem; color:#475569; margin-bottom:.12rem; }
+    .receipt-preview { border:1px dashed #94a3b8; border-radius:10px; padding:.5rem; background:#fff; text-align:center; }
+    .receipt-preview-row { display:flex; justify-content:space-between; border-bottom:1px dashed #e5e7eb; line-height:2; }
+    .receipt-preview footer { margin-top:.5rem; color:#64748b; font-size:.85em; }
+    @@media(max-width:1200px){ .receipt-setting-layout { grid-template-columns:1fr; overflow:auto; } .receipt-template-list { min-height:260px; } }
+</style>

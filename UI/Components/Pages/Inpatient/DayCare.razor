@@ -18,7 +18,7 @@
                     <Items>
                         @if (Can("Toolbar.DayCare.Refresh"))
                         {
-                            <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-refresh" Tooltip="بارگذاری" Click="@LoadData" />
+                            <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-refresh" Tooltip="بارگذاری" Click="@(() => LoadData())" />
                         }
                         @if (Can("Toolbar.DayCare.NewAdmission"))
                         {
@@ -26,23 +26,27 @@
                         }
                         @if (Can("Toolbar.DayCare.AdmitToBed"))
                         {
-                            <DxToolbarItem IconCssClass="tb-icon tb-icon-daycare-bed" Tooltip="پذیرش روی تخت/صندلی" Click="@ShowAdmitPopup" Enabled="@(_selectedWaiting != null)" />
+                            <DxToolbarItem IconCssClass="tb-icon tb-icon-daycare-bed" Tooltip="@AdmitToBedTooltip" Click="@ShowAdmitPopup" Enabled="@(_selectedWaiting != null)" />
+                        }
+                        @if (Can("DayCare.Waiting.Cancel"))
+                        {
+                            <DxToolbarItem IconCssClass="tb-icon tb-icon-enc-cancel" Tooltip="@CancelWaitingTooltip" Click="@ShowCancelWaitingPopup" Enabled="@CanCancelWaitingAdmission" />
                         }
                         @if (Can("Toolbar.DayCare.Service"))
                         {
-                            <DxToolbarItem IconCssClass="tb-icon tb-icon-daycare-service" Tooltip="ثبت خدمات DayCare" Click="@OpenServicePage" Enabled="@(_selectedAdmitted != null)" />
+                            <DxToolbarItem IconCssClass="tb-icon tb-icon-daycare-service" Tooltip="@ServiceTooltip" Click="@OpenServicePage" Enabled="@(_selectedAdmitted != null)" />
                         }
                         @if (Can("Toolbar.DayCare.NurseTeam"))
                         {
-                            <DxToolbarItem IconCssClass="tb-icon tb-icon-nurse-team" Tooltip="ثبت پرستاران شیفت" Click="@ShowNurseTeamPopup" Enabled="@(_selectedAdmitted != null)" />
+                            <DxToolbarItem IconCssClass="tb-icon tb-icon-nurse-team" Tooltip="@NurseTeamTooltip" Click="@ShowNurseTeamPopup" Enabled="@(_selectedAdmitted != null)" />
                         }
                         @if (Can("Toolbar.DayCare.Discharge"))
                         {
-                            <DxToolbarItem IconCssClass="tb-icon tb-icon-daycare-discharge" Tooltip="ارسال به صف ترخیص" Click="@ShowDischargePopup" Enabled="@CanSendToDischarge" />
+                            <DxToolbarItem IconCssClass="tb-icon tb-icon-daycare-discharge" Tooltip="@SendToDischargeTooltip" Click="@ShowDischargePopup" Enabled="@CanSendToDischarge" />
                         }
                         @if (Can("Toolbar.DayCare.Profile"))
                         {
-                            <DxToolbarItem IconCssClass="tb-icon tb-icon-enccur-profile" Tooltip="پرونده بیمار" Click="@OpenPatientProfile" Enabled="@((_selectedAdmitted ?? _selectedWaiting) != null)" />
+                            <DxToolbarItem IconCssClass="tb-icon tb-icon-enccur-profile" Tooltip="@ProfileTooltip" Click="@OpenPatientProfile" Enabled="@((_selectedAdmitted ?? _selectedWaiting) != null)" />
                         }
                         @if (Can("Toolbar.DayCare.History"))
                         {
@@ -216,14 +220,85 @@
                             Enabled="@(_admitRoomID > 0)" />
             </div>
         </div>
+
+        <div class="dc-deposit-box mt-3">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <strong>وضعیت ودیعه</strong>
+                <span class="badge @(NeedDepositBeforeAdmit ? "bg-danger" : (_depositRequired ? "bg-success" : "bg-secondary"))">@_depositInfoText</span>
+            </div>
+            @if (_depositRequired && _depositAmount > 0)
+            {
+                <div class="alert alert-warning py-2 small mt-2 mb-0">
+                    دریافت وجه ودیعه توسط صندوق انجام می‌شود. بخش فقط درخواست ودیعه را ثبت می‌کند و تا زمان پرداخت/تأیید صندوق، پذیرش روی تخت/صندلی نهایی نمی‌شود.
+                </div>
+                <div class="row g-2 align-items-end mt-1">
+                    <div class="col-md-3 col-sm-12">
+                        <label class="control-label">مبلغ ودیعه مورد نیاز</label>
+                        <input class="form-control form-control-sm" value='@_depositAmount.ToString("N0")' disabled />
+                    </div>
+                    <div class="col-md-3 col-sm-12">
+                        <label class="control-label">پرداخت‌شده</label>
+                        <input class="form-control form-control-sm" value='@_depositPaidAmount.ToString("N0")' disabled />
+                    </div>
+                    <div class="col-md-3 col-sm-12">
+                        <label class="control-label">مانده ودیعه</label>
+                        <input class="form-control form-control-sm" value='@DepositRemainAmount.ToString("N0")' disabled />
+                    </div>
+                    <div class="col-md-3 col-sm-12 d-grid">
+                        <DxButton Text="ارسال درخواست ودیعه به صندوق" RenderStyle="ButtonRenderStyle.Warning" Click="@RequestDepositPayment" Enabled="@CanRequestDeposit" />
+                    </div>
+                    @if (HasPendingDepositRequest)
+                    {
+                        <div class="col-md-3 col-sm-12 d-grid">
+                            <DxButton Text="لغو درخواست ودیعه / آزادسازی تخت" RenderStyle="ButtonRenderStyle.Danger" Click="@CancelDepositRequest" Enabled="@CanCancelDepositRequest" />
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+
         <div class="dc-admit-hint alert alert-info py-2 small mt-3">
             بعد از انتخاب تخت/صندلی و ثبت پذیرش، بیمار از لیست انتظار خارج شده و در لیست بیماران پذیرش‌شده DayCare نمایش داده می‌شود.
         </div>
         </div>
     </BodyTemplate>
     <FooterTemplate>
-        <DxButton Text="پذیرش در بخش" RenderStyle="ButtonRenderStyle.Primary" Click="@AdmitSelectedToBed" />
-        <DxButton Text="انصراف" RenderStyle="ButtonRenderStyle.Secondary" Click="@CloseAdmitPopup" />
+        <div class="dc-popup-footer-actions">
+            @if (Can("DayCare.Waiting.Cancel"))
+            {
+                <DxButton Text="کنسلی پذیرش" RenderStyle="ButtonRenderStyle.Danger" Click="@ShowCancelWaitingPopup" Enabled="@CanCancelWaitingAdmission" CssClass="dc-popup-footer-btn" />
+            }
+            <DxButton Text="پذیرش در بخش" RenderStyle="ButtonRenderStyle.Primary" Click="@AdmitSelectedToBed" Enabled="@(!NeedDepositBeforeAdmit)" CssClass="dc-popup-footer-btn" />
+            <DxButton Text="انصراف" RenderStyle="ButtonRenderStyle.Secondary" Click="@CloseAdmitPopup" CssClass="dc-popup-footer-btn" />
+        </div>
+    </FooterTemplate>
+</DxPopup>
+
+<DxPopup @bind-Visible="@_cancelWaitingPopupVisible"
+         Width="620px"
+         HeaderText="کنسلی پذیرش DayCare"
+         ShowFooter="true"
+         HorizontalAlignment="HorizontalAlignment.Center"
+         VerticalAlignment="VerticalAlignment.Center"
+         AllowDrag="true"
+         CssClass="rtl dc-discharge-popup">
+    <BodyTemplate>
+        <div class="dc-discharge-body">
+            @if (_selectedWaiting != null)
+            {
+                <div class="alert alert-warning py-2 small">
+                    آیا پذیرش DayCare بیمار <strong>@_selectedWaiting.FullName</strong> با کد پذیرش <strong>@_selectedWaiting.EncID</strong> از لیست انتظار کنسل شود؟
+                    <br />
+                    این عملیات فقط وقتی مجاز است که برای بیمار پرداخت، تخفیف، خدمت یا ودیعه ثبت نشده باشد. اگر تخت/صندلی فقط رزرو ودیعه شده و هنوز پرداختی انجام نشده باشد، رزرو تخت هم آزاد می‌شود.
+                </div>
+            }
+        </div>
+    </BodyTemplate>
+    <FooterTemplate>
+        <div class="dc-popup-footer-actions">
+            <DxButton Text="تأیید کنسلی" RenderStyle="ButtonRenderStyle.Danger" Click="@CancelWaitingAdmission" Enabled="@CanCancelWaitingAdmission" CssClass="dc-popup-footer-btn" />
+            <DxButton Text="انصراف" RenderStyle="ButtonRenderStyle.Secondary" Click="@CloseCancelWaitingPopup" CssClass="dc-popup-footer-btn" />
+        </div>
     </FooterTemplate>
 </DxPopup>
 
@@ -248,8 +323,10 @@
         </div>
     </BodyTemplate>
     <FooterTemplate>
-        <DxButton Text="ارسال به صف ترخیص" RenderStyle="ButtonRenderStyle.Warning" Click="@SendSelectedToDischargeQueue" Enabled="@CanSendToDischarge" />
-        <DxButton Text="انصراف" RenderStyle="ButtonRenderStyle.Secondary" Click="@CloseDischargePopup" />
+        <div class="dc-popup-footer-actions">
+            <DxButton Text="ارسال به صف ترخیص" RenderStyle="ButtonRenderStyle.Warning" Click="@SendSelectedToDischargeQueue" Enabled="@CanSendToDischarge" CssClass="dc-popup-footer-btn" />
+            <DxButton Text="انصراف" RenderStyle="ButtonRenderStyle.Secondary" Click="@CloseDischargePopup" CssClass="dc-popup-footer-btn" />
+        </div>
     </FooterTemplate>
 </DxPopup>
 
@@ -317,8 +394,10 @@
         </div>
     </BodyTemplate>
     <FooterTemplate>
-        <DxButton Text="ذخیره" RenderStyle="ButtonRenderStyle.Primary" Click="@SaveNurseTeam" Enabled="@CanSaveNurseTeam" />
-        <DxButton Text="بستن" RenderStyle="ButtonRenderStyle.Secondary" Click="@CloseNurseTeamPopup" />
+        <div class="dc-popup-footer-actions">
+            <DxButton Text="ذخیره" RenderStyle="ButtonRenderStyle.Primary" Click="@SaveNurseTeam" Enabled="@CanSaveNurseTeam" CssClass="dc-popup-footer-btn" />
+            <DxButton Text="بستن" RenderStyle="ButtonRenderStyle.Secondary" Click="@CloseNurseTeamPopup" CssClass="dc-popup-footer-btn" />
+        </div>
     </FooterTemplate>
 </DxPopup>
 
@@ -367,6 +446,10 @@
     .dc-nurse-body { min-height: 170px; padding: .5rem .25rem; }
     .dc-admit-body { min-height: 300px; padding: .5rem .25rem; display: flex; flex-direction: column; }
     .dc-admit-fields { flex: 0 0 auto; }
+    .dc-deposit-box { border:1px solid #edf2f7; border-radius:12px; background:#f8fafc; padding:.65rem .75rem; }
     .dc-admit-hint { margin-top: auto; }
+    .dc-popup-footer-actions { width: 100%; display: flex; align-items: center; justify-content: center; gap: .5rem; flex-wrap: wrap; direction: rtl; }
+    .dc-popup-footer-actions .dc-popup-footer-btn { min-width: 110px; width: auto !important; }
+    @@media(max-width: 576px) { .dc-popup-footer-actions { justify-content: stretch; } .dc-popup-footer-actions .dc-popup-footer-btn { flex: 1 1 110px; } }
     @@media(max-width: 1200px) { .dc-layout { grid-template-columns: 1fr; overflow: auto; } .dc-panel { min-height: 320px; } .dc-kpi-row { grid-template-columns: repeat(2, 1fr); } }
 </style>

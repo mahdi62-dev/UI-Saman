@@ -14,6 +14,14 @@
     {
         <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-cash-enc" Tooltip="صندوق بستری" Click="@DoCashEnc" />
     }
+    @if (Can("Toolbar.Cash.Discount") || Can("MP.Financial.Discount") || Can("Discount.Inpatient.Edit"))
+    {
+        <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-discount" Tooltip="تخفیفات و مددکاری بستری/DayCare" Click="@DoDiscountInpatient" />
+    }
+    @if (Can("Toolbar.Cash.Discharge") || Can("MP.Financial.Discharge") || Can("Page.Discharge.View"))
+    {
+        <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-daycare-discharge" Tooltip="ترخیص" Click="@DoDischarge" />
+    }
     @if (Can("Toolbar.Cash.Other"))
     {
         <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-cash-other" Tooltip="صندوق متفرقه" Click="@DoCashOther" />
@@ -26,10 +34,7 @@
     {
         <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-cash-report" Tooltip="کارکرد صندوق" Click="@DoCashReport" />
     }
-    @if (Can("Toolbar.Cash.Search"))
-    {
-        <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-cash-search" Tooltip="جستجوی قبض" Click="@DoCashSearch" />
-    }
+
 }
 else
 {
@@ -43,6 +48,14 @@ else
             {
                 <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-cash-enc" Tooltip="صندوق بستری" Click="@DoCashEnc" />
             }
+            @if (Can("Toolbar.Cash.Discount") || Can("MP.Financial.Discount") || Can("Discount.Inpatient.Edit"))
+            {
+                <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-discount" Tooltip="تخفیفات و مددکاری بستری/DayCare" Click="@DoDiscountInpatient" />
+            }
+            @if (Can("Toolbar.Cash.Discharge") || Can("MP.Financial.Discharge") || Can("Page.Discharge.View"))
+            {
+                <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-daycare-discharge" Tooltip="ترخیص" Click="@DoDischarge" />
+            }
             @if (Can("Toolbar.Cash.Other"))
             {
                 <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-cash-other" Tooltip="صندوق متفرقه" Click="@DoCashOther" />
@@ -55,10 +68,7 @@ else
             {
                 <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-cash-report" Tooltip="کارکرد صندوق" Click="@DoCashReport" />
             }
-            @if (Can("Toolbar.Cash.Search"))
-            {
-                <DxToolbarItem Name="Center" IconCssClass="tb-icon tb-icon-cash-search" Tooltip="جستجوی قبض" Click="@DoCashSearch" />
-            }
+
         </Items>
     </DxToolbarItem>
 }

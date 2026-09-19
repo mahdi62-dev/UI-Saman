@@ -1,4 +1,4 @@
-﻿using BLL.Models.SAC;
+using BLL.Models.SAC;
 
 namespace UI.APK;
 
@@ -70,7 +70,7 @@ public static class PermissionCatalog
 
             P(110400, "امورمالی", "MP.Financial", MPRootID, 2, "MenuGroup", icon: "menu-icon-financial menu-icon menu-icon-large", banner: "images/banner/tab-financial.jpg", sort: 50),
             P(110401, "صندوق", "MP.Financial.Cash", 110400, 2, "MenuItem", "CashHome", 3, sort: 51),
-            P(110402, "ترخیص", "MP.Financial.Discharge", 110400, 2, "MenuItem", "MP", 0, sort: 52),
+            P(110402, "ترخیص", "MP.Financial.Discharge", 110400, 6, "MenuItem", "Discharge", 6, sort: 52),
             P(110403, "تخفیفات و مددکاری", "MP.Financial.Discount", 110400, 17, "MenuItem", "MP", 0, sort: 53),
             P(110404, "درآمد و بیمه گری", "MP.Financial.IncomeInsurance", 110400, 18, "MenuItem", "MP", 0, sort: 54),
             P(110405, "انبار", "MP.Financial.Storage", 110400, 4, "MenuItem", "InvHome", 4, sort: 55),
@@ -118,7 +118,10 @@ public static class PermissionCatalog
             P(200108, "مشاهده صفحه بخش بستری", "Page.InpatientWard.View", PageRootID, 8, "Page", "InpatientWard", 1, sort: 108),
             P(200109, "مشاهده صفحه مراقبت روزانه", "Page.DayCare.View", PageRootID, 7, "Page", "DayCare", 7, sort: 109),
             P(200110, "مشاهده سوابق مراقبت روزانه", "Page.DayCareHistory.View", PageRootID, 7, "Page", "DayCareHistory", 7, sort: 110),
+            P(200111, "مشاهده صف اتاق عمل", "Page.OperationRoom.View", PageRootID, 3, "Page", "OperationRoom", 2, sort: 111),
             P(200201, "مشاهده صندوق", "Page.CashHome.View", PageRootID, 2, "Page", "CashHome", 3, sort: 201),
+            P(200203, "مشاهده صندوق بستری", "Page.CashEnc.View", PageRootID, 2, "Page", "CashEnc", 6, sort: 203),
+            P(200202, "مشاهده صفحه ترخیص", "Page.Discharge.View", PageRootID, 6, "Page", "Discharge", 6, sort: 202),
             P(200301, "مشاهده انبار", "Page.InvHome.View", PageRootID, 4, "Page", "InvHome", 4, sort: 301),
             P(200401, "مشاهده تعاریف", "Page.DefMain.View", PageRootID, 25, "Page", "DefMain", 1, sort: 401),
             P(200402, "مشاهده تنظیمات فرم", "Page.FormSetting.View", PageRootID, 25, "Page", "FormSetting", 1, sort: 402),
@@ -148,6 +151,20 @@ public static class PermissionCatalog
             P(300205, "گزارش دریافت و پرداخت", "Toolbar.Cash.ReceiptSearch", 300200, 2, "ToolbarItem", "CashReceiptSearch", 3, sort: 205),
             P(300206, "کارکرد صندوق", "Toolbar.Cash.Report", 300200, 2, "ToolbarItem", "CashReport", 3, sort: 206),
             P(300207, "جستجوی قبض", "Toolbar.Cash.Search", 300200, 2, "ToolbarItem", "CashSearch", 3, sort: 207),
+            P(300208, "تخفیفات و مددکاری بستری/DayCare", "Toolbar.Cash.Discount", 300200, 2, "ToolbarItem", "Discount/Inpatient", 3, sort: 208),
+            P(300209, "ترخیص", "Toolbar.Cash.Discharge", 300200, 2, "ToolbarItem", "Discharge", 3, sort: 209),
+
+            P(300300, "تولبار ترخیص", "Toolbar.Discharge", ToolbarRootID, 6, "Toolbar", sort: 300),
+            P(300301, "ترخیص - بارگذاری", "Toolbar.Discharge.Refresh", 300300, 6, "ToolbarItem", "Discharge", 6, sort: 301),
+            P(300302, "ترخیص - محاسبه مجدد", "Toolbar.Discharge.Calculate", 300300, 6, "ToolbarItem", "Discharge", 6, sort: 302),
+            P(300303, "ترخیص - ترخیص نهایی", "Toolbar.Discharge.Finalize", 300300, 6, "ToolbarItem", "Discharge", 6, sort: 303),
+            P(300304, "ترخیص - بازگشت از ترخیص", "Toolbar.Discharge.Return", 300300, 6, "ToolbarItem", "Discharge", 6, sort: 304),
+            P(300305, "ترخیص - تغییر تاریخ ترخیص", "Toolbar.Discharge.ChangeEndDate", 300300, 6, "ToolbarItem", "Discharge", 6, sort: 305),
+            P(300306, "ترخیص - چاپ صورتحساب", "Toolbar.Discharge.PrintBill", 300300, 6, "ToolbarItem", "Discharge", 6, sort: 306),
+            P(300307, "ترخیص - پرونده بیمار", "Toolbar.Discharge.Profile", 300300, 6, "ToolbarItem", "EncCur", 6, sort: 307),
+            P(300308, "ترخیص - چاپ دارو و لوازم", "Toolbar.Discharge.PrintDrug", 300300, 6, "ToolbarItem", "Discharge", 6, sort: 308),
+            P(300309, "ترخیص - ذخیره تخفیف‌های صورتحساب", "Toolbar.Discharge.BillDiscount", 300300, 6, "ToolbarItem", "Discharge", 6, sort: 309),
+            P(300310, "ترخیص - کنسلی بیمار", "Toolbar.Discharge.Cancel", 300300, 6, "ToolbarItem", "Discharge", 6, sort: 310),
 
             P(300600, "تولبار مراقبت روزانه", "Toolbar.DayCare", ToolbarRootID, 7, "Toolbar", sort: 600),
             P(300601, "مراقبت روزانه - بارگذاری", "Toolbar.DayCare.Refresh", 300600, 7, "ToolbarItem", "DayCare", 7, sort: 601),
@@ -189,10 +206,24 @@ public static class PermissionCatalog
             P(400204, "ذخیره دسترسی کاربر", "UserPermission.Save", 400200, 26, "Action", sort: 204),
             P(400205, "ذخیره دسترسی گزارشات", "ReportPermission.Save", 400200, 26, "Action", sort: 205),
             P(400301, "ویرایش قبض‌های صندوق سرپایی", "Cash.PageReceipt.Edit", ActionRootID, 2, "Action", sort: 301),
+            P(400312, "ثبت پرداخت صندوق بستری", "Cash.Enc.Save", ActionRootID, 2, "Action", sort: 312),
+            P(400313, "ارسال درخواست ودیعه DayCare به صندوق", "DayCare.Deposit.Request", ActionRootID, 7, "Action", sort: 313),
+            P(400314, "ثبت دریافت ودیعه بستری/DayCare در صندوق", "Cash.Enc.Deposit.Save", ActionRootID, 2, "Action", sort: 314),
+            P(400318, "ثبت استرداد/عودت وجه بستری و DayCare", "Cash.Enc.Refund.Save", ActionRootID, 2, "Action", sort: 318),
+            P(400319, "ویرایش قبض‌های صندوق بستری/DayCare", "Cash.Enc.Receipt.Edit", ActionRootID, 2, "Action", sort: 319),
+            P(400315, "لغو درخواست ودیعه و آزادسازی تخت DayCare", "DayCare.Deposit.Cancel", ActionRootID, 7, "Action", sort: 315),
             P(400302, "ویرایش تخفیف‌های سرپایی", "Discount.PageDiscount.Edit", ActionRootID, 17, "Action", sort: 302),
+            P(400316, "ثبت تخفیف بستری و DayCare", "Discount.Inpatient.Edit", ActionRootID, 17, "Action", sort: 316),
+            P(400317, "کنسلی پذیرش DayCare از لیست انتظار", "DayCare.Waiting.Cancel", ActionRootID, 7, "Action", sort: 317),
             P(400303, "مشاهده سوابق بیماران DayCare", "DayCare.History.View", ActionRootID, 7, "Action", sort: 303),
             P(400304, "ذخیره پرستاران شیفت DayCare", "DayCare.NurseTeam.Save", ActionRootID, 7, "Action", sort: 304),
             P(400305, "ارسال بیمار DayCare به صف ترخیص", "DayCare.Discharge.Save", ActionRootID, 7, "Action", sort: 305),
+            P(400306, "ترخیص نهایی بیمار", "Discharge.Finalize.Save", ActionRootID, 6, "Action", sort: 306),
+            P(400307, "بازگشت بیمار از صف ترخیص", "Discharge.Return.Save", ActionRootID, 6, "Action", sort: 307),
+            P(400308, "تغییر تاریخ ترخیص", "Discharge.ChangeEndDate.Save", ActionRootID, 6, "Action", sort: 308),
+            P(400309, "ویرایش تخفیف‌های صورتحساب ترخیص", "Discharge.BillDiscount.Edit", ActionRootID, 6, "Action", sort: 309),
+            P(400310, "ترخیص نهایی با بدهی", "Discharge.FinalizeWithDebt", ActionRootID, 6, "Action", sort: 310),
+            P(400311, "کنسلی بیمار در ترخیص", "Discharge.Cancel.Save", ActionRootID, 6, "Action", sort: 311),
         };
 
         return list.OrderBy(p => p.SortID).ThenBy(p => p.ActionID).ToList();

@@ -20,6 +20,8 @@ public partial class InpatientBedSetting : ComponentBase
     protected List<BLL.Models.Service> _serviceList = new();
     protected IEnumerable<BLL.Models.Service> BedClassServiceList => _serviceList.Where(x => _bedClass.ServiceCategory <= 0 || x.ServiceCategory == _bedClass.ServiceCategory);
     protected IEnumerable<BLL.Models.Service> BedServiceList => _serviceList.Where(x => _bed.ServiceCategory <= 0 || x.ServiceCategory == _bed.ServiceCategory);
+    protected InpBedClass? SelectedBedDefinitionClass => _bedClassList.FirstOrDefault(x => x.BedClassID == _bed.BedClassID);
+    protected long BedEffectiveDepositAmount => _bed.UseDepositOverride ? _bed.DepositAmountOverride : (SelectedBedDefinitionClass?.DepositAmount ?? 0);
 
     protected List<InpWard> _wardList = new();
     protected List<InpRoom> _roomList = new();
@@ -41,6 +43,10 @@ public partial class InpatientBedSetting : ComponentBase
     protected double _contextMenuX;
     protected double _contextMenuY;
     protected BedTreeNode? _contextNode;
+    protected BedTreeNode? _selectedNode;
+
+    protected bool IsBedClassTreeContext => _selectedNode != null && (_selectedNode.Key == "BEDCLASS_ROOT" || _selectedNode.Type == EditType.BedClass);
+    protected bool IsWardTreeContext => _selectedNode != null && (_selectedNode.Key == "CENTER_ROOT" || _selectedNode.Type is EditType.Ward or EditType.Room or EditType.Bed);
 
     protected bool CanSave => _editType != EditType.None;
     protected bool CanDelete => _editType switch
@@ -51,8 +57,10 @@ public partial class InpatientBedSetting : ComponentBase
         EditType.Bed => _bed.BedID > 0,
         _ => false
     };
-    protected bool CanAddRoom => _ward.WardID > 0 || _editType == EditType.Ward;
-    protected bool CanAddBed => _room.RoomID > 0 || _editType == EditType.Room;
+    protected bool CanAddWard => _selectedNode == null || _selectedNode.Key == "CENTER_ROOT" || _selectedNode.Type == EditType.Ward;
+    protected bool CanAddRoom => !IsBedClassTreeContext && (_editType == EditType.Ward && _ward.WardID > 0);
+    protected bool CanAddBed => !IsBedClassTreeContext && (_editType == EditType.Room && _room.RoomID > 0);
+    protected bool CanAddBedClass => IsBedClassTreeContext;
 
     protected override void OnInitialized()
     {
@@ -103,8 +111,10 @@ public partial class InpatientBedSetting : ComponentBase
 
     private void BuildTree()
     {
+        var centerName = !string.IsNullOrWhiteSpace(_AppDataState.Center.Name) ? _AppDataState.Center.Name : "سامان سلامت";
         var nodes = new List<BedTreeNode>
         {
+            new() { Key = "CENTER_ROOT", ParentKey = null, Text = $"مرکز: {centerName}", Type = EditType.None, ID = 0 },
             new() { Key = "BEDCLASS_ROOT", ParentKey = null, Text = "کلاس‌های تخت", Type = EditType.None, ID = 0 }
         };
 
@@ -114,7 +124,7 @@ public partial class InpatientBedSetting : ComponentBase
         foreach (var w in _wardList.OrderBy(x => x.SortID).ThenBy(x => x.WardName))
         {
             var wKey = $"W_{w.WardID}";
-            nodes.Add(new BedTreeNode { Key = wKey, ParentKey = null, Text = $"بخش: {w.WardName}", Type = EditType.Ward, ID = w.WardID });
+            nodes.Add(new BedTreeNode { Key = wKey, ParentKey = "CENTER_ROOT", Text = $"بخش: {w.WardName}", Type = EditType.Ward, ID = w.WardID });
 
             foreach (var r in _roomList.Where(x => x.WardID == w.WardID).OrderBy(x => x.SortID).ThenBy(x => x.RoomNo))
             {
@@ -158,12 +168,28 @@ public partial class InpatientBedSetting : ComponentBase
         EditType.Room => "inp-tree-node inp-tree-room",
         EditType.Bed => "inp-tree-node inp-tree-bed",
         EditType.BedClass => "inp-tree-node inp-tree-bedclass",
-        _ => node.Key == "BEDCLASS_ROOT" ? "inp-tree-node inp-tree-root inp-tree-bedclass-root" : "inp-tree-node inp-tree-root"
+        _ => node.Key == "BEDCLASS_ROOT" ? "inp-tree-node inp-tree-root inp-tree-bedclass-root" : (node.Key == "CENTER_ROOT" ? "inp-tree-node inp-tree-root inp-tree-center-root" : "inp-tree-node inp-tree-root")
     };
 
     private void SelectNode(BedTreeNode node)
     {
+        _selectedNode = node;
         _editType = node.Type;
+
+        if (node.Key == "CENTER_ROOT")
+        {
+            _ward = new InpWard { IsActive = true };
+            _room = new InpRoom();
+            _bed = new InpBed();
+            return;
+        }
+
+        if (node.Key == "BEDCLASS_ROOT")
+        {
+            _bedClass = new InpBedClass { IsActive = true };
+            return;
+        }
+
         if (node.Type == EditType.Ward)
             _ward = _wardList.FirstOrDefault(x => x.WardID == node.ID) ?? new();
         else if (node.Type == EditType.Room)
@@ -185,12 +211,14 @@ public partial class InpatientBedSetting : ComponentBase
     {
         _bedClass = _bedClassList.FirstOrDefault(x => x.BedClassID == bedClassID) ?? new();
         _editType = EditType.BedClass;
+        _selectedNode = new BedTreeNode { Key = $"BC_{bedClassID}", ParentKey = "BEDCLASS_ROOT", Text = $"کلاس: {_bedClass.BedClassName}", Type = EditType.BedClass, ID = bedClassID };
     }
 
     protected void DoNewWard()
     {
         _ward = new InpWard { IsActive = true };
         _editType = EditType.Ward;
+        _selectedNode = new BedTreeNode { Key = "CENTER_ROOT", Text = "مرکز", Type = EditType.None };
     }
 
     protected void DoNewRoom()
@@ -204,6 +232,7 @@ public partial class InpatientBedSetting : ComponentBase
     {
         _bedClass = new InpBedClass { IsActive = true };
         _editType = EditType.BedClass;
+        _selectedNode = new BedTreeNode { Key = "BEDCLASS_ROOT", Text = "کلاس‌های تخت", Type = EditType.None };
     }
 
     protected void OnBedClassTypeChanged(int bedClassType)
@@ -406,6 +435,7 @@ public partial class InpatientBedSetting : ComponentBase
             }
 
             _editType = EditType.None;
+            _selectedNode = null;
             LoadAll();
             ShowMessage("آیتم انتخاب‌شده غیرفعال شد.", false);
         }

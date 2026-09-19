@@ -1,0 +1,348 @@
+@page "/Discharge"
+@using APP
+@using BLL.Models
+@layout MainLayout
+
+<PageTitle>سامان سلامت - ترخیص</PageTitle>
+
+<div class="dis-page rtl">
+    <div class="card shadow dis-shell">
+        <div class="card-body dis-body">
+            <div class="dis-toolbar border-bottom">
+                <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain">
+                    <TitleTemplate>
+                        <div>
+                            <h6 class="title mb-0">ترخیص بیماران</h6>
+                            <small class="text-muted">صف ترخیص، محاسبه صورتحساب، ترخیص نهایی و مشاهده جزئیات مالی</small>
+                        </div>
+                    </TitleTemplate>
+                    <Items>
+                        @if (Can("Toolbar.Discharge.Refresh"))
+                        {
+                            <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-refresh" Tooltip="بارگذاری / جستجو" Click="@Search" />
+                        }
+                        @if (Can("Toolbar.Discharge.Calculate"))
+                        {
+                            <DxToolbarItem IconCssClass="tb-icon tb-icon-sum" Tooltip="@CalculateTooltip" Click="@CalculateSelected" Enabled="@(_selectedPatient != null)" />
+                        }
+                        @if (Can("Toolbar.Discharge.Finalize"))
+                        {
+                            <DxToolbarItem IconCssClass="tb-icon tb-icon-check-circle" Tooltip="@FinalizeTooltip" Click="@ShowFinalizePopup" Enabled="@CanFinalizeSelected" />
+                        }
+                        @if (Can("Toolbar.Discharge.Return"))
+                        {
+                            <DxToolbarItem IconCssClass="tb-icon tb-icon-transfer-files" Tooltip="@ReturnTooltip" Click="@ShowReturnPopup" Enabled="@CanReturnSelected" />
+                        }
+                        @if (Can("Toolbar.Discharge.ChangeEndDate"))
+                        {
+                            <DxToolbarItem IconCssClass="tb-icon tb-icon-calendar" Tooltip="@ChangeEndDateTooltip" Click="@ShowEndDatePopup" Enabled="@(_selectedPatient != null)" />
+                        }
+                        @if (Can("Toolbar.Discharge.BillDiscount"))
+                        {
+                            <DxToolbarItem IconCssClass="tb-icon tb-icon-discount" Tooltip="@BillDiscountTooltip" Click="@SaveBillDiscounts" Enabled="@CanEditBillDiscount" />
+                        }
+                        @if (Can("Toolbar.Discharge.PrintBill"))
+                        {
+                            <DxToolbarItem IconCssClass="tb-icon tb-icon-print" Tooltip="@PrintBillTooltip" Click="@AsyncPrintBill" Enabled="@(_selectedPatient != null)" />
+                        }
+                        @if (Can("Toolbar.Discharge.PrintDrug"))
+                        {
+                            <DxToolbarItem IconCssClass="tb-icon tb-icon-pills" Tooltip="@PrintDrugTooltip" Click="@AsyncPrintDrug" Enabled="@(_selectedPatient != null)" />
+                        }
+                        @if (Can("Toolbar.Discharge.Cancel"))
+                        {
+                            <DxToolbarItem IconCssClass="tb-icon tb-icon-enc-cancel" Tooltip="@CancelTooltip" Click="@ShowCancelPopup" Enabled="@CanCancelSelected" />
+                        }
+                        @if (Can("Toolbar.Discharge.Profile"))
+                        {
+                            <DxToolbarItem IconCssClass="tb-icon tb-icon-enccur-profile" Tooltip="@ProfileTooltip" Click="@OpenPatientProfile" Enabled="@(_selectedPatient != null)" />
+                        }
+                    </Items>
+                </DxToolbar>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(_message))
+            {
+                <div class="alert @(_messageIsError ? "alert-danger" : "alert-info") py-2 my-2">@_message</div>
+            }
+
+            <div class="dis-filter-card">
+                <div class="row g-2 align-items-end">
+                    <div class="col-lg-2 col-md-3 col-sm-12">
+                        <label class="control-label">از تاریخ</label>
+                        <UI.Components.Shared.UC.UcDate @bind-SDateTime="@_date1" />
+                    </div>
+                    <div class="col-lg-2 col-md-3 col-sm-12">
+                        <label class="control-label">تا تاریخ</label>
+                        <UI.Components.Shared.UC.UcDate @bind-SDateTime="@_date2" />
+                    </div>
+                    <div class="col-lg-2 col-md-3 col-sm-12">
+                        <label class="control-label">وضعیت</label>
+                        <DxComboBox Data="@_statusOptions" @bind-Value="@_statusFilter" TextFieldName="Text" ValueFieldName="Value" />
+                    </div>
+                    <div class="col-lg-2 col-md-3 col-sm-12">
+                        <label class="control-label">نوع مراجعه</label>
+                        <DxComboBox Data="@_encTypeOptions" @bind-Value="@_encTypeFilter" TextFieldName="Text" ValueFieldName="Value" />
+                    </div>
+                    <div class="col-lg-3 col-md-8 col-sm-12">
+                        <label class="control-label">جستجو</label>
+                        <input class="form-control form-control-sm" placeholder="کد پذیرش، کد ملی، نام، موبایل..." value="@_searchText" @oninput="@SearchTextChanged" @onkeydown="@SearchKeyDown" />
+                    </div>
+                    <div class="col-lg-1 col-md-4 col-sm-12 d-grid">
+                        <DxButton Text="جستجو" RenderStyle="ButtonRenderStyle.Primary" Click="@Search" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="dis-layout">
+                <section class="dis-list-panel">
+                    <div class="dis-panel-title">
+                        <span>لیست بیماران ترخیص</span>
+                        <small class="text-muted">@_patientList.Count بیمار</small>
+                    </div>
+                    <div class="dis-table-wrap">
+                        <table class="table table-sm table-hover align-middle dis-table">
+                            <thead class="table-light">
+                            <tr>
+                                <th>کد پذیرش</th>
+                                <th>بیمار</th>
+                                <th>نوع</th>
+                                <th>بخش</th>
+                                <th>پزشک</th>
+                                <th>تاریخ ترخیص</th>
+                                <th>مانده</th>
+                                <th>وضعیت</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            @foreach (var p in _patientList)
+                            {
+                                <tr class="@PatientRowClass(p)" role="button" @onclick="@(() => SelectPatient(p))">
+                                    <td><strong>@p.EncID</strong><br /><small class="text-muted">@p.StartDate</small></td>
+                                    <td><strong>@p.FullName</strong><br /><small class="text-muted">@p.NationalCode</small></td>
+                                    <td>@p.EncTypeName</td>
+                                    <td>@p.DepName</td>
+                                    <td>@p.DrName</td>
+                                    <td>@p.EndDate</td>
+                                    <td><span class="badge @(p.RemainAmount > 0 ? "bg-danger" : "bg-success")">@p.RemainAmount.ToString("N0")</span></td>
+                                    <td><span class="badge @(p.EncStatus == 4 ? "bg-success" : "bg-warning text-dark")">@p.EncStatusName</span></td>
+                                </tr>
+                            }
+                            @if (!_patientList.Any())
+                            {
+                                <tr><td colspan="8" class="text-center text-muted py-4">بیماری برای نمایش وجود ندارد.</td></tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section class="dis-detail-panel">
+                    @if (_selectedPatient == null)
+                    {
+                        <div class="alert alert-info m-2">از لیست ترخیص یک بیمار را انتخاب کنید.</div>
+                    }
+                    else
+                    {
+                        <div class="dis-selected-summary">
+                            <div><strong>@_selectedPatient.FullName</strong> <span class="text-muted">(@_selectedPatient.NationalCode)</span></div>
+                            <div class="dis-summary-badges">
+                                <span class="badge bg-primary">کد پذیرش: @_selectedPatient.EncID</span>
+                                <span class="badge bg-info">خدمت: @_services.Count</span>
+                                <span class="badge bg-warning text-dark">قبض: @_cashList.Count</span>
+                                <span class="badge @(_summary.RemainAmount > 0 ? "bg-danger" : "bg-success")">مانده: @_summary.RemainAmount.ToString("N0")</span>
+                            </div>
+                        </div>
+
+                        <div class="dis-tabs">
+                            <div class="dis-tab-buttons">
+                                <button type="button" class="dis-tab-btn @(_detailTabIndex == 0 ? "active" : "")" @onclick="@(() => SelectDetailTab(0))">خلاصه مالی</button>
+                                <button type="button" class="dis-tab-btn @(_detailTabIndex == 1 ? "active" : "")" @onclick="@(() => SelectDetailTab(1))">خدمات</button>
+                                <button type="button" class="dis-tab-btn @(_detailTabIndex == 2 ? "active" : "")" @onclick="@(() => SelectDetailTab(2))">قبض‌ها</button>
+                                <button type="button" class="dis-tab-btn @(_detailTabIndex == 3 ? "active" : "")" @onclick="@(() => SelectDetailTab(3))">جزئیات صورتحساب</button>
+                            </div>
+
+                            @if (_detailTabIndex == 0)
+                            {
+                                <div class="dis-tab-content">
+                                    <div class="row g-2">
+                                        <div class="col-md-3 col-sm-6"><div class="dis-info-box"><span>جمع کل</span><strong>@_summary.TotalAmount.ToString("N0")</strong></div></div>
+                                        <div class="col-md-3 col-sm-6"><div class="dis-info-box"><span>سهم بیمار</span><strong>@_summary.PatientAmount.ToString("N0")</strong></div></div>
+                                        <div class="col-md-3 col-sm-6"><div class="dis-info-box"><span>تخفیف</span><strong>@_summary.DiscountAmount.ToString("N0")</strong></div></div>
+                                        <div class="col-md-3 col-sm-6"><div class="dis-info-box"><span>قابل پرداخت</span><strong>@_summary.ResultAmount.ToString("N0")</strong></div></div>
+                                        <div class="col-md-3 col-sm-6"><div class="dis-info-box"><span>پرداخت شده</span><strong>@_summary.PayAmount.ToString("N0")</strong></div></div>
+                                        <div class="col-md-3 col-sm-6"><div class="dis-info-box"><span>مانده</span><strong>@_summary.RemainAmount.ToString("N0")</strong></div></div>
+                                        <div class="col-md-3 col-sm-6"><div class="dis-info-box"><span>سهم بیمه</span><strong>@_summary.InsuranceAmount.ToString("N0")</strong></div></div>
+                                        <div class="col-md-3 col-sm-6"><div class="dis-info-box"><span>خارج پوشش</span><strong>@_summary.OICAmount.ToString("N0")</strong></div></div>
+                                    </div>
+                                </div>
+                            }
+                            else if (_detailTabIndex == 1)
+                            {
+                                <div class="dis-tab-content dis-table-wrap">
+                                    <table class="table table-sm table-hover dis-table">
+                                        <thead class="table-light"><tr><th>PageID</th><th>خدمت</th><th>بخش</th><th>پزشک</th><th>تعداد</th><th>کل</th><th>بیمار</th><th>تخفیف</th><th>قابل پرداخت</th></tr></thead>
+                                        <tbody>
+                                        @foreach (var s in _services)
+                                        {
+                                            <tr class="@(s.ServiceStatus == 1 ? "table-danger-subtle" : "")"><td>@s.PageID</td><td>@s.ServiceName<br /><small class="text-muted">@s.ServiceCategoryName - @s.ServiceCode</small></td><td>@s.DepName</td><td>@s.DrName</td><td>@s.Num</td><td>@s.TotalAmount.ToString("N0")</td><td>@s.PatientAmount.ToString("N0")</td><td>@s.DiscountPrice.ToString("N0")</td><td>@s.ResultAmount.ToString("N0")</td></tr>
+                                        }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            }
+                            else if (_detailTabIndex == 2)
+                            {
+                                <div class="dis-tab-content dis-table-wrap">
+                                    <table class="table table-sm table-hover dis-table">
+                                        <thead class="table-light"><tr><th>شماره</th><th>تاریخ</th><th>نوع</th><th>گروه</th><th>نحوه</th><th>بانک</th><th>مبلغ</th><th>کاربر</th><th>توضیحات</th></tr></thead>
+                                        <tbody>
+                                        @foreach (var c in _cashList)
+                                        {
+                                            <tr><td>@c.CashID</td><td>@c.CashDate</td><td>@c.CashTypeName</td><td>@c.PayGroupName</td><td>@c.PayTypeName</td><td>@c.BankName</td><td>@c.PayAmount.ToString("N0")</td><td>@c.PersName</td><td>@c.Note</td></tr>
+                                        }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            }
+                            else if (_detailTabIndex == 3)
+                            {
+                                <div class="dis-tab-content dis-table-wrap">
+                                    @if (CanEditBillDiscount)
+                                    {
+                                        <div class="alert alert-info py-2 small mb-2">تخفیف و نوع پذیرش هزینه قابل ویرایش است؛ پس از تغییر، از آیکون «ذخیره تخفیف‌های صورتحساب» در تولبار استفاده کنید.</div>
+                                    }
+                                    <table class="table table-sm table-hover dis-table">
+                                        <thead class="table-light"><tr><th>گروه خدمت</th><th>بخش</th><th>پزشک</th><th>تعداد</th><th>کل</th><th>حرفه‌ای</th><th>فنی</th><th>بیمار</th><th>تخفیف</th><th>قابل پرداخت</th><th>نوع پذیرش هزینه</th></tr></thead>
+                                        <tbody>
+                                        @foreach (var b in _billDetails)
+                                        {
+                                            <tr>
+                                                <td>@b.ServiceCategoryName</td><td>@b.DepName</td><td>@b.DrName</td><td>@b.ServiceNum</td><td>@b.TotalAmount.ToString("N0")</td><td>@b.ProAmount.ToString("N0")</td><td>@b.TechAmount.ToString("N0")</td><td>@b.PatientAmount.ToString("N0")</td>
+                                                <td>
+                                                    @if (CanEditBillDiscount)
+                                                    {
+                                                        <DxSpinEdit @bind-Value="@b.DiscountAmount" CssClass="dis-grid-editor" />
+                                                    }
+                                                    else
+                                                    {
+                                                        <span>@b.DiscountAmount.ToString("N0")</span>
+                                                    }
+                                                </td>
+                                                <td>@b.ResultAmount.ToString("N0")</td>
+                                                <td>
+                                                    @if (CanEditBillDiscount)
+                                                    {
+                                                        <DxComboBox Data="@_acceptCostCategoryList" @bind-Value="@b.AcceptCostCategory" TextFieldName="Name" ValueFieldName="ID" FilteringMode="DataGridFilteringMode.Contains" />
+                                                    }
+                                                    else
+                                                    {
+                                                        <span>@b.AcceptCostCategoryName</span>
+                                                    }
+                                                </td>
+                                            </tr>
+                                        }
+                                        @if (!_billDetails.Any())
+                                        {
+                                            <tr><td colspan="11" class="text-center text-muted py-4">جزئیات صورتحساب برای نمایش وجود ندارد یا View مربوطه در دیتابیس در دسترس نیست.</td></tr>
+                                        }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            }
+                        </div>
+                    }
+                </section>
+            </div>
+        </div>
+    </div>
+</div>
+
+<DxPopup @bind-Visible="@_finalizePopupVisible" HeaderText="ترخیص نهایی" Width="560px" ShowFooter="true" HorizontalAlignment="HorizontalAlignment.Center" VerticalAlignment="VerticalAlignment.Center" CssClass="rtl">
+    <BodyTemplate>
+        <div class="alert alert-warning py-2">
+            آیا ترخیص نهایی بیمار انتخاب‌شده انجام شود؟
+            @if (_summary.RemainAmount > 0 && CanFinalizeWithDebtExplicit)
+            {
+                <div class="text-danger mt-1">بیمار مانده دارد؛ به دلیل دسترسی خاص شما، ترخیص با بدهی مجاز است.</div>
+            }
+            else
+            {
+                <div class="small text-muted mt-1">ترخیص نهایی فقط با مانده صفر مجاز است.</div>
+            }
+        </div>
+    </BodyTemplate>
+    <FooterTemplate><div class="dis-popup-footer-actions"><DxButton Text="ترخیص نهایی" RenderStyle="ButtonRenderStyle.Warning" Click="@FinalizeSelected" Enabled="@CanFinalizeSelected" CssClass="dis-popup-footer-btn" /><DxButton Text="انصراف" RenderStyle="ButtonRenderStyle.Secondary" Click="@CloseFinalizePopup" CssClass="dis-popup-footer-btn" /></div></FooterTemplate>
+</DxPopup>
+
+<DxPopup @bind-Visible="@_returnPopupVisible" HeaderText="بازگشت از صف ترخیص" Width="560px" ShowFooter="true" HorizontalAlignment="HorizontalAlignment.Center" VerticalAlignment="VerticalAlignment.Center" CssClass="rtl">
+    <BodyTemplate><div class="alert alert-warning py-2">آیا بیمار از صف ترخیص برگشت داده شود؟</div></BodyTemplate>
+    <FooterTemplate><div class="dis-popup-footer-actions"><DxButton Text="بازگشت از ترخیص" RenderStyle="ButtonRenderStyle.Warning" Click="@ReturnSelected" CssClass="dis-popup-footer-btn" /><DxButton Text="انصراف" RenderStyle="ButtonRenderStyle.Secondary" Click="@CloseReturnPopup" CssClass="dis-popup-footer-btn" /></div></FooterTemplate>
+</DxPopup>
+
+<DxPopup @bind-Visible="@_cancelPopupVisible" HeaderText="کنسلی بیمار" Width="560px" ShowFooter="true" HorizontalAlignment="HorizontalAlignment.Center" VerticalAlignment="VerticalAlignment.Center" CssClass="rtl">
+    <BodyTemplate><div class="alert alert-danger py-2">آیا بیمار انتخاب‌شده کنسل شود؟ اگر برای بیمار پرداخت ثبت شده باشد، کنسلی انجام نمی‌شود و باید ابتدا وضعیت صندوق مشخص شود.</div></BodyTemplate>
+    <FooterTemplate><div class="dis-popup-footer-actions"><DxButton Text="کنسلی بیمار" RenderStyle="ButtonRenderStyle.Danger" Click="@CancelSelected" CssClass="dis-popup-footer-btn" /><DxButton Text="انصراف" RenderStyle="ButtonRenderStyle.Secondary" Click="@CloseCancelPopup" CssClass="dis-popup-footer-btn" /></div></FooterTemplate>
+</DxPopup>
+
+<DxPopup @bind-Visible="@_endDatePopupVisible" HeaderText="تغییر تاریخ ترخیص" Width="560px" ShowFooter="true" HorizontalAlignment="HorizontalAlignment.Center" VerticalAlignment="VerticalAlignment.Center" CssClass="rtl">
+    <BodyTemplate>
+        <div class="row g-2">
+            <div class="col-12"><label class="control-label">تاریخ و ساعت ترخیص</label><UI.Components.Shared.UC.UcDateTime @bind-SDateTime="@_newEndDate" /></div>
+        </div>
+    </BodyTemplate>
+    <FooterTemplate><div class="dis-popup-footer-actions"><DxButton Text="ذخیره تاریخ" RenderStyle="ButtonRenderStyle.Primary" Click="@ChangeEndDate" CssClass="dis-popup-footer-btn" /><DxButton Text="انصراف" RenderStyle="ButtonRenderStyle.Secondary" Click="@CloseEndDatePopup" CssClass="dis-popup-footer-btn" /></div></FooterTemplate>
+</DxPopup>
+
+<DxLoadingPanel @bind-Visible="PanelVisible"
+                IsContentBlocked="true"
+                ApplyBackgroundShading="true"
+                IndicatorAreaVisible="true"
+                Text="@LoadingPanelText"
+                PositionTarget="body"
+                TextAlignment="LoadingPanelTextAlignment.Left" />
+
+@if (_reportPopupVisible)
+{
+    <UI.Components.Shared.UC.MassagePopup.MassagePopupReport PopupVisible="@_reportPopupVisible"
+                                                         PopupHeaderText="@_reportHeader"
+                                                         PopupClosed="@CloseReportPopup"
+                                                         RepID="@_reportID"
+                                                         Var1="@_reportVar1"
+                                                         FilterColumn="EncID"
+                                                         FilterValue="@_reportVar1"
+                                                         VariableName="EncID"
+                                                         Connstr="@_reportConnstr"
+                                                         AutoRender="true"
+                                                         ShowDiagnostics="true">
+    </UI.Components.Shared.UC.MassagePopup.MassagePopupReport>
+}
+
+<style>
+    .dis-page { height: 100%; min-height: 0; overflow: hidden; }
+    .dis-shell, .dis-body { height: 100%; min-height: 0; overflow: hidden; }
+    .dis-body { display: flex; flex-direction: column; padding: .75rem 1rem; }
+    .dis-toolbar, .dis-filter-card { flex: 0 0 auto; }
+    .dis-filter-card { border:1px solid #edf2f7; border-radius:14px; background:#fff; padding:.65rem; margin:.65rem 0; }
+    .dis-layout { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(520px, 1.15fr) minmax(0, 1.45fr); gap: .75rem; overflow: hidden; }
+    .dis-list-panel, .dis-detail-panel { min-height:0; overflow:hidden; border:1px solid #edf2f7; border-radius:14px; background:#fff; display:flex; flex-direction:column; }
+    .dis-panel-title { flex:0 0 auto; padding:.65rem .75rem; border-bottom:1px solid #edf2f7; display:flex; justify-content:space-between; align-items:center; }
+    .dis-table-wrap { flex:1; min-height:0; overflow:auto; }
+    .dis-table { font-size:.76rem; white-space:nowrap; margin-bottom:0; }
+    .dis-table thead { position:sticky; top:0; z-index:1; }
+    .dis-table th, .dis-table td { padding:.4rem .48rem; vertical-align:middle; }
+    .dis-selected-summary { flex:0 0 auto; padding:.65rem .75rem; border-bottom:1px solid #edf2f7; display:flex; justify-content:space-between; gap:.5rem; align-items:center; flex-wrap:wrap; }
+    .dis-summary-badges { display:flex; gap:.25rem; flex-wrap:wrap; }
+    .dis-tabs { flex:1; min-height:0; overflow:hidden; display:flex; flex-direction:column; }
+    .dis-tab-buttons { flex:0 0 auto; display:flex; gap:.35rem; padding:.5rem .65rem; border-bottom:1px solid #edf2f7; background:#fff; }
+    .dis-tab-btn { border:1px solid #dbe3ef; background:#f8fafc; color:#334155; border-radius:10px; padding:.35rem .75rem; font-size:.82rem; cursor:pointer; }
+    .dis-tab-btn.active { background:#0d6efd; color:#fff; border-color:#0d6efd; }
+    .dis-tab-content { padding:.65rem; flex:1; min-height:0; overflow:auto; }
+    .dis-info-box { border:1px solid #edf2f7; border-radius:12px; padding:.6rem .75rem; display:flex; justify-content:space-between; background:#f8fafc; }
+    .dis-info-box span { color:#64748b; }
+    .dis-info-box strong { color:#0f766e; }
+    .dis-grid-editor { min-width: 110px; direction:ltr; text-align:left; }
+    .dis-popup-footer-actions { width:100%; display:flex; align-items:center; justify-content:center; gap:.5rem; flex-wrap:wrap; direction:rtl; }
+    .dis-popup-footer-actions .dis-popup-footer-btn { min-width:110px; width:auto !important; }
+    @@media(max-width: 1200px) { .dis-layout { grid-template-columns: 1fr; overflow:auto; } .dis-list-panel, .dis-detail-panel { min-height:360px; } }
+</style>

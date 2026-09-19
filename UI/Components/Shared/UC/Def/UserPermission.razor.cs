@@ -1,6 +1,8 @@
-﻿using System.Text.RegularExpressions;
+using System.Text.RegularExpressions;
 using SacUser = BLL.Models.SAC.UserPermission;
 using SacPermissionItem = BLL.Models.SAC.SACPermissionItem;
+using SacRole = BLL.Models.SAC.SACRole;
+using SacUserRoleItem = BLL.Models.SAC.SACUserRoleItem;
 using DevExpress.Blazor;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
@@ -30,12 +32,26 @@ public partial class UserPermission : ComponentBase
     protected bool _depAccessPopupVisible;
     protected List<DepAccessRow> _depAccessRows = new();
 
+    protected bool _rolePopupVisible;
+    protected int _rolePopupTab = 1;
+    protected List<SacRole> _roleList = new();
+    protected SacRole _selectedRole = new() { IsActive = true };
+    protected List<SacPermissionItem> _rolePermissionList = new();
+    protected List<SacUserRoleItem> _userRoleList = new();
+    protected bool _roleConfirmPopupVisible;
+    private DxTreeView rolePermissionTree { get; set; }
+    private bool _shouldApplyRoleTreeChecks;
+    private bool _isApplyingRoleTreeChecks;
+    private int _roleTreeVersion;
+    protected string RoleTreeKey => $"{_selectedRole.RoleID}-{_roleTreeVersion}";
+
     protected bool _HasSelectedUser => _resu.ResuID > 0;
     protected bool Can(string permissionKey) => _AppDataState.HasPermission(permissionKey);
     protected bool CanSavePermission => Can("UserPermission.Save");
     protected int _PermissionCount => _permissionList.Count;
     protected int _AllowedCount => _permissionList.Count(p => p.IsAllow);
     protected int _ChangedCount => _permissionList.Count(p => p.IsChanged);
+    protected int _AssignedRoleCount => _userRoleList.Count(r => r.IsAssigned);
 
     protected override void OnInitialized()
     {
@@ -344,6 +360,7 @@ public partial class UserPermission : ComponentBase
         {
             _bllPermission.SyncPermissionCatalog(PermissionCatalog.GetSeedItems());
             _bllPermission.SyncDepPermissionCatalog();
+            _bllPermission.EnsureRolePermissionTables();
         }
         catch (Exception ex)
         {
@@ -417,27 +434,47 @@ public partial class UserPermission : ComponentBase
 
     protected override void OnAfterRender(bool firstRender)
     {
-        if (!_shouldApplyTreeChecks || treePermissionList == null) return;
-
-        _shouldApplyTreeChecks = false;
-        _isApplyingTreeChecks = true;
-
-        try
+        if (_shouldApplyTreeChecks && treePermissionList != null)
         {
-            treePermissionList.ClearCheck();
+            _shouldApplyTreeChecks = false;
+            _isApplyingTreeChecks = true;
 
-            foreach (var item in _permissionList.Where(p => p.IsAllow))
+            try
             {
-                treePermissionList.SetNodeExpanded(n => n.DataItem is SacPermissionItem p && p.ActionID == item.ParentID, true);
-                treePermissionList.SetNodesChecked(n => n.DataItem is SacPermissionItem p && p.ActionID == item.ActionID, true);
-            }
+                treePermissionList.ClearCheck();
 
-            foreach (var item in _permissionList)
-                item.IsChanged = false;
+                foreach (var item in _permissionList.Where(p => p.IsAllow))
+                {
+                    treePermissionList.SetNodeExpanded(n => n.DataItem is SacPermissionItem p && p.ActionID == item.ParentID, true);
+                    treePermissionList.SetNodesChecked(n => n.DataItem is SacPermissionItem p && p.ActionID == item.ActionID, true);
+                }
+
+                foreach (var item in _permissionList)
+                    item.IsChanged = false;
+            }
+            finally
+            {
+                _isApplyingTreeChecks = false;
+            }
         }
-        finally
+
+        if (_shouldApplyRoleTreeChecks && rolePermissionTree != null)
         {
-            _isApplyingTreeChecks = false;
+            _shouldApplyRoleTreeChecks = false;
+            _isApplyingRoleTreeChecks = true;
+            try
+            {
+                rolePermissionTree.ClearCheck();
+                foreach (var item in _rolePermissionList.Where(p => p.IsAllow))
+                {
+                    rolePermissionTree.SetNodeExpanded(n => n.DataItem is SacPermissionItem p && p.ActionID == item.ParentID, true);
+                    rolePermissionTree.SetNodesChecked(n => n.DataItem is SacPermissionItem p && p.ActionID == item.ActionID, true);
+                }
+            }
+            finally
+            {
+                _isApplyingRoleTreeChecks = false;
+            }
         }
     }
 
@@ -537,6 +574,203 @@ public partial class UserPermission : ComponentBase
         DoSave();
         _depAccessPopupVisible = false;
     }
+
+    protected void ShowRolePopup()
+    {
+        if (!CanSavePermission)
+        {
+            ShowMessage("برای مدیریت گروه‌های دسترسی مجوز ندارید.");
+            return;
+        }
+
+        LoadRoleList();
+        if (_HasSelectedUser) LoadUserRoleList();
+        _rolePopupVisible = true;
+    }
+
+    protected void CloseRolePopup() => _rolePopupVisible = false;
+
+    protected void RoleTabChanged(int tab)
+    {
+        _rolePopupTab = tab;
+        if (tab == 1) LoadRoleList();
+        if (tab == 2 && _HasSelectedUser) LoadUserRoleList();
+    }
+
+    private void LoadRoleList()
+    {
+        try
+        {
+            _roleList = _bllPermission.GetRoleList(true);
+            if (_selectedRole.RoleID > 0)
+                _selectedRole = _roleList.FirstOrDefault(x => x.RoleID == _selectedRole.RoleID) ?? _selectedRole;
+        }
+        catch (Exception ex)
+        {
+            ShowMessage("خطا در خواندن گروه‌های دسترسی: " + ex.Message);
+        }
+    }
+
+    protected void NewRole()
+    {
+        _selectedRole = new SacRole { IsActive = true, SortID = (_roleList.Count + 1) * 10 };
+        _rolePermissionList = new();
+        _roleTreeVersion++;
+        _shouldApplyRoleTreeChecks = true;
+    }
+
+    protected void SelectRole(SacRole role)
+    {
+        if (role == null) return;
+        _selectedRole = role;
+        LoadRolePermissions();
+    }
+
+    protected void SaveRole()
+    {
+        try
+        {
+            _selectedRole = _bllPermission.SaveRole(_selectedRole, _AppDataState.Oper.OperPersID);
+            LoadRoleList();
+            LoadRolePermissions();
+            ShowMessage("گروه دسترسی با موفقیت ذخیره شد.", false);
+        }
+        catch (Exception ex)
+        {
+            ShowMessage("خطا در ذخیره گروه دسترسی: " + ex.Message);
+        }
+    }
+
+    private void LoadRolePermissions()
+    {
+        if (_selectedRole.RoleID <= 0) return;
+        try
+        {
+            _rolePermissionList = _bllPermission.GetRolePermissionList(_selectedRole.RoleID);
+            _roleTreeVersion++;
+            _shouldApplyRoleTreeChecks = true;
+            RefreshTree();
+        }
+        catch (Exception ex)
+        {
+            ShowMessage("خطا در خواندن دسترسی‌های گروه: " + ex.Message);
+        }
+    }
+
+    protected void RoleTreeCheckingChanged(TreeViewCheckedChangedEventArgs e)
+    {
+        if (_isApplyingRoleTreeChecks) return;
+        if (!CanSavePermission || _selectedRole.RoleID <= 0) return;
+        SyncRolePermissionListFromTree();
+    }
+
+    private void SyncRolePermissionListFromTree()
+    {
+        if (rolePermissionTree == null) return;
+        var checkedIds = rolePermissionTree.GetCheckedNodeInfo()
+            .Where(n => n.Checked == true && n.DataItem is SacPermissionItem)
+            .Select(n => ((SacPermissionItem)n.DataItem).ActionID)
+            .ToHashSet();
+        foreach (var item in _rolePermissionList)
+            item.IsAllow = checkedIds.Contains(item.ActionID);
+    }
+
+    protected void SaveRolePermissions()
+    {
+        if (_selectedRole.RoleID <= 0)
+        {
+            ShowMessage("ابتدا گروه دسترسی را ذخیره یا انتخاب کنید.");
+            return;
+        }
+        try
+        {
+            SyncRolePermissionListFromTree();
+            _bllPermission.SaveRolePermissionList(_rolePermissionList, _selectedRole.RoleID, _AppDataState.Oper.OperPersID);
+            LoadRolePermissions();
+            if (_HasSelectedUser) LoadUserRoleList();
+            if (_AppDataState.Oper.OperID == _resu.ResuID)
+                _AppDataState.dtSACUserPermission = _bllOper.GetSACUserPermission(_resu.ResuID);
+            ShowMessage("دسترسی‌های گروه با موفقیت ذخیره شد.", false);
+        }
+        catch (Exception ex)
+        {
+            ShowMessage("خطا در ذخیره دسترسی‌های گروه: " + ex.Message);
+        }
+    }
+
+    protected void LoadUserRoleList()
+    {
+        if (!_HasSelectedUser)
+        {
+            _userRoleList = new();
+            return;
+        }
+        try
+        {
+            _userRoleList = _bllPermission.GetUserRoleList(_resu.ResuID);
+        }
+        catch (Exception ex)
+        {
+            ShowMessage("خطا در خواندن نقش‌های کاربر: " + ex.Message);
+        }
+    }
+
+    protected void SetUserRole(SacUserRoleItem role, bool value)
+    {
+        if (role == null || !CanSavePermission) return;
+        role.IsAssigned = value;
+        role.IsChanged = true;
+    }
+
+    protected void ShowApplyUserRolesConfirm()
+    {
+        if (!_HasSelectedUser)
+        {
+            ShowMessage("ابتدا کاربر را انتخاب کنید.");
+            return;
+        }
+
+        // اگر کاربر قبلاً دسترسی مستقیم داشته باشد، طبق استاندارد جدید قبل از نشاندن گروه‌ها هشدار می‌دهیم.
+        // بعد از اعمال گروه، دسترسی مستقیم فقط برای موارد استثنا/Override دوباره توسط مدیر قابل اضافه شدن است.
+        if (_AllowedCount > 0)
+        {
+            _roleConfirmPopupVisible = true;
+            return;
+        }
+
+        ApplyUserRolesAsBase();
+    }
+
+    protected void CloseRoleConfirmPopup()
+    {
+        _roleConfirmPopupVisible = false;
+    }
+
+    protected void ApplyUserRolesAsBase()
+    {
+        if (!_HasSelectedUser)
+        {
+            ShowMessage("ابتدا کاربر را انتخاب کنید.");
+            return;
+        }
+
+        try
+        {
+            _bllPermission.SaveUserRoleList(_userRoleList, _resu.ResuID, _AppDataState.Oper.OperPersID, clearDirectPermissions: true);
+            _roleConfirmPopupVisible = false;
+            LoadUserRoleList();
+            LoadPermissionList();
+            if (_AppDataState.Oper.OperID == _resu.ResuID)
+                _AppDataState.dtSACUserPermission = _bllOper.GetSACUserPermission(_resu.ResuID);
+            ShowMessage("گروه‌های انتخاب‌شده به عنوان مبنای دسترسی کاربر ثبت شد و دسترسی‌های قبلی با دسترسی‌های گروه جایگزین شد. اکنون دسترسی‌های گروه در درخت کاربر هم دیده می‌شود و در صورت نیاز می‌توانید موارد خاص را از درخت اصلی اضافه کنید.", false);
+        }
+        catch (Exception ex)
+        {
+            ShowMessage("خطا در ذخیره گروه‌های کاربر: " + ex.Message);
+        }
+    }
+
+    protected string RoleRowClass(SacRole role) => _selectedRole.RoleID == role.RoleID ? "table-primary" : "";
 
     protected class DepAccessRow
     {

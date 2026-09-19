@@ -1,6 +1,8 @@
-﻿using System.Data;
+using System.Data;
+using APP;
 using API.APP.HTML;
 using BLL;
+using DAL;
 using DevExpress.Blazor;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
@@ -14,6 +16,8 @@ public partial class CashReport : ComponentBase
     protected string _StartDate, _EndDate;
 
     protected string PageTitle = "/ گزارش صندوق";
+    protected bool _reportPopupVisible;
+    protected string _reportConnstr = "";
     private IGrid MyGrid { get; set; }
 
     #region Cash
@@ -35,8 +39,18 @@ public partial class CashReport : ComponentBase
     protected List<BLL.Models.Dr> _DrList = new();
     protected List<BLL.Models.Cash> _CashList = new();
 
+    protected long TotalGetAmount => _CashList.Where(x => x.PayAmount > 0).Sum(x => x.PayAmount);
+    protected long TotalReturnAmount => Math.Abs(_CashList.Where(x => x.PayAmount < 0).Sum(x => x.PayAmount));
+    protected long NetAmount => _CashList.Sum(x => x.PayAmount);
+    protected int ReceiptCount => _CashList.Count;
+    protected long CashPayAmount => _CashList.Where(x => x.PayType == 2 && x.PayAmount > 0).Sum(x => x.PayAmount);
+    protected long NonCashPayAmount => _CashList.Where(x => x.PayType != 2 && x.PayAmount > 0).Sum(x => x.PayAmount);
+
     protected override void OnInitialized()
     {
+        var today = new API.APP.SDate().ShamsiDate().Substring(0, 10);
+        _StartDate = today + " 00:00";
+        _EndDate = today + " 23:59";
     }
 
     protected void DoSearch()
@@ -50,7 +64,23 @@ public partial class CashReport : ComponentBase
         _CashSidbar = _CashList.Where(cashid => cashid.CashID == cashID).FirstOrDefault();
     }
 
-    private void DoPrint()
+    protected void DoPrint()
+    {
+        if (string.IsNullOrWhiteSpace(_StartDate) || string.IsNullOrWhiteSpace(_EndDate))
+        {
+            DoSearch();
+        }
+
+        _reportConnstr = CSet.cnStringHIS;
+        _reportPopupVisible = true;
+    }
+
+    protected void CloseReportPopup()
+    {
+        _reportPopupVisible = false;
+    }
+
+    private void DoPrintLegacyReference()
     {
         //            string Date1 = datStartCashDate.Text;
         //            string Date2 = datEndCashDate.Text;

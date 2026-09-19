@@ -1,176 +1,138 @@
-﻿@page "/CashReport"
+@page "/CashReport"
 @using APP
 @layout MainLayout
 
 <PageTitle>سامان سلامت - @PageTitle</PageTitle>
-<div class="container-fluid">
-    <div class="row">
-        <div class="col-md-3 col-sm-12 stretch-card">
-            <div class="card shadow">
-                <div class="card-body">
-                    <div class="col-md-12 text-center pb-0">
-                        <div class="border-bottom" alt="صندوق">
 
-                            <div class="d-flex justify-content-center pb-3" alt="صندوق">
-                                <p class="tb-icon-4 tb-icon-cash-other"></p>
-                            </div>
-
-                            <div class="mb-0 mt-0 justify-content-center">
-                                <h5>قبض</h5>
-
-                                <div class="d-flex justify-content-center">
-                                    <div style="width: 100px;">
-                                        <DxMaskedInput @bind-Value="@_CashSidbar.CashID"
-                                                       Mask="@MaskValid.MaskNum"
-                                                       MaskMode="@MaskMode.RegEx"
-                                                       InputCssClass="text-center">
-                                            <DxRegExMaskProperties PlaceholdersVisible="false"/>
-                                        </DxMaskedInput>
-                                    </div>
-                                </div>
-
-                                <div class="mb-0 mt-0 justify-content-center pt-4">
-                                    <h7 class="mx-auto" dir="ltr">تاریخ قبض</h7>
-                                    <h7 class="mx-auto" dir="ltr">@_CashSidbar.CashDate</h7>
-                                </div>
-
-                                <div class="mb-0 mt-0 justify-content-center pt-2">
-                                    <h7 class="mx-auto" dir="ltr">نوع قبض</h7>
-                                    <h7 class="mx-auto" dir="ltr">@_CashSidbar.CashTypeName</h7>
-                                </div>
-
-                            </div>
+<div class="cash-report-page rtl">
+    <div class="card shadow cash-report-shell">
+        <div class="card-body cash-report-body">
+            <div class="cash-report-toolbar border-bottom">
+                <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain" Title="سامان سلامت">
+                    <TitleTemplate>
+                        <div>
+                            <h6 class="title mb-0">کارکرد صندوق</h6>
+                            <small class="text-muted">گزارش دریافت، برگشتی، نقدی/غیرنقدی و خالص کارکرد صندوق در بازه انتخابی</small>
                         </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-9 col-sm-12 stretch-card">
-
-            <div class="row">
-                <div class="card shadow">
-                    <div class="card-body">
-
-                        <div class="border-bottom mt-4">
-                            <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain" Title="سامان سلامت">
-                                <TitleTemplate>
-                                    <h6 class="title">کارکرد صندوق</h6>
-                                </TitleTemplate>
-
-                                <Items>
-                                    <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-printer" Tooltip="پرینت" Click="@DoPrint"/>
-                                    <DxToolbarItem IconCssClass="tb-icon tb-icon-search" Tooltip="جستجو" Click="@DoSearch"/>
-                                </Items>
-                            </DxToolbar>
-                        </div>
-
-                        <div class="row">
-
-                            <!-- تاریخ  -->
-                            <div class="col-lg-5ths col-md-2 col-sm-12 mt-2">
-                                <label class="control-label">از تاریخ</label>
-                                <UI.Components.Shared.UC.UcDateTime @bind-SDateTime="@_StartDate"/>
-                            </div>
-
-
-                            <!-- تاریخ  -->
-                            <div class="col-lg-5ths col-md-2 col-sm-12 mt-2">
-                                <label class="control-label">تا تاریخ</label>
-                                <UI.Components.Shared.UC.UcDateTime @bind-SDateTime="@_EndDate"/>
-                            </div>
-
-
-                        </div>
-
-                    </div>
-                </div>
+                    </TitleTemplate>
+                    <Items>
+                        <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-search" Tooltip="جستجو" Click="@DoSearch" />
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-printer" Tooltip="پرینت" Click="@DoPrint" />
+                    </Items>
+                </DxToolbar>
             </div>
 
-            <div class="row pt-3">
-                <div class="card shadow">
-                    <div class="card-body">
-                        <div class="col-md-12">
-                            <div class=" border-bottom d-block d-md-flex justify-content-between mt-4 mt-md-0 pt-2">
-                                <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain" Title="سامان سلامت">
-                                    <TitleTemplate>
-                                        <h6 class="title">لیست قبض ها</h6>
-                                    </TitleTemplate>
-                                </DxToolbar>
-                            </div>
-                            <div class="row pt-2">
-                                <DxGrid @ref="@MyGrid"
-                                        Data="@_CashList"
-                                        PageSize="10"
-                                        ShowFilterRow="true"
-                                        ValidationEnabled="false"
-                                        KeyFieldName="CashID"
-                                        PagerNavigationMode="PagerNavigationMode.Auto"
-                                        PageSizeSelectorVisible="true"
-                                        PageSizeSelectorAllRowsItemVisible="true"
-                                        PageSizeSelectorItems="@(new[] { 5, 10, 20 })"
-                                        CssClass="p-0"
-                                        SizeMode="SizeMode.Small"
-                                        RowClick="OnRowClickGridCash"
-                                        FocusedRowEnabled="true">
-
-                                    <Columns>
-                                        <DxGridDataColumn Caption="نوع قبض" FieldName="CashTypeName" Width="10%"/>
-                                        <DxGridDataColumn Caption="شماره قبض" FieldName="CashID" Width="15%"/>
-                                        <DxGridDataColumn Caption="تاریخ قبض" FieldName="CashDate" Width="10%"/>
-                                        <DxGridDataColumn Caption="نحوه پرداخت" FieldName="PayTypeName" Width="15%"/>
-                                        <DxGridDataColumn Caption="گروه" FieldName="PayGroupName" Width="15%"/>
-                                        <DxGridDataColumn Caption="مبلغ" FieldName="PayAmount" Width="15%"/>
-                                        <DxGridDataColumn Caption="توضیحات" FieldName="Note" Width="10%"/>
-                                        <DxGridDataColumn Caption="کاربر" FieldName="PersName" Width="10%"/>
-                                    </Columns>
-                                    <TotalSummary>
-                                        <DxGridSummaryItem SummaryType="GridSummaryItemType.Count"
-                                                           FieldName="CashID"/>
-                                        <DxGridSummaryItem SummaryType="GridSummaryItemType.Sum"
-                                                           FieldName="PayAmount"/>
-                                    </TotalSummary>
-                                </DxGrid>
-                            </div>
+            <div class="cash-report-filter-card">
+                <div class="row g-2 align-items-end">
+                    <div class="col-lg-3 col-md-4 col-sm-12">
+                        <label class="control-label">از تاریخ</label>
+                        <UI.Components.Shared.UC.UcDateTime @bind-SDateTime="@_StartDate" />
+                    </div>
+                    <div class="col-lg-3 col-md-4 col-sm-12">
+                        <label class="control-label">تا تاریخ</label>
+                        <UI.Components.Shared.UC.UcDateTime @bind-SDateTime="@_EndDate" />
+                    </div>
+                    <div class="col-lg-2 col-md-4 col-sm-12 d-grid">
+                        <DxButton Text="جستجو" RenderStyle="ButtonRenderStyle.Primary" Click="@DoSearch" />
+                    </div>
+                    <div class="col-lg-4 col-md-12 col-sm-12">
+                        <div class="cash-report-selected">
+                            <span>قبض انتخابی</span>
+                            <strong>@(_CashSidbar.CashID > 0 ? _CashSidbar.CashID.ToString() : "-")</strong>
+                            <small>@_CashSidbar.CashDate @_CashSidbar.CashTypeName</small>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <div class="row pt-3">
-                <div class="card bg-linkedin shadow">
-                    <div class="card-body">
-                        <div class="row">
+            <div class="cash-report-kpi-row">
+                <div class="cash-report-kpi kpi-primary"><span>تعداد قبض</span><strong>@ReceiptCount.ToString("N0")</strong></div>
+                <div class="cash-report-kpi kpi-success"><span>جمع دریافت</span><strong>@TotalGetAmount.ToString("N0")</strong></div>
+                <div class="cash-report-kpi kpi-danger"><span>جمع برگشتی/استرداد</span><strong>@TotalReturnAmount.ToString("N0")</strong></div>
+                <div class="cash-report-kpi kpi-info"><span>دریافت نقدی</span><strong>@CashPayAmount.ToString("N0")</strong></div>
+                <div class="cash-report-kpi kpi-warning"><span>دریافت غیرنقدی</span><strong>@NonCashPayAmount.ToString("N0")</strong></div>
+                <div class="cash-report-kpi kpi-net"><span>خالص کارکرد</span><strong>@NetAmount.ToString("N0")</strong></div>
+            </div>
 
-                            <div class="col-md-3 col-sm-12 mt-2">
-                                <div class="d-flex flex-row align-items-start">
-                                    <p class="tb-icon-3 tb-icon-money text-white"></p>
-                                    <div class="pe-3">
-                                        <h7 class="text-white">جمع کل</h7>
-                                        <h6 class="text-white card-text">@_Cash.PayAmount.ToString("n0")</h6>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="col-md-3 col-sm-12 mt-2">
-                                <h7 class="text-white">سهم بیمه</h7>
-                                <h6 class="text-white">@_Cash.PayAmount.ToString("n0")</h6>
-                            </div>
-
-                            <div class="col-md-3 col-sm-12 mt-2">
-                                <h7 class="text-white">سهم بیمه تکمیلی</h7>
-                                <h6 class="text-white">@_Cash.PayAmount.ToString("n0")</h6>
-                            </div>
-
-                            <div class="col-md-3 col-sm-12 mt-2">
-                                <h7 class="text-white">سهم بیمار</h7>
-                                <h6 class="text-white">@_Cash.PayAmount.ToString("n0")</h6>
-                            </div>
-                        </div>
-
-                    </div>
+            <div class="cash-report-grid-panel">
+                <div class="cash-report-panel-title">
+                    <span>لیست قبض‌ها</span>
+                    <small class="text-muted">برای مشاهده خلاصه قبض، روی ردیف کلیک کنید.</small>
                 </div>
+                <DxGrid @ref="@MyGrid"
+                        Data="@_CashList"
+                        PageSize="20"
+                        ShowFilterRow="true"
+                        ValidationEnabled="false"
+                        KeyFieldName="CashID"
+                        PagerNavigationMode="PagerNavigationMode.Auto"
+                        PageSizeSelectorVisible="true"
+                        PageSizeSelectorAllRowsItemVisible="false"
+                        PageSizeSelectorItems="@(new[] { 10, 20, 50 })"
+                        CssClass="cash-report-grid"
+                        SizeMode="SizeMode.Small"
+                        RowClick="OnRowClickGridCash"
+                        FocusedRowEnabled="true"
+                        TextWrapEnabled="true">
+                    <Columns>
+                        <DxGridDataColumn Caption="شماره قبض" FieldName="CashID" Width="9%" />
+                        <DxGridDataColumn Caption="کد پذیرش" FieldName="EncID" Width="9%" />
+                        <DxGridDataColumn Caption="بیمار/شرح" FieldName="FullName" Width="18%" />
+                        <DxGridDataColumn Caption="تاریخ قبض" FieldName="CashDate" Width="11%" />
+                        <DxGridDataColumn Caption="نوع قبض" FieldName="CashTypeName" Width="10%" />
+                        <DxGridDataColumn Caption="گروه" FieldName="PayGroupName" Width="10%" />
+                        <DxGridDataColumn Caption="نحوه پرداخت" FieldName="PayTypeName" Width="10%" />
+                        <DxGridDataColumn Caption="بانک" FieldName="BankName" Width="10%" />
+                        <DxGridDataColumn Caption="مبلغ" FieldName="PayAmount" Width="10%" />
+                        <DxGridDataColumn Caption="کاربر" FieldName="PersName" Width="10%" />
+                        <DxGridDataColumn Caption="توضیحات" FieldName="Note" Width="18%" />
+                    </Columns>
+                    <TotalSummary>
+                        <DxGridSummaryItem SummaryType="GridSummaryItemType.Count" FieldName="CashID" />
+                        <DxGridSummaryItem SummaryType="GridSummaryItemType.Sum" FieldName="PayAmount" />
+                    </TotalSummary>
+                </DxGrid>
             </div>
         </div>
     </div>
 </div>
+
+@if (_reportPopupVisible)
+{
+    <UI.Components.Shared.UC.MassagePopup.MassagePopupReport PopupVisible="@_reportPopupVisible"
+                                                         PopupHeaderText="گزارش کارکرد صندوق"
+                                                         PopupClosed="@CloseReportPopup"
+                                                         RepID="100005"
+                                                         Var1="@_StartDate"
+                                                         Var2="@_EndDate"
+                                                         CashReportDate1="@_StartDate"
+                                                         CashReportDate2="@_EndDate"
+                                                         Connstr="@_reportConnstr"
+                                                         UseCashReportWinSql="true"
+                                                         AutoRender="true"
+                                                         ShowDiagnostics="false">
+    </UI.Components.Shared.UC.MassagePopup.MassagePopupReport>
+}
+
+<style>
+    .cash-report-page { height:100%; min-height:0; overflow:hidden; }
+    .cash-report-shell, .cash-report-body { height:100%; min-height:0; overflow:hidden; }
+    .cash-report-body { display:flex; flex-direction:column; padding:.75rem 1rem; }
+    .cash-report-toolbar, .cash-report-filter-card, .cash-report-kpi-row { flex:0 0 auto; }
+    .cash-report-filter-card { border:1px solid #edf2f7; border-radius:14px; background:#fff; padding:.65rem; margin:.65rem 0; }
+    .cash-report-selected { border:1px dashed #cbd5e1; border-radius:12px; padding:.45rem .65rem; display:flex; align-items:center; justify-content:space-between; gap:.5rem; background:#f8fafc; }
+    .cash-report-selected span { color:#64748b; font-size:.78rem; }
+    .cash-report-selected strong { color:#0f766e; }
+    .cash-report-selected small { color:#64748b; }
+    .cash-report-kpi-row { display:grid; grid-template-columns:repeat(6, minmax(120px,1fr)); gap:.5rem; margin-bottom:.65rem; }
+    .cash-report-kpi { border:1px solid #edf2f7; border-radius:14px; padding:.65rem .75rem; background:#fff; display:flex; justify-content:space-between; align-items:center; box-shadow:0 8px 20px rgba(15,23,42,.04); }
+    .cash-report-kpi span { color:#64748b; font-size:.78rem; }
+    .cash-report-kpi strong { font-size:.95rem; }
+    .kpi-primary strong { color:#2563eb; } .kpi-success strong { color:#16a34a; } .kpi-danger strong { color:#dc2626; }
+    .kpi-info strong { color:#0891b2; } .kpi-warning strong { color:#d97706; } .kpi-net strong { color:#7c3aed; }
+    .cash-report-grid-panel { flex:1; min-height:0; overflow:hidden; border:1px solid #edf2f7; border-radius:14px; background:#fff; display:flex; flex-direction:column; }
+    .cash-report-panel-title { flex:0 0 auto; padding:.65rem .75rem; border-bottom:1px solid #edf2f7; display:flex; justify-content:space-between; gap:.5rem; align-items:center; font-weight:700; }
+    .cash-report-grid { flex:1; min-height:0; height:100%; }
+    .cash-report-grid .dxbl-grid { height:100% !important; min-height:0; }
+    @@media(max-width:1200px) { .cash-report-kpi-row { grid-template-columns:repeat(2,minmax(140px,1fr)); } .cash-report-page { overflow:auto; } .cash-report-shell, .cash-report-body { min-height:720px; } }
+</style>

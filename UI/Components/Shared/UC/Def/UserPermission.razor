@@ -1,4 +1,4 @@
-﻿@page "/UserPermission"
+@page "/UserPermission"
 
 @layout MainLayout
 
@@ -20,6 +20,7 @@
                                                 <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-refresh" Tooltip="بارگذاری مجدد" Click="@DoRefresh" />
                                                 <DxToolbarItem IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره دسترسی‌ها" Click="@DoSave" Enabled="@(_IsEnableSave && CanSavePermission && _resu.ResuID > 0)" />
                                                 <DxToolbarItem IconCssClass="tb-icon tb-icon-user-access" Tooltip="دسترسی بخش‌ها" Text="دسترسی بخش‌ها" Click="@ShowDepAccessPopup" Enabled="@(_HasSelectedUser && CanSavePermission)" />
+                                                <DxToolbarItem IconCssClass="tb-icon tb-icon-level" Tooltip="گروه‌های دسترسی" Text="گروه‌های دسترسی" Click="@ShowRolePopup" Enabled="@CanSavePermission" />
                                             </Items>
                                         </DxToolbar>
                                     </div>
@@ -298,6 +299,161 @@
     <FooterContentTemplate>
         <DxButton Text="ذخیره دسترسی بخش‌ها" RenderStyle="ButtonRenderStyle.Primary" Click="@SaveDepAccessPopup" Enabled="@(_IsEnableSave && CanSavePermission && _resu.ResuID > 0)" />
         <DxButton Text="بستن" RenderStyle="ButtonRenderStyle.Secondary" Click="@(() => _depAccessPopupVisible = false)" />
+    </FooterContentTemplate>
+</DxPopup>
+
+<DxPopup @bind-Visible="@_rolePopupVisible"
+         HeaderText="گروه‌های دسترسی کاربران"
+         Width="1180px"
+         Height="86vh"
+         ShowFooter="true"
+         CloseOnOutsideClick="false"
+         BodyCssClass="role-access-popup-body"
+         CssClass="rtl role-access-popup">
+    <BodyContentTemplate>
+        <div class="role-access-body">
+            <div class="role-access-tabs">
+                <button type="button" class="role-tab-btn @(_rolePopupTab == 1 ? "active" : "")" @onclick="@(() => RoleTabChanged(1))">تعریف گروه و دسترسی‌ها</button>
+                <button type="button" class="role-tab-btn @(_rolePopupTab == 2 ? "active" : "")" @onclick="@(() => RoleTabChanged(2))" disabled="@(!_HasSelectedUser)">گروه‌های کاربر انتخاب‌شده</button>
+                <small class="text-muted">دسترسی مستقیم کاربر حذف نمی‌شود؛ دسترسی نهایی = دسترسی مستقیم + گروه‌های فعال کاربر.</small>
+            </div>
+
+            @if (_rolePopupTab == 1)
+            {
+                <div class="role-manage-layout">
+                    <section class="role-list-panel">
+                        <div class="role-panel-title">
+                            <strong>گروه‌ها</strong>
+                            <DxButton Text="گروه جدید" RenderStyle="ButtonRenderStyle.Secondary" Click="@NewRole" />
+                        </div>
+                        <div class="role-table-wrap">
+                            <table class="table table-sm table-hover role-table">
+                                <thead class="table-light"><tr><th>کد</th><th>نام گروه</th><th>فعال</th></tr></thead>
+                                <tbody>
+                                @foreach (var role in _roleList)
+                                {
+                                    <tr class="@RoleRowClass(role)" role="button" @onclick="@(() => SelectRole(role))">
+                                        <td>@role.RoleCode</td>
+                                        <td>@role.RoleName</td>
+                                        <td>@(role.IsActive ? "بله" : "خیر")</td>
+                                    </tr>
+                                }
+                                @if (!_roleList.Any())
+                                {
+                                    <tr><td colspan="3" class="text-center text-muted py-3">گروهی تعریف نشده است.</td></tr>
+                                }
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <section class="role-detail-panel">
+                        <div class="role-form-card">
+                            <div class="row g-2 align-items-end">
+                                <div class="col-lg-2 col-md-4"><label>RoleID</label><InputNumber class="form-control form-control-sm" @bind-Value="_selectedRole.RoleID" disabled /></div>
+                                <div class="col-lg-3 col-md-4"><label>کد گروه</label><DxTextBox @bind-Text="_selectedRole.RoleCode" BindValueMode="BindValueMode.OnInput" /></div>
+                                <div class="col-lg-4 col-md-6"><label>نام گروه</label><DxTextBox @bind-Text="_selectedRole.RoleName" BindValueMode="BindValueMode.OnInput" /></div>
+                                <div class="col-lg-1 col-md-2"><label>ترتیب</label><InputNumber class="form-control form-control-sm" @bind-Value="_selectedRole.SortID" /></div>
+                                <div class="col-lg-1 col-md-2 d-flex align-items-end"><DxCheckBox @bind-Checked="_selectedRole.IsActive">فعال</DxCheckBox></div>
+                                <div class="col-lg-1 col-md-2 d-grid"><DxButton Text="ذخیره" RenderStyle="ButtonRenderStyle.Primary" Click="@SaveRole" /></div>
+                            </div>
+                        </div>
+
+                        <div class="role-permission-actions">
+                            <strong>دسترسی‌های گروه</strong>
+                            <DxButton Text="ذخیره دسترسی‌های گروه" RenderStyle="ButtonRenderStyle.Success" Click="@SaveRolePermissions" Enabled="@(_selectedRole.RoleID > 0 && CanSavePermission)" />
+                        </div>
+
+                        <div class="role-tree-scroll">
+                            <DxTreeView @key="@RoleTreeKey"
+                                        @ref="@rolePermissionTree"
+                                        Data="@_rolePermissionList"
+                                        AnimationType="LayoutAnimationType.Slide"
+                                        FilterMinLength="2"
+                                        ShowFilterPanel="true"
+                                        FilterMode="NavigationFilterMode.EntireBranch"
+                                        CheckMode="TreeViewCheckMode.Multiple"
+                                        CheckNodeByClick="true"
+                                        CheckedChanged="@RoleTreeCheckingChanged"
+                                        CssClass="permission-tree">
+                                <DataMappings>
+                                    <DxTreeViewDataMapping Text="ActionName" Key="ActionID" ParentKey="ParentID" />
+                                </DataMappings>
+                            </DxTreeView>
+                        </div>
+                    </section>
+                </div>
+            }
+            else
+            {
+                <div class="user-role-panel">
+                    <div class="dep-access-info">
+                        <strong>کاربر:</strong> @_resu.PersName
+                        <small class="text-muted d-block">گروه‌های فعال را برای این کاربر انتخاب کنید. با ذخیره، گروه‌ها مبنای دسترسی کاربر می‌شوند و دسترسی‌های مستقیم قبلی پاک می‌شود؛ سپس موارد خاص را می‌توانید از درخت اصلی به عنوان Override مستقیم اضافه کنید.</small>
+                        <div class="mt-1 small">
+                            <span class="badge bg-info text-dark">گروه‌های انتخاب‌شده: @_AssignedRoleCount</span>
+                            <span class="badge bg-warning text-dark">دسترسی مستقیم فعلی: @_AllowedCount</span>
+                        </div>
+                    </div>
+                    <DxGrid Data="@_userRoleList"
+                            KeyFieldName="RoleID"
+                            ShowFilterRow="true"
+                            PageSize="15"
+                            PageSizeSelectorVisible="true"
+                            PageSizeSelectorAllRowsItemVisible="false"
+                            CssClass="user-role-grid"
+                            SizeMode="SizeMode.Small">
+                        <Columns>
+                            <DxGridDataColumn Caption="عضویت" Width="12%" TextAlignment="GridTextAlignment.Center">
+                                <CellDisplayTemplate Context="roleAssignCell">
+                                    @{
+                                        var row = (BLL.Models.SAC.SACUserRoleItem)roleAssignCell.DataItem;
+                                    }
+                                    <DxCheckBox Checked="@row.IsAssigned" CheckedChanged="@((bool v) => SetUserRole(row, v))" Enabled="@CanSavePermission" />
+                                </CellDisplayTemplate>
+                            </DxGridDataColumn>
+                            <DxGridDataColumn FieldName="RoleName" Caption="نام گروه" Width="38%" />
+                            <DxGridDataColumn FieldName="RoleCode" Caption="کد گروه" Width="25%" />
+                            <DxGridDataColumn FieldName="SortID" Caption="ترتیب" Width="10%" />
+                            <DxGridDataColumn FieldName="ActionDate" Caption="تاریخ تغییر" Width="15%" />
+                        </Columns>
+                    </DxGrid>
+                </div>
+            }
+        </div>
+    </BodyContentTemplate>
+    <FooterContentTemplate>
+        <div class="role-popup-footer-actions">
+            @if (_rolePopupTab == 2)
+            {
+                <DxButton Text="نشاندن گروه‌ها برای کاربر" RenderStyle="ButtonRenderStyle.Primary" Click="@ShowApplyUserRolesConfirm" Enabled="@(_HasSelectedUser && CanSavePermission)" />
+            }
+            <DxButton Text="بستن" RenderStyle="ButtonRenderStyle.Secondary" Click="@CloseRolePopup" />
+        </div>
+    </FooterContentTemplate>
+</DxPopup>
+
+<DxPopup @bind-Visible="@_roleConfirmPopupVisible"
+         HeaderText="تأیید جایگزینی دسترسی کاربر با گروه"
+         Width="620px"
+         ShowFooter="true"
+         CloseOnOutsideClick="false"
+         CssClass="rtl role-confirm-popup">
+    <BodyContentTemplate>
+        <div class="alert alert-warning py-2 mb-0">
+            کاربر <strong>@_resu.PersName</strong> در حال حاضر <strong>@_AllowedCount</strong> دسترسی مستقیم دارد.
+            <br />
+            با تأیید، دسترسی‌های مستقیم قبلی پاک می‌شود و گروه‌های انتخاب‌شده به عنوان مبنای دسترسی کاربر ثبت می‌گردد.
+            بعداً می‌توانید موارد خاص را از درخت اصلی به صورت دسترسی مستقیم/استثنا اضافه کنید.
+            <br />
+            آیا مطمئن هستید؟
+        </div>
+    </BodyContentTemplate>
+    <FooterContentTemplate>
+        <div class="role-popup-footer-actions">
+            <DxButton Text="تأیید و جایگزینی" RenderStyle="ButtonRenderStyle.Danger" Click="@ApplyUserRolesAsBase" />
+            <DxButton Text="انصراف" RenderStyle="ButtonRenderStyle.Secondary" Click="@CloseRoleConfirmPopup" />
+        </div>
     </FooterContentTemplate>
 </DxPopup>
 
@@ -632,5 +788,25 @@
         height: 100% !important;
         min-height: 0;
     }
+
+    .role-access-popup-body { height: calc(86vh - 112px); min-height: 0; overflow: hidden; padding: .75rem !important; }
+    .role-access-body { height: 100%; min-height: 0; display: flex; flex-direction: column; gap: .6rem; overflow: hidden; }
+    .role-access-tabs { flex: 0 0 auto; display:flex; align-items:center; gap:.45rem; flex-wrap:wrap; border-bottom:1px solid #edf2f7; padding-bottom:.5rem; }
+    .role-tab-btn { border:1px solid #dbe3ef; background:#f8fafc; color:#334155; border-radius:10px; padding:.35rem .8rem; font-size:.82rem; cursor:pointer; }
+    .role-tab-btn.active { background:#0d6efd; border-color:#0d6efd; color:#fff; }
+    .role-tab-btn:disabled { opacity:.45; cursor:not-allowed; }
+    .role-manage-layout { flex:1; min-height:0; display:grid; grid-template-columns:minmax(280px,.75fr) minmax(0,1.6fr); gap:.75rem; overflow:hidden; }
+    .role-list-panel, .role-detail-panel, .user-role-panel { min-height:0; overflow:hidden; border:1px solid #edf2f7; border-radius:14px; background:#fff; display:flex; flex-direction:column; }
+    .role-panel-title, .role-permission-actions { flex:0 0 auto; display:flex; justify-content:space-between; align-items:center; gap:.5rem; padding:.55rem .7rem; border-bottom:1px solid #edf2f7; }
+    .role-table-wrap { flex:1; min-height:0; overflow:auto; }
+    .role-table { font-size:.78rem; white-space:nowrap; margin-bottom:0; }
+    .role-table th, .role-table td { padding:.38rem .45rem; vertical-align:middle; }
+    .role-form-card { flex:0 0 auto; padding:.65rem; border-bottom:1px solid #edf2f7; background:#f8fafc; }
+    .role-form-card label { font-size:.76rem; color:#475569; margin-bottom:.15rem; }
+    .role-tree-scroll { flex:1; min-height:0; overflow:auto; padding:.5rem; }
+    .user-role-panel { gap:.6rem; padding:.7rem; }
+    .user-role-grid { flex:1; min-height:0; }
+    .role-popup-footer-actions { width:100%; display:flex; justify-content:center; align-items:center; gap:.5rem; flex-wrap:wrap; }
+    @@media(max-width: 1200px) { .role-manage-layout { grid-template-columns:1fr; overflow:auto; } .role-list-panel, .role-detail-panel { min-height:320px; } }
 
 </style>

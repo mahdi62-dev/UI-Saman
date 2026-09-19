@@ -1,0 +1,131 @@
+@page "/OperationRoom"
+@using BLL.Models
+@layout MainLayout
+
+<PageTitle>سامان سلامت - اتاق عمل</PageTitle>
+
+<div class="opr-page rtl">
+    <div class="card shadow opr-shell">
+        <div class="card-body opr-body">
+            <div class="opr-toolbar border-bottom">
+                <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain">
+                    <TitleTemplate>
+                        <div>
+                            <h6 class="title mb-0">اتاق عمل</h6>
+                            <small class="text-muted">صف بیماران رزروشده/پذیرش‌شده برای اتاق عمل بر اساس ساختار عملیاتی موجود HIS</small>
+                        </div>
+                    </TitleTemplate>
+                    <Items>
+                        <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-refresh" Tooltip="بارگذاری / جستجو" Click="@Search" />
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-enccur-profile" Tooltip="@ProfileTooltip" Click="@OpenPatientProfile" Enabled="@(_selectedPatient != null)" />
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-cash-enc" Tooltip="@CashEncTooltip" Click="@OpenCashEnc" Enabled="@(_selectedPatient != null)" />
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-daycare-discharge" Tooltip="@DischargeTooltip" Click="@OpenDischarge" Enabled="@(_selectedPatient != null)" />
+                    </Items>
+                </DxToolbar>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(_message))
+            {
+                <div class="alert @(_messageIsError ? "alert-danger" : "alert-info") py-2 my-2">@_message</div>
+            }
+
+            <div class="opr-filter-card">
+                <div class="row g-2 align-items-end">
+                    <div class="col-lg-2 col-md-3 col-sm-12">
+                        <label class="control-label">از تاریخ</label>
+                        <UI.Components.Shared.UC.UcDate @bind-SDateTime="@_date1" />
+                    </div>
+                    <div class="col-lg-2 col-md-3 col-sm-12">
+                        <label class="control-label">تا تاریخ</label>
+                        <UI.Components.Shared.UC.UcDate @bind-SDateTime="@_date2" />
+                    </div>
+                    <div class="col-lg-2 col-md-3 col-sm-12">
+                        <label class="control-label">وضعیت</label>
+                        <DxComboBox Data="@_statusList" @bind-Value="@_statusFilter" TextFieldName="Name" ValueFieldName="ID" />
+                    </div>
+                    <div class="col-lg-4 col-md-6 col-sm-12">
+                        <label class="control-label">جستجو</label>
+                        <input class="form-control form-control-sm" placeholder="کد پذیرش، کد ملی، نام..." value="@_searchText" @oninput="@SearchTextChanged" @onkeydown="@SearchKeyDown" />
+                    </div>
+                    <div class="col-lg-2 col-md-3 col-sm-12 d-grid">
+                        <DxButton Text="جستجو" RenderStyle="ButtonRenderStyle.Primary" Click="@Search" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="opr-kpi-row">
+                <div class="opr-kpi"><span>کل صف</span><strong>@_patientList.Count</strong></div>
+                <div class="opr-kpi"><span>در انتظار عمل</span><strong>@_patientList.Count(x => x.OprDoneCount == 0)</strong></div>
+                <div class="opr-kpi"><span>عمل ثبت‌شده</span><strong>@_patientList.Count(x => x.OprDoneCount > 0)</strong></div>
+                <div class="opr-kpi"><span>دارای برگه عمل</span><strong>@_patientList.Count(x => x.OprPageCount > 0)</strong></div>
+            </div>
+
+            <div class="opr-grid-panel">
+                <div class="opr-panel-title">
+                    <span>صف اتاق عمل</span>
+                    <small class="text-muted">فاز اول: نمایش صف و اتصال به مسیرهای موجود؛ ثبت کامل عمل در فاز بعد با منطق UcPageOpr ویندوزی انجام می‌شود.</small>
+                </div>
+                <div class="opr-table-wrap">
+                    <table class="table table-sm table-hover align-middle opr-table">
+                        <thead class="table-light">
+                        <tr>
+                            <th>کد پذیرش</th>
+                            <th>بیمار</th>
+                            <th>نوع پذیرش</th>
+                            <th>تاریخ پذیرش</th>
+                            <th>تاریخ رزرو عمل</th>
+                            <th>پزشک</th>
+                            <th>بخش</th>
+                            <th>برگه عمل</th>
+                            <th>مالی</th>
+                            <th>وضعیت</th>
+                            <th>منبع صف</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        @foreach (var p in _patientList)
+                        {
+                            <tr class="@PatientRowClass(p)" role="button" @onclick="@(() => SelectPatient(p))">
+                                <td><strong>@p.EncID</strong><br /><small class="text-muted">@p.EncStatusName</small></td>
+                                <td><strong>@p.FullName</strong><br /><small class="text-muted">@p.NationalCode</small></td>
+                                <td>@p.EncTypeName</td>
+                                <td>@p.StartDate</td>
+                                <td>@(!string.IsNullOrWhiteSpace(p.OprReserveDate) ? p.OprReserveDate : "-")</td>
+                                <td>@p.DrName</td>
+                                <td>@p.DepName</td>
+                                <td><span class="badge bg-info">@p.OprPageCount</span></td>
+                                <td><small>کل: @p.TotalAmount.ToString("N0")</small><br /><small>مانده: @p.RemainAmount.ToString("N0")</small></td>
+                                <td><span class="badge @(p.OprDoneCount > 0 ? "bg-success" : "bg-warning text-dark")">@p.QueueStatus</span></td>
+                                <td>@p.QueueSource</td>
+                            </tr>
+                        }
+                        @if (!_patientList.Any())
+                        {
+                            <tr><td colspan="11" class="text-center text-muted py-4">بیماری برای صف اتاق عمل یافت نشد.</td></tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .opr-page { height:100%; min-height:0; overflow:hidden; }
+    .opr-shell, .opr-body { height:100%; min-height:0; overflow:hidden; }
+    .opr-body { display:flex; flex-direction:column; padding:.75rem 1rem; }
+    .opr-toolbar, .opr-filter-card, .opr-kpi-row { flex:0 0 auto; }
+    .opr-filter-card { border:1px solid #edf2f7; border-radius:14px; background:#fff; padding:.65rem; margin:.65rem 0; }
+    .opr-kpi-row { display:grid; grid-template-columns:repeat(4,minmax(130px,1fr)); gap:.5rem; margin-bottom:.65rem; }
+    .opr-kpi { border:1px solid #edf2f7; border-radius:14px; padding:.65rem .75rem; background:#fff; display:flex; justify-content:space-between; align-items:center; }
+    .opr-kpi span { color:#64748b; font-size:.78rem; }
+    .opr-kpi strong { color:#0f766e; }
+    .opr-grid-panel { flex:1; min-height:0; overflow:hidden; border:1px solid #edf2f7; border-radius:14px; background:#fff; display:flex; flex-direction:column; }
+    .opr-panel-title { flex:0 0 auto; padding:.65rem .75rem; border-bottom:1px solid #edf2f7; display:flex; justify-content:space-between; gap:.5rem; align-items:center; font-weight:700; }
+    .opr-table-wrap { flex:1; min-height:0; overflow:auto; }
+    .opr-table { font-size:.76rem; white-space:nowrap; margin-bottom:0; }
+    .opr-table thead { position:sticky; top:0; z-index:1; }
+    .opr-table th, .opr-table td { padding:.4rem .48rem; vertical-align:middle; }
+    @@media(max-width:1200px) { .opr-page { overflow:auto; } .opr-kpi-row { grid-template-columns:repeat(2,minmax(130px,1fr)); } .opr-grid-panel { min-height:420px; } }
+</style>

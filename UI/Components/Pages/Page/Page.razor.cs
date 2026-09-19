@@ -1,4 +1,4 @@
-﻿using System.Data;
+using System.Data;
 using API.APP.HTML;
 using BLL;
 using BLL.Models;
@@ -615,6 +615,10 @@ public partial class Page : ComponentBase
 
         ServiceRegSave();
         _bllPage.PageAmountSave(_page.PageID);
+        // برای پذیرش‌های بستری/DayCare، بعد از ثبت خدمت مسیر محاسبه موجود ترخیص/صورتحساب دیتابیس اجرا می‌شود
+        // تا EncBill و EncBillSummary از SPهای عملیاتی خود سیستم به‌روز شوند؛ برای سرپایی دست نمی‌زنیم.
+        if (_AppDataState.EncCur.EncType is 1 or 2 || _AppDataState.DS.ModID is 1 or 7 or 3)
+            _bllCash.RecalculateEncBillSummary(_page.EncID, _AppDataState.Oper.OperPersID);
         _encSidebar.PageList(_page.PageCode);
 
         _ServiceRegList = _bllServiceReg.ServiceRegLoadList(1, _page.PageID);

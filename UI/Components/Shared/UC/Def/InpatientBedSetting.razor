@@ -18,10 +18,10 @@
                     </TitleTemplate>
                     <Items>
                         <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-delete" Tooltip="غیرفعال/حذف" Click="@DoDelete" Enabled="@CanDelete" />
-                        <DxToolbarItem IconCssClass="tb-icon tb-icon-inp-ward-add" Tooltip="بخش جدید" Click="@DoNewWard" />
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-inp-ward-add" Tooltip="بخش جدید" Click="@DoNewWard" Enabled="@CanAddWard" />
                         <DxToolbarItem IconCssClass="tb-icon tb-icon-inp-room-add" Tooltip="اتاق جدید زیر بخش انتخاب‌شده" Click="@DoNewRoom" Enabled="@CanAddRoom" />
                         <DxToolbarItem IconCssClass="tb-icon tb-icon-inp-bed-add" Tooltip="تخت جدید زیر اتاق انتخاب‌شده" Click="@DoNewBed" Enabled="@CanAddBed" />
-                        <DxToolbarItem IconCssClass="tb-icon tb-icon-inp-bedclass-add" Tooltip="تنظیم سرویس کلاس تخت" Click="@DoNewBedClass" />
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-inp-bedclass-add" Tooltip="کلاس تخت جدید" Click="@DoNewBedClass" Enabled="@CanAddBedClass" />
                         <DxToolbarItem IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره" Click="@DoSave" Enabled="@CanSave" />
                         <DxToolbarItem IconCssClass="tb-icon tb-icon-refresh" Tooltip="بارگذاری" Click="@LoadAll" />
                     </Items>
@@ -73,10 +73,10 @@
                 <main class="inp-bed-form-panel">
                     @if (_editType == EditType.None)
                     {
-                        <div class="alert alert-info">از درخت سمت راست یک آیتم را انتخاب کنید یا از تولبار، آیتم جدید بسازید.</div>
+                        <div class="alert alert-info">از درخت سمت راست «مرکز» را برای تعریف بخش/اتاق/تخت یا «کلاس‌های تخت» را برای تعریف کلاس و سرویس تخت انتخاب کنید.</div>
                     }
 
-                    @if (_bedClassList.Count > 0)
+                    @if (IsBedClassTreeContext && _bedClassList.Count > 0)
                     {
                         <div class="inp-form-card inp-bedclass-list-card mb-2">
                             <div class="d-flex justify-content-between align-items-center mb-2">
@@ -92,6 +92,8 @@
                                         <th>سرفصل سرویس</th>
                                         <th>ServiceCode</th>
                                         <th>نام سرویس</th>
+                                        <th>ودیعه الزامی</th>
+                                        <th>مبلغ ودیعه</th>
                                         <th>فعال</th>
                                     </tr>
                                     </thead>
@@ -106,6 +108,8 @@
                                             <td>@(!string.IsNullOrWhiteSpace(bc.ServiceCategoryName) ? bc.ServiceCategoryName : bc.ServiceCategory)</td>
                                             <td>@bc.ServiceCode</td>
                                             <td>@bc.ServiceName</td>
+                                            <td>@(bc.DepositIsRequired ? "بله" : "خیر")</td>
+                                            <td>@bc.DepositAmount.ToString("N0")</td>
                                             <td>@(bc.IsActive ? "بله" : "خیر")</td>
                                         </tr>
                                     }
@@ -169,11 +173,13 @@
                                 <div class="col-lg-3 col-md-6"><label>سرویس تخت‌روز</label><DxComboBox Data="@BedClassServiceList" Value="@_bedClass.ServiceCode" ValueChanged="@((int value) => OnBedClassServiceChanged(value))" TextFieldName="Name" ValueFieldName="ServiceCode" FilteringMode="DataGridFilteringMode.Contains" NullText="انتخاب سرویس" /></div>
                                 <div class="col-lg-2 col-md-4"><label>ServiceCode</label><InputNumber class="form-control form-control-sm" @bind-Value="_bedClass.ServiceCode" disabled /></div>
                                 <div class="col-lg-3 col-md-6"><label>نام سرویس بارگذاری‌شده</label><DxTextBox Text="@_bedClass.ServiceName" Enabled="false" /></div>
+                                <div class="col-lg-2 col-md-4"><label>مبلغ ودیعه پیش‌فرض</label><InputNumber class="form-control form-control-sm" @bind-Value="_bedClass.DepositAmount" /></div>
+                                <div class="col-lg-2 col-md-4 d-flex align-items-end"><DxCheckBox @bind-Checked="_bedClass.DepositIsRequired">ودیعه الزامی</DxCheckBox></div>
                                 <div class="col-lg-1 col-md-4"><label>ترتیب</label><InputNumber class="form-control form-control-sm" @bind-Value="_bedClass.SortID" /></div>
                                 <div class="col-lg-2 col-md-4 d-flex align-items-end"><DxCheckBox @bind-Checked="_bedClass.IsActive">فعال</DxCheckBox></div>
                                 <div class="col-12"><label>توضیحات</label><DxTextBox @bind-Text="_bedClass.Explain" /></div>
                             </div>
-                            <small class="text-muted">مبنای محاسبه تخت‌روز در ترخیص ServiceCategory + ServiceCode است؛ ServiceID فقط داخلی و از روی این دو مقدار پیدا می‌شود.</small>
+                            <small class="text-muted">مبنای محاسبه تخت‌روز در ترخیص ServiceCategory + ServiceCode است؛ ServiceID فقط داخلی و از روی این دو مقدار پیدا می‌شود. ودیعه و الزام آن در سطح کلاس تخت تعریف می‌شود و هنگام پذیرش روی تخت/صندلی DayCare کنترل می‌گردد.</small>
                         </div>
                     }
 
@@ -192,10 +198,14 @@
                                 <div class="col-lg-3 col-md-6"><label>سرویس تخت‌روز</label><DxComboBox Data="@BedServiceList" Value="@_bed.ServiceCode" ValueChanged="@((int value) => OnBedServiceChanged(value))" TextFieldName="Name" ValueFieldName="ServiceCode" FilteringMode="DataGridFilteringMode.Contains" NullText="سرویس تخت" /></div>
                                 <div class="col-lg-3 col-md-6"><label>نام سرویس بارگذاری‌شده</label><DxTextBox Text="@_bed.ServiceName" Enabled="false" /></div>
                                 <div class="col-lg-2 col-md-4"><label>وضعیت تخت</label><DxComboBox Data="@_bedStatusList" @bind-Value="_bed.BedStatus" TextFieldName="Name" ValueFieldName="ID" FilteringMode="DataGridFilteringMode.Contains" /></div>
+                                <div class="col-lg-2 col-md-4 d-flex align-items-end"><DxCheckBox @bind-Checked="_bed.UseDepositOverride">ودیعه اختصاصی تخت</DxCheckBox></div>
+                                <div class="col-lg-2 col-md-4"><label>مبلغ ودیعه اختصاصی</label><InputNumber class="form-control form-control-sm" @bind-Value="_bed.DepositAmountOverride" disabled="@(!_bed.UseDepositOverride)" /></div>
+                                <div class="col-lg-2 col-md-4"><label>ودیعه مؤثر</label><input class="form-control form-control-sm" value='@BedEffectiveDepositAmount.ToString("N0")' disabled /></div>
                                 <div class="col-lg-1 col-md-4"><label>ترتیب</label><InputNumber class="form-control form-control-sm" @bind-Value="_bed.SortID" /></div>
                                 <div class="col-lg-2 col-md-4 d-flex align-items-end"><DxCheckBox @bind-Checked="_bed.IsActive">فعال</DxCheckBox></div>
                                 <div class="col-12"><label>توضیحات</label><DxTextBox @bind-Text="_bed.Explain" /></div>
                             </div>
+                            <small class="text-muted">اگر «ودیعه اختصاصی تخت» فعال نباشد، مبلغ ودیعه از کلاس تخت خوانده می‌شود. الزام پرداخت ودیعه همچنان از کلاس تخت کنترل می‌شود تا قانون واحد و قابل مدیریت باشد.</small>
                         </div>
                     }
                 </main>
@@ -287,7 +297,9 @@
     .inp-tree-room .inp-tree-node-icon, .tb-icon-inp-room-add { -webkit-mask-image: url("/images/icons/home.svg"); mask-image: url("/images/icons/home.svg"); }
     .inp-tree-bed .inp-tree-node-icon, .tb-icon-inp-bed-add { -webkit-mask-image: url("/images/icons/hospital-reception.svg"); mask-image: url("/images/icons/hospital-reception.svg"); }
     .inp-tree-bedclass .inp-tree-node-icon, .inp-tree-bedclass-root .inp-tree-node-icon, .tb-icon-inp-bedclass-add { -webkit-mask-image: url("/images/icons/level.svg"); mask-image: url("/images/icons/level.svg"); }
-    .inp-tree-root:not(.inp-tree-bedclass-root) .inp-tree-node-icon { -webkit-mask-image: url("/images/icons/list.svg"); mask-image: url("/images/icons/list.svg"); }
+    .inp-tree-center-root { color: #0f766e !important; background: #ccfbf1; }
+    .inp-tree-center-root .inp-tree-node-icon { -webkit-mask-image: url("/images/icons/home.svg"); mask-image: url("/images/icons/home.svg"); }
+    .inp-tree-root:not(.inp-tree-bedclass-root):not(.inp-tree-center-root) .inp-tree-node-icon { -webkit-mask-image: url("/images/icons/list.svg"); mask-image: url("/images/icons/list.svg"); }
 
     .inp-tree-context-menu { position: fixed; z-index: 9999; min-width: 230px; background: #fff; border: 1px solid #dbe3ef; border-radius: 12px; box-shadow: 0 14px 35px rgba(15, 23, 42, .18); padding: .35rem; direction: rtl; }
     .inp-tree-context-title { font-size: .72rem; color: #64748b; padding: .35rem .55rem; border-bottom: 1px solid #edf2f7; margin-bottom: .25rem; }

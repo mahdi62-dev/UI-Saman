@@ -1,4 +1,4 @@
-﻿@page "/enc/{param?}"
+@page "/enc/{param?}"
 @page "/EncDayCare/{param?}"
 @using APP
 @*جدید کردن پذیرش با دکمه تولبار بالا*@
@@ -7,7 +7,7 @@
 
 <PageTitle>سامان نوین/فرم پذیرش</PageTitle>
 
-<div class="container-fluid">
+<div class="container-fluid enc-modern-page @(IsDayCareAdmission ? "enc-mode-daycare" : (IsInpatientAdmission ? "enc-mode-inpatient" : "enc-mode-outpatient"))">
 <div class="row">
     <div class="col-lg-12 col-md-12 col-sm-12 mb-3">
         <div class="card shadow">
@@ -15,7 +15,10 @@
                 <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain" Title="سامان سلامت">
 
                     <TitleTemplate>
-                        <h6 class="title">فرم پذیرش</h6>
+                        <div>
+                            <h6 class="title mb-0">@(IsDayCareAdmission ? "پذیرش DayCare" : (IsInpatientAdmission ? "پذیرش بستری" : "فرم پذیرش"))</h6>
+                            <small class="text-muted">@(IsDayCareAdmission ? "پذیرش روزانه، ودیعه، مسیر بخش و امکان رزرو اتاق عمل" : "ثبت اطلاعات پذیرش بیمار")</small>
+                        </div>
                     </TitleTemplate>
 
                     <Items>
@@ -42,8 +45,26 @@
     </div>
 </div>
 
-<div class="row">
-<div class="col-lg-9 col-md-12 col-sm-12 mb-3  stretch-card">
+@if (IsInpatientLikeAdmission)
+{
+    <div class="enc-summary-strip">
+        <div class="enc-summary-main">
+            <span class="enc-summary-avatar">@((!string.IsNullOrWhiteSpace(enc.FirstName) ? enc.FirstName[..1] : "ب"))</span>
+            <div>
+                <strong>@(string.IsNullOrWhiteSpace(enc.FirstName + enc.LastName) ? "بیمار جدید" : $"{enc.FirstName} {enc.LastName}")</strong>
+                <small>کد ملی: @(string.IsNullOrWhiteSpace(enc.NationalCode) ? "-" : enc.NationalCode) | سن: @enc.Age | پزشک: @(string.IsNullOrWhiteSpace(enc.DrName) ? "-" : enc.DrName)</small>
+            </div>
+        </div>
+        <div class="enc-summary-badges">
+            <span class="badge bg-primary">@(IsDayCareAdmission ? "DayCare / بستری موقت" : "بستری")</span>
+            <span class="badge @(string.IsNullOrWhiteSpace(enc.OprReserveDate) ? "bg-secondary" : "bg-warning text-dark")">@(string.IsNullOrWhiteSpace(enc.OprReserveDate) ? "مسیر عادی" : "دارای رزرو اتاق عمل")</span>
+            <span class="badge bg-info text-dark">@(IsDayCareAdmission ? "ورود به لیست انتظار بخش" : "پذیرش بستری")</span>
+        </div>
+    </div>
+}
+
+<div class="row enc-top-grid">
+<div class="col-lg-9 col-md-12 col-sm-12 mb-3  stretch-card enc-main-info-col">
     <div class="card shadow">
         <div class="card-body">
             @*<DxFormLayout CssClass="w-100">
@@ -252,7 +273,7 @@
 </div>
 
 
-<div class="col-lg-3 col-md-12 col-sm-12 mb-3">
+<div class="col-lg-3 col-md-12 col-sm-12 mb-3 enc-contact-col">
     <div class="card shadow">
         <div class="card-body">
             <div class="row">
@@ -644,6 +665,19 @@
                                 </div>
                             }
 
+                            @* تاریخ رزرو اتاق عمل: مسیر اختیاری برای ورود همزمان بیمار DayCare به صف اتاق عمل بدون تغییر ساختار دیتابیس *@
+                            @if (EffectiveOprReserveDateVisible)
+                            {
+                                <div class="seven-cols col-lg-1 col-md-4 col-sm-12 mt-2">
+                                    <label class="control-label">@EffectiveOprReserveDateCaption</label>
+                                    <UI.Components.Shared.UC.UcDateTime @bind-SDateTime="@enc.OprReserveDate" />
+                                    @if (IsDayCareAdmission)
+                                    {
+                                        <small class="text-muted">در صورت تکمیل، بیمار در صف اتاق عمل نمایش داده می‌شود.</small>
+                                    }
+                                </div>
+                            }
+
                             @* ─── جراح ساده (ادامه در همان ردیف بالا) ─── *@
                             @if (uiSDrFixAmountVisible)
                             {
@@ -909,6 +943,152 @@
 
 </div>
 
+
+<style>
+    .enc-modern-page {
+        height: calc(100vh - 78px);
+        max-height: calc(100vh - 78px);
+        overflow: auto;
+        padding: .65rem .85rem;
+        background: #f8fafc;
+    }
+
+    .enc-modern-page > .row { margin-left: 0; margin-right: 0; }
+
+    .enc-modern-page .card {
+        border: 1px solid #e8eef7;
+        border-radius: 16px;
+        box-shadow: 0 10px 28px rgba(15, 23, 42, .06) !important;
+        overflow: hidden;
+    }
+
+    .enc-modern-page .card-body { padding: .75rem .9rem; }
+
+    .enc-modern-page h6.title,
+    .enc-modern-page .card-description {
+        width: 100%;
+        margin: 0 0 .55rem 0;
+        padding: .45rem .65rem;
+        border-radius: 12px;
+        background: linear-gradient(90deg, #eff6ff, #ffffff);
+        border: 1px solid #dbeafe;
+        color: #1e40af;
+        font-weight: 800;
+        font-size: .86rem;
+    }
+
+    .enc-mode-daycare h6.title,
+    .enc-mode-daycare .card-description {
+        background: linear-gradient(90deg, #ecfeff, #ffffff);
+        border-color: #a5f3fc;
+        color: #0e7490;
+    }
+
+    .enc-modern-page label.control-label,
+    .enc-modern-page label {
+        font-size: .73rem;
+        color: #475569;
+        margin-bottom: .12rem;
+        font-weight: 600;
+    }
+
+    .enc-modern-page .dxbl-text-edit,
+    .enc-modern-page .dxbl-combobox,
+    .enc-modern-page .form-control {
+        min-height: 28px !important;
+        height: 28px !important;
+        font-size: .76rem !important;
+        border-radius: 8px !important;
+    }
+
+    .enc-summary-strip {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: .75rem;
+        margin: 0 0 .65rem 0;
+        padding: .65rem .85rem;
+        border: 1px solid #bae6fd;
+        border-radius: 16px;
+        background: linear-gradient(90deg, #f0f9ff, #ffffff);
+        box-shadow: 0 8px 22px rgba(14, 116, 144, .07);
+    }
+
+    .enc-summary-main { display: flex; align-items: center; gap: .65rem; min-width: 0; }
+    .enc-summary-main strong { color: #0f172a; font-size: .92rem; }
+    .enc-summary-main small { display: block; color: #64748b; font-size: .75rem; margin-top: .1rem; }
+    .enc-summary-avatar {
+        width: 34px;
+        height: 34px;
+        border-radius: 12px;
+        background: #0891b2;
+        color: #fff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+        flex: 0 0 auto;
+    }
+    .enc-summary-badges { display: flex; gap: .35rem; flex-wrap: wrap; justify-content: flex-end; }
+
+    .enc-top-grid { align-items: stretch; }
+    .enc-main-info-col > .card,
+    .enc-contact-col > .card { height: 100%; }
+
+    .enc-modern-page .seven-cols,
+    .enc-modern-page .col-lg-5ths,
+    .enc-modern-page .col-lg-6,
+    .enc-modern-page .col-lg-2,
+    .enc-modern-page .col-md-4,
+    .enc-modern-page .col-sm-12 { padding-left: .38rem; padding-right: .38rem; }
+
+    .enc-modern-page .alert-info {
+        border: 1px solid #a5f3fc;
+        border-radius: 12px;
+        background: #ecfeff;
+        color: #155e75;
+    }
+
+    .enc-mode-daycare .border-info {
+        border-color: #22d3ee !important;
+        box-shadow: 0 10px 30px rgba(6, 182, 212, .12) !important;
+    }
+
+    .enc-mode-daycare .border-info .card-body > .row {
+        row-gap: .15rem;
+    }
+
+    .enc-mode-daycare .border-info h6.card-description.mt-3 {
+        margin-top: .75rem !important;
+        cursor: default;
+        background: #f8fafc;
+        border-color: #e2e8f0;
+        color: #334155;
+    }
+
+    .enc-mode-daycare .border-info h6.card-description.mt-3::after {
+        content: "  • اطلاعات تکمیلی";
+        color: #94a3b8;
+        font-size: .68rem;
+        font-weight: 500;
+    }
+
+    .enc-mode-daycare .border-info .col-lg-2[hidden],
+    .enc-mode-daycare .border-info .col-lg-4[hidden],
+    .enc-mode-daycare .border-info .col-12[hidden] { display: none !important; }
+
+    .enc-modern-page .sticky-save-hint {
+        position: sticky;
+        bottom: .5rem;
+        z-index: 2;
+    }
+
+    @@media(max-width: 1200px) {
+        .enc-modern-page { height: auto; max-height: none; overflow: auto; }
+        .enc-summary-strip { flex-direction: column; align-items: stretch; }
+        .enc-summary-badges { justify-content: flex-start; }
+    }
+</style>
 
 <DxPopup @bind-Visible="@PopupPatientSearchVisible"
          ShowFooter="true"

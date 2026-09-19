@@ -1,4 +1,4 @@
-﻿<div>
+<div>
 
     <DxPopup @bind-Visible="@PopupVisible"
              ShowFooter="true"
@@ -27,7 +27,7 @@
 
         <FooterContentTemplate Context="Context">
             <DxButton CssClass="popup-demo-events-button m-2" RenderStyle="ButtonRenderStyle.Primary" Text="@ButtonText1" Click="@(e => DoButton(true))"/>
-            @if (!IsWarningMessage)
+            @if (!IsWarningMessage && !string.IsNullOrWhiteSpace(ButtonText2))
             {
                 <DxButton CssClass="popup-demo-events-button m-2" RenderStyle="ButtonRenderStyle.Secondary" Text="@ButtonText2" Click="@(e => DoButton(false))"/>
             }

@@ -1,7 +1,5 @@
-﻿using System.Data;
-using API.APP.HTML;
-using APP;
-using BLL;
+using API.APP;
+using BLL.Models;
 using DevExpress.Blazor;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
@@ -12,475 +10,521 @@ namespace UI.Components.Pages.Cash;
 
 public partial class CashEnc : ComponentBase
 {
+    private readonly BLL.Cash _bllCash = new();
+    private readonly BLL.ADR _bllADR = new();
+    private readonly BLL.CashReceiptTemplateSettingBLL _bllReceiptTemplate = new();
+    private readonly SDate _sDate = new();
+
     protected string PageTitle = "/ صندوق بستری";
-    private IReadOnlyList<object> SelectedGridRows { get; set; }
+    protected string _date1 = "";
+    protected string _date2 = "";
+    protected string _searchText = "";
+    protected string _message = "";
+    protected bool _messageIsError;
+    protected bool _showSettled;
+    protected int _paymentMode = 0; // 0=همه، 1=بیماران/قبض‌ها، 2=ودیعه‌های در انتظار
+    private int _messageVersion;
 
-    private IGrid MyGrid { get; set; }
-    private IGrid GridCashWait { get; set; }
+    protected List<CashEncPatient> _patientList = new();
+    protected CashEncPatient? _selectedPatient;
+    protected List<CashEncPage> _pageList = new();
+    protected List<BLL.Models.Cash> _cashList = new();
+    protected List<CashEncReceiptGroup> _receiptGroupList = new();
+    protected BLL.Models.Cash _cash = new();
+    protected BLL.Models.CashReceiptTemplateSetting _receiptTemplate = new();
+    protected CashEncReceiptGroup? _selectedReceiptGroup;
+    protected bool _receiptPopupVisible;
 
-    #region Enc
+    protected List<ADR> AdrPayTypeList = new();
+    protected List<ADR> AdrBankList = new();
+    protected List<ADR> AdrPayGroupList = new();
+    protected List<ADR> PaymentModeList = new()
+    {
+        new ADR { ID = 0, Name = "همه" },
+        new ADR { ID = 1, Name = "بیماران و سوابق قبض" },
+        new ADR { ID = 2, Name = "ودیعه‌های در انتظار" }
+    };
 
-    protected BLL.Enc _bllEnc = new();
-    protected AppDataState _bllUser = new();
+    protected bool IsAllMode => _paymentMode == 0;
+    protected bool IsDepositMode => _paymentMode == 2;
+    protected bool IsRefundMode => _paymentMode == 3;
+    protected bool IsDepositWorkMode => IsDepositMode || (IsAllMode && _selectedPatient?.DepositRequired == true && (_selectedPatient?.DepositRemainAmount ?? 0) > 0 && (_selectedPatient?.PageCount ?? 0) == 0);
+    protected string SavePaymentButtonText => IsRefundMode ? "ثبت استرداد" : (IsDepositWorkMode ? "ثبت ودیعه" : "ثبت پرداخت");
+    protected bool HasValidPaymentLookup => _cash.PayGroup > 0 && _cash.PayType > 0 && (_cash.Bank ?? 0) > 0;
+    protected bool CanSaveCash => _selectedPatient != null
+                                 && HasValidPaymentLookup
+                                 && _cash.PayAmount > 0
+                                 && Can(IsRefundMode ? "Cash.Enc.Refund.Save" : (IsDepositWorkMode ? "Cash.Enc.Deposit.Save" : "Cash.Enc.Save"))
+                                 && (IsRefundMode ? _selectedPatient.RefundableAmount > 0 : (IsDepositWorkMode ? _selectedPatient.DepositRemainAmount > 0 : SelectedRemainAmount > 0));
+    // مبالغ صندوق از دیتابیس/SP/Viewهای موجود خوانده می‌شود؛ محاسبه مالی در سورس انجام نمی‌دهیم.
+    protected long SelectedRemainAmount => IsRefundMode
+        ? (_selectedPatient?.RefundableAmount ?? 0)
+        : (IsDepositWorkMode ? (_selectedPatient?.DepositRemainAmount ?? 0) : (_selectedPatient?.RemainAmount ?? 0));
+    protected long TotalRemainAmount => IsDepositWorkMode || IsRefundMode ? 0 : (_selectedPatient?.RemainAmount ?? _pageList.Sum(x => x.RemainAmount));
+    protected long TotalAmount => _selectedPatient?.TotalAmount ?? _pageList.Sum(x => x.TotalAmount);
+    protected long TotalPayAmount => IsDepositWorkMode || IsRefundMode ? 0 : (_selectedPatient?.NetCashAmount ?? 0);
+    protected long TotalDiscountAmount => _selectedPatient?.DiscountAmount ?? _pageList.Sum(x => x.DiscountAmount);
+    protected long TotalPatientAmount => _selectedPatient?.PatientAmount ?? _pageList.Sum(x => x.PatientAmount);
 
-    private readonly BLL.Enc _bllEncList = new();
-    private BLL.Models.Enc enc = new();
+    protected string SelectAllPagesTooltip => _selectedPatient == null
+        ? "انتخاب همه برگه‌های مانده‌دار: ابتدا بیمار را انتخاب کنید"
+        : (IsDepositWorkMode ? "انتخاب همه برگه‌های مانده‌دار: بیمار در حالت ودیعه است" : (IsRefundMode ? "انتخاب همه برگه‌های مانده‌دار: در حالت استرداد مجاز نیست" : "انتخاب همه برگه‌های مانده‌دار"));
+    protected string ClearPagesTooltip => _selectedPatient == null
+        ? "حذف انتخاب برگه‌ها: ابتدا بیمار را انتخاب کنید"
+        : (IsDepositWorkMode ? "حذف انتخاب برگه‌ها: بیمار در حالت ودیعه است" : (IsRefundMode ? "حذف انتخاب برگه‌ها: در حالت استرداد مجاز نیست" : "حذف انتخاب برگه‌ها"));
+    protected string SavePaymentTooltip
+    {
+        get
+        {
+            var title = IsRefundMode ? "ثبت استرداد" : (IsDepositWorkMode ? "ثبت ودیعه" : "ثبت پرداخت");
+            if (_selectedPatient == null) return title + ": ابتدا بیمار را انتخاب کنید";
+            if (!HasValidPaymentLookup) return title + ": گروه، نحوه پرداخت و بانک/صندوق را انتخاب کنید";
+            if (_cash.PayAmount <= 0) return title + ": مبلغ معتبر نیست";
+            if (IsRefundMode && _selectedPatient.RefundableAmount <= 0) return title + ": مبلغ قابل استرداد وجود ندارد";
+            if (IsDepositWorkMode && _selectedPatient.DepositRemainAmount <= 0) return title + ": مانده ودیعه وجود ندارد";
+            if (!IsDepositWorkMode && !IsRefundMode && SelectedRemainAmount <= 0) return title + ": مانده قابل دریافت وجود ندارد";
+            return title;
+        }
+    }
 
-    protected int _SelectedValueEnc;
+    protected long EffectivePageRemain(CashEncPage page) => page?.RemainAmount ?? 0;
 
-    [Parameter] public bool Enabled { get; set; } = true;
+    protected string EffectivePageStatus(CashEncPage page) => EffectivePageRemain(page) <= 0 ? "تسویه" : "مانده‌دار";
 
-    [Parameter] public bool IsPage { get; set; }
-
-    [Parameter] public bool IsDrDesk1 { get; set; }
-
-    [Parameter] public bool IsEncCur { get; set; }
-
-    [Parameter] public BLL.Models.Enc Enc { get; set; }
-
-    [Parameter] public EventCallback<BLL.Models.Enc> EncChanged { get; set; }
-
+    private IGrid GridPatients { get; set; }
+    private IGrid GridPages { get; set; }
+    private IGrid GridReceipts { get; set; }
 
     protected override void OnInitialized()
     {
-        if (_AppDataState.EncCur.EncID == 0) EncNavigate(100); //EncLast
-        LoadCashWaitLiast();
+        if (!Can("Page.CashEnc.View") && _AppDataState.Oper.OperPersID != 1)
+        {
+            ShowMessage("شما دسترسی مشاهده صندوق بستری را ندارید.", true);
+            return;
+        }
+
+        _AppDataState.DS.ModID = 2;
+        _AppDataState.DS.DepID = 0;
+        _AppDataState.NotifyStateChanged();
+
+        var today = _sDate.ShamsiDate().Substring(0, 10);
+        _date2 = today;
+        _date1 = today.Length >= 8 ? today.Substring(0, 8) + "01" : today;
 
         AdrPayTypeList = _bllADR.GetAdrList("PayType", null);
         AdrBankList = _bllADR.GetAdrList("Bank", "IsDisable=0");
-        AdrPayGroupList = _bllADR.GetAdrList("PayGroup", null);
+        AdrPayGroupList = _bllADR.GetAdrList("PayGroup", "IsDisable=0");
+        LoadReceiptTemplate();
 
-        PageList(_AppDataState.PageCur.PageCode);
+        NewCash();
+        Search();
     }
 
-    protected void EncID_keyup(KeyboardEventArgs e)
+    protected bool Can(string permissionKey) => _AppDataState.HasPermission(permissionKey);
+
+    protected void Search()
     {
-        if (e.Key == "Enter")
-            EncSearch(0);
-    }
-
-    public void EncSearch(int encID)
-    {
-        if (!Enabled) return;
-
-        var pageCode = 0;
-
-        if (encID > 0) pageCode = _AppDataState.PageCur.PageCode;
-
-        if (encID == 0) encID = _AppDataState.EncCur.EncID;
-
-        _AppDataState.EncCur = new BLL.Models.Enc();
-
-        _AppDataState.EncCur.CRUD = 1;
-        _AppDataState.EncCur.EncID = encID;
-        _AppDataState.EncCur = _bllEncList.EncCRUD(_AppDataState.EncCur);
-
-
-        if (_AppDataState.EncCur.EncID == 0) EncNavigate(100); //EncLast
-    }
-
-    public void EncNavigate(int FuncType)
-    {
-        if (!Enabled) return;
-
-        var encIdOld = _AppDataState.EncCur.EncID;
-
-        _AppDataState.EncCur = new BLL.Models.Enc();
-
-        _AppDataState.EncCur.EncID = encIdOld;
-
-        _AppDataState.EncCur.CRUD = 1;
-        //_AppDataState.EncCur.ModID = _AppDataState.DS.ModID;
-        _AppDataState.EncCur.FuncType = FuncType;
-
-        _AppDataState.EncCur = _bllEnc.EncCRUD(_AppDataState.EncCur);
-    }
-
-    #endregion
-
-    #region Page
-
-    private List<BLL.Models.Page> _pageList = new();
-    private int _pageRecNo;
-
-    public void PageList(int PageCode)
-    {
-        _AppDataState.PageCur = new BLL.Models.Page();
-
-        _AppDataState.PageCur.EncID = _AppDataState.EncCur.EncID;
-
-        _pageList = _bllPage.PageList(_AppDataState.PageCur);
-
-        if (_pageList.Count > 0)
+        try
         {
-            if (PageCode == 0)
+            _selectedPatient = null;
+            _pageList = new();
+            _cashList = new();
+            _patientList = IsAllMode
+                ? _bllCash.CashEncAllPatientList(_date1, _date2, _searchText)
+                : (IsRefundMode
+                    ? _bllCash.CashEncRefundPatientList(_date1, _date2, _searchText, _showSettled)
+                    : (IsDepositMode
+                        ? _bllCash.CashEncDepositRequestList(_date1, _date2, _searchText, _showSettled)
+                        : _bllCash.CashEncPatientList(_date1, _date2, _searchText, _showSettled)));
+            if (_patientList.Count == 0) ShowMessage(IsAllMode ? "بیمار بستری/DayCare دارای برگه یا قبض برای نمایش یافت نشد." : (IsRefundMode ? "بیمار دارای مبلغ قابل استرداد یافت نشد." : (IsDepositMode ? "درخواست ودیعه‌ای برای نمایش یافت نشد." : "بیمار مانده‌دار بستری/DayCare برای نمایش یافت نشد.")), false);
+            else ClearMessage();
+        }
+        catch (Exception ex)
+        {
+            _patientList = new();
+            ShowMessage("خطا در خواندن لیست صندوق بستری: " + ex.Message, true);
+        }
+    }
+
+    protected void SelectPatient(CashEncPatient patient)
+    {
+        _selectedPatient = patient;
+        LoadSelectedPatientData();
+    }
+
+    private void LoadSelectedPatientData()
+    {
+        if (_selectedPatient == null) return;
+        try
+        {
+            // قبل از نمایش جزئیات صندوق، Summary بیمار را با پروسیجر موجود دیتابیس تازه می‌کنیم؛
+            // محاسبه‌ای در سورس انجام نمی‌شود.
+            _bllCash.RecalculateEncBillSummary(_selectedPatient.EncID, _AppDataState.Oper.OperPersID);
+            RefreshSelectedPatientFinancialSnapshot();
+            _pageList = (IsDepositWorkMode || IsRefundMode) ? new List<CashEncPage>() : _bllCash.CashEncPageList(_selectedPatient.EncID);
+            _cashList = _bllCash.CashEncReceiptList(_selectedPatient.EncID);
+            _receiptGroupList = _bllCash.CashEncReceiptGroupList(_selectedPatient.EncID);
+            NewCash();
+            _cash.PayAmount = SelectedRemainAmount;
+            GridPages?.Reload();
+            GridReceipts?.Reload();
+        }
+        catch (Exception ex)
+        {
+            ShowMessage("خطا در خواندن برگه‌ها/قبض‌های بیمار: " + ex.Message, true);
+        }
+    }
+
+    private void RefreshSelectedPatientFinancialSnapshot()
+    {
+        if (_selectedPatient == null) return;
+        try
+        {
+            var refreshed = IsAllMode
+                ? _bllCash.CashEncAllPatientList(_date1, _date2, _selectedPatient.EncID.ToString()).FirstOrDefault(x => x.EncID == _selectedPatient.EncID)
+                : (IsDepositMode
+                    ? _bllCash.CashEncDepositRequestList(_date1, _date2, _selectedPatient.EncID.ToString(), true).FirstOrDefault(x => x.EncID == _selectedPatient.EncID)
+                    : _bllCash.CashEncPatientList(_date1, _date2, _selectedPatient.EncID.ToString(), true).FirstOrDefault(x => x.EncID == _selectedPatient.EncID));
+            if (refreshed != null)
+                _selectedPatient = refreshed;
+        }
+        catch
+        {
+            // اگر Refresh Snapshot انجام نشد، همان انتخاب قبلی حفظ می‌شود.
+        }
+    }
+
+    protected void TogglePage(CashEncPage row, bool value)
+    {
+        row.Selected = value;
+        _cash.PayAmount = SelectedRemainAmount;
+    }
+
+    protected void SelectAllRemainPages()
+    {
+        foreach (var p in _pageList)
+            p.Selected = p.RemainAmount > 0;
+        _cash.PayAmount = SelectedRemainAmount;
+    }
+
+    protected void ClearPageSelection()
+    {
+        foreach (var p in _pageList)
+            p.Selected = false;
+        _cash.PayAmount = 0;
+    }
+
+    private void LoadReceiptTemplate()
+    {
+        try
+        {
+            _receiptTemplate = _bllReceiptTemplate.LoadDefault("CashEnc");
+        }
+        catch
+        {
+            _receiptTemplate = new BLL.Models.CashReceiptTemplateSetting
             {
-                _pageRecNo = _pageList.Count - 1;
-                PageNavigate(100); // PageLast
-            }
+                TemplateName = "قبض صندوق بستری",
+                PaperSize = "Thermal80",
+                WidthMm = 80,
+                MarginTopMm = 2,
+                MarginRightMm = 2,
+                MarginBottomMm = 2,
+                MarginLeftMm = 2,
+                FontName = "Tahoma",
+                FontSize = 11,
+                ShowLogo = true,
+                LogoPath = "images/logo-mini.png",
+                LogoWidthMm = 16,
+                CenterName = "سامان سلامت",
+                FooterText = "با تشکر از مراجعه شما",
+                ShowPageDetails = true,
+                ShowOperatorName = true,
+                ShowPrintDate = true,
+                Copies = 1
+            };
+        }
+    }
 
-            else
+    protected string ReceiptStyle => $"width:{Math.Max(_receiptTemplate.WidthMm, 40)}mm;min-height:{(_receiptTemplate.HeightMm > 0 ? _receiptTemplate.HeightMm + "mm" : "auto")};font-family:{_receiptTemplate.FontName};font-size:{_receiptTemplate.FontSize}px;padding:{_receiptTemplate.MarginTopMm}mm {_receiptTemplate.MarginRightMm}mm {_receiptTemplate.MarginBottomMm}mm {_receiptTemplate.MarginLeftMm}mm;";
+
+    protected string ReceiptPopupWidth => _receiptTemplate.PaperSize switch
+    {
+        "Thermal58" => "520px",
+        "Thermal80" => "620px",
+        "A5" => "82vw",
+        "A4" => "94vw",
+        _ => _receiptTemplate.WidthMm >= 140 ? "94vw" : "70vw"
+    };
+
+    protected string ReceiptPopupHeight => _receiptTemplate.PaperSize is "A5" or "A4" ? "92vh" : "78vh";
+
+    protected string ReceiptPrintPageSize => _receiptTemplate.PaperSize switch
+    {
+        "Thermal58" => "58mm auto",
+        "Thermal80" => "80mm auto",
+        "A5" => "A5 portrait",
+        "A4" => "A4 portrait",
+        _ => $"{Math.Max(_receiptTemplate.WidthMm, 40)}mm {(_receiptTemplate.HeightMm > 0 ? _receiptTemplate.HeightMm + "mm" : "auto")}"
+    };
+
+    protected MarkupString ReceiptPrintStyleMarkup => new($"<style>@media print {{ @page {{ size: {ReceiptPrintPageSize}; margin: 0; }} body * {{ visibility:hidden; }} #cashEncReceiptPrint, #cashEncReceiptPrint * {{ visibility:visible; }} #cashEncReceiptPrint {{ position:absolute; top:0; right:0; left:0; width:{Math.Max(_receiptTemplate.WidthMm, 40)}mm; box-shadow:none; }} }}</style>");
+
+    protected void NewCash()
+    {
+        _cash = new BLL.Models.Cash
+        {
+            CashDate = _sDate.ShamsiDate(),
+            PayType = 0,
+            PayGroup = IsDepositWorkMode ? GetDefaultDepositPayGroupID() : 0,
+            Bank = 0,
+            PayAmount = SelectedRemainAmount,
+            Note = IsRefundMode ? "استرداد/عودت وجه به بیمار" : (IsDepositWorkMode ? "دریافت ودیعه بستری/DayCare" : "دریافت صندوق بستری")
+        };
+    }
+
+    private int GetDefaultDepositPayGroupID()
+    {
+        // فقط برای روال ودیعه، گروه پرداخت به صورت پیش‌فرض روی گزینه‌ای با عنوان «ودیعه» قرار می‌گیرد.
+        // اگر چنین گزینه‌ای در ADR/PayGroup تعریف نشده باشد، مقدار صفر می‌ماند تا کاربر خودش انتخاب کند.
+        return AdrPayGroupList
+                   .FirstOrDefault(x => !string.IsNullOrWhiteSpace(x.Name) && x.Name.Contains("ودیعه", StringComparison.OrdinalIgnoreCase))
+                   ?.ID ?? 0;
+    }
+
+    protected void SavePayment()
+    {
+        if (_selectedPatient == null)
+        {
+            ShowMessage("ابتدا بیمار را انتخاب کنید.", true);
+            return;
+        }
+        if (!HasValidPaymentLookup)
+        {
+            ShowMessage("قبل از ثبت، انتخاب گروه پرداخت، نحوه پرداخت و بانک/صندوق الزامی است.", true);
+            return;
+        }
+        if (!Can(IsRefundMode ? "Cash.Enc.Refund.Save" : (IsDepositWorkMode ? "Cash.Enc.Deposit.Save" : "Cash.Enc.Save")))
+        {
+            ShowMessage(IsRefundMode ? "شما دسترسی ثبت استرداد/عودت وجه را ندارید." : (IsDepositWorkMode ? "شما دسترسی ثبت ودیعه را ندارید." : "شما دسترسی ثبت پرداخت صندوق بستری را ندارید."), true);
+            return;
+        }
+        if (!CanSaveCash)
+        {
+            ShowMessage(IsRefundMode ? "مبلغ قابل استرداد/عودت برای بیمار انتخاب‌شده وجود ندارد یا مبلغ معتبر نیست." : (IsDepositWorkMode ? "ودیعه مانده‌دار برای ثبت انتخاب نشده است یا مبلغ معتبر نیست." : "برگه مانده‌دار انتخاب نشده است یا مبلغ معتبر نیست."), true);
+            return;
+        }
+        if (_cash.PayAmount <= 0)
+        {
+            ShowMessage("مبلغ پرداخت معتبر نیست.", true);
+            return;
+        }
+        if (_cash.PayAmount > SelectedRemainAmount)
+        {
+            ShowMessage(IsDepositWorkMode ? $"مبلغ پرداخت از مانده ودیعه بیشتر است. مانده ودیعه: {SelectedRemainAmount:N0}" : $"مبلغ پرداخت از مانده برگه‌های انتخاب‌شده بیشتر است. مانده انتخاب‌شده: {SelectedRemainAmount:N0}", true);
+            return;
+        }
+
+        try
+        {
+            var encID = _selectedPatient.EncID;
+            var oldGroupIDs = _receiptGroupList.Select(x => x.CashGroupID).ToHashSet();
+            var ids = (IsDepositWorkMode || IsRefundMode) ? new List<int>() : _pageList.Where(x => x.Selected && x.RemainAmount > 0).Select(x => x.PageID).ToList();
+            var result = IsRefundMode
+                ? _bllCash.CashEncRefundSave(encID, _cash, _AppDataState.Oper.OperPersID)
+                : (IsDepositWorkMode
+                    ? _bllCash.CashEncDepositSave(encID, _cash, _AppDataState.Oper.OperPersID)
+                    : _bllCash.CashEncPaymentSave(encID, ids, _cash, _AppDataState.Oper.OperPersID));
+            var isSuccess = IsSuccessfulSaveResult(result);
+            ShowMessage(result, !isSuccess);
+            if (!isSuccess) return;
+
+            LoadSelectedPatientData();
+            SearchKeepSelected(encID);
+
+            // بعد از ثبت موفق، قبض جدید را مستقیم برای پیش‌نمایش چاپ باز می‌کنیم.
+            // اگر چند قبض جدا ایجاد شده باشد، جدیدترین قبض باز می‌شود و بقیه تا قبل از چاپ از ستون چاپ قابل دسترسی هستند.
+            var newReceipt = _receiptGroupList
+                .Where(x => !oldGroupIDs.Contains(x.CashGroupID))
+                .OrderByDescending(x => x.CashID)
+                .FirstOrDefault();
+
+            if (newReceipt != null)
             {
-                if (_pageList.Where(Page => Page.PageCode == PageCode).FirstOrDefault() != null)
-                {
-                    _AppDataState.PageCur = _pageList.Where(Page => Page.PageCode == PageCode).FirstOrDefault();
-                    _pageRecNo = _pageList.FindIndex(p => p.PageID == _AppDataState.PageCur.PageID);
-                }
-                else
-                {
-                    _pageRecNo = _pageList.Count - 1;
-                    PageNavigate(100); // PageLast
-                }
+                _selectedReceiptGroup = newReceipt;
+                _receiptPopupVisible = true;
             }
         }
-        else
+        catch (Exception ex)
         {
-            _AppDataState.PageCur = new BLL.Models.Page();
+            ShowMessage("خطا در ذخیره پرداخت صندوق بستری: " + ex.Message, true);
         }
     }
 
-    protected void PageCode_keyup(KeyboardEventArgs e)
+    private void SearchKeepSelected(int encID)
     {
-        if (e.Key == "Enter")
-            PageSearch();
+        var oldSearch = _searchText;
+        _patientList = IsAllMode
+            ? _bllCash.CashEncAllPatientList(_date1, _date2, oldSearch)
+            : (IsRefundMode
+                ? _bllCash.CashEncRefundPatientList(_date1, _date2, oldSearch, _showSettled)
+                : (IsDepositMode
+                    ? _bllCash.CashEncDepositRequestList(_date1, _date2, oldSearch, _showSettled)
+                    : _bllCash.CashEncPatientList(_date1, _date2, oldSearch, _showSettled)));
+        var p = _patientList.FirstOrDefault(x => x.EncID == encID);
+        if (p != null) SelectPatient(p);
     }
 
-    protected void PageSearch()
+    private static bool IsSuccessfulSaveResult(string? result)
     {
-        if (!Enabled) return;
+        if (string.IsNullOrWhiteSpace(result)) return false;
+        if (result.Contains("خطا")
+            || result.Contains("نامعتبر")
+            || result.Contains("بیشتر")
+            || result.Contains("الزامی")
+            || result.Contains("انتخاب نشده")
+            || result.Contains("وجود ندارد")
+            || result.Contains("دسترسی ندارید")
+            || result.Contains("ثبت نشد")
+            || result.Contains("باقی‌مانده"))
+            return false;
 
-        var pageCodeOld = _AppDataState.PageCur.PageCode; //For Search by PageCode
-        if (pageCodeOld == 0) return;
+        return result.Contains("موفقیت")
+               || result.Contains("ثبت شد")
+               || result.Contains("ثبت/تایید شد")
+               || result.Contains("تأیید شد")
+               || result.Contains("تایید شد");
+    }
 
-        _AppDataState.PageCur = new BLL.Models.Page();
+    protected void ShowSettledChanged(bool value)
+    {
+        _showSettled = value;
+        Search();
+    }
 
-        _AppDataState.PageCur.PageCode = pageCodeOld;
+    protected void PaymentModeChanged(int mode)
+    {
+        if (mode != 0 && mode != 1 && mode != 2) mode = 0;
+        _paymentMode = mode;
+        _selectedPatient = null;
+        _pageList = new();
+        _cashList = new();
+        _receiptGroupList = new();
+        NewCash();
+        Search();
+    }
 
-        _AppDataState.PageCur.ModID = _AppDataState.DS.ModID;
-        _AppDataState.PageCur.DepID = _AppDataState.DS.DepID;
-
-        _pageList = _bllPage.PageList(_AppDataState.PageCur);
-
-        if (_pageList.Count == 0 && pageCodeOld > 0)
+    protected void ShowReceiptPrint(CashEncReceiptGroup receipt)
+    {
+        if (receipt == null) return;
+        if (receipt.PrintCount > 0 && _AppDataState.Oper.OperPersID != 1)
         {
-            _PopupBodyMassage = "برگه ای پیدا نشد";
-            _PopupHeaderText = "پیام";
-            _ButtonText1 = "OK";
-            _IsWarningMessage = true;
-            _PopupDialogVisible = true;
-
+            ShowMessage("این قبض قبلاً چاپ شده است؛ چاپ مجدد فقط برای Admin مجاز است.", true);
             return;
         }
 
-        if (_pageList.Count > 0)
-        {
-            _pageRecNo = _pageList.Count - 1;
-            PageNavigate(100); // PageLast
-
-            EncSearch(_AppDataState.PageCur.EncID);
-        }
+        _selectedReceiptGroup = receipt;
+        _receiptPopupVisible = true;
     }
 
-    private void PageNavigate(int FuncType)
+    protected async Task PrintSelectedReceipt()
     {
-        if (!Enabled) return;
-
-
-        if (FuncType == 100) //PageLast
+        if (_selectedReceiptGroup == null) return;
+        var result = _bllCash.CashEncRegisterPrint(_selectedReceiptGroup.CashGroupID, _AppDataState.Oper.OperPersID, _AppDataState.Oper.OperPersID == 1);
+        if (!string.IsNullOrWhiteSpace(result))
         {
-            _pageRecNo = _pageList.Count - 1;
-            _AppDataState.PageCur = _pageList[_pageRecNo];
-            CashPageDataLoad();
+            ShowMessage(result, true);
             return;
         }
 
-        if (FuncType == 103) //PageFirst
+        if (_selectedPatient != null)
         {
-            _pageRecNo = 0;
-            _AppDataState.PageCur = _pageList[_pageRecNo];
-            CashPageDataLoad();
-            return;
+            _receiptGroupList = _bllCash.CashEncReceiptGroupList(_selectedPatient.EncID);
+            var updated = _receiptGroupList.FirstOrDefault(x => x.CashGroupID == _selectedReceiptGroup.CashGroupID);
+            if (updated != null) _selectedReceiptGroup = updated;
         }
 
-        if (FuncType == 101 && _pageRecNo + 1 <= _pageList.Count - 1) //PageNext
+        await JSRuntime.InvokeVoidAsync("window.print");
+    }
+
+    protected void CloseReceiptPopup()
+    {
+        _receiptPopupVisible = false;
+    }
+
+    protected string ReceiptPrintTitle(CashEncReceiptGroup receipt)
+    {
+        if (receipt == null) return "چاپ قبض";
+        return receipt.PrintCount > 0 ? "چاپ مجدد قبض" : "چاپ قبض";
+    }
+
+    protected bool CanPrintReceipt(CashEncReceiptGroup? receipt) => receipt != null && (receipt.PrintCount == 0 || _AppDataState.Oper.OperPersID == 1);
+
+    protected bool CanShowReceiptPrintButton(CashEncReceiptGroup? receipt) => receipt != null && (receipt.PrintCount == 0 || _AppDataState.Oper.OperPersID == 1);
+
+    protected bool CanEditReceiptRows => _AppDataState.Oper.OperPersID == 1 || Can("Cash.Enc.Receipt.Edit");
+
+    protected bool CanEditReceiptAmount(CashEncReceiptGroup row) => CanEditReceiptRows && row != null && row.PageCount <= 1;
+
+    protected void SaveReceiptRow(CashEncReceiptGroup row)
+    {
+        if (row == null || !CanEditReceiptRows) return;
+        try
         {
-            _pageRecNo = _pageRecNo + 1;
-            _AppDataState.PageCur = _pageList[_pageRecNo];
-            CashPageDataLoad();
-            return;
+            var result = _bllCash.CashEncReceiptGroupUpdate(row, _AppDataState.Oper.OperPersID, _AppDataState.Oper.OperPersID == 1 || Can("Cash.Enc.Receipt.Edit"));
+            var isSuccess = IsSuccessfulSaveResult(result);
+            ShowMessage(result, !isSuccess);
+            if (_selectedPatient != null)
+            {
+                _receiptGroupList = _bllCash.CashEncReceiptGroupList(_selectedPatient.EncID);
+                if (!IsDepositWorkMode && !IsRefundMode)
+                    _pageList = _bllCash.CashEncPageList(_selectedPatient.EncID);
+                GridPages?.Reload();
+                GridReceipts?.Reload();
+            }
         }
-
-        if (FuncType == 102 && _pageRecNo - 1 >= 0) //PagePre
+        catch (Exception ex)
         {
-            _pageRecNo = _pageRecNo - 1;
-            _AppDataState.PageCur = _pageList[_pageRecNo];
-            CashPageDataLoad();
-        }
-    }
-
-    #endregion
-
-    #region Cash
-
-    protected BLL.Page _bllPage = new();
-    protected HTML _appHtml = new();
-    protected Dep _bllDep = new();
-    protected ADR _bllADR = new();
-
-    protected BLL.Models.Page _page = new();
-
-    private List<BLL.Models.ADR> AdrPayTypeList = new();
-    private List<BLL.Models.ADR> AdrBankList = new();
-    private List<BLL.Models.ADR> AdrPayGroupList = new();
-
-
-    protected BLL.Models.Cash _Cash = new();
-    protected List<BLL.Models.Cash> _CashList = new();
-    protected List<BLL.Models.Discount> _DiscountList = new();
-
-    protected BLL.Cash _bllCash = new();
-
-    protected int _CashType = 1;
-    protected bool _OtherDays;
-    protected DataTable _dtCashWait, _dtCashSelectPage;
-    protected long _totalAmountEnc;
-
-    private void LoadCashWaitLiast()
-    {
-        _dtCashWait = new DataTable();
-        _dtCashWait = _bllCash.CashWaitListLoad(1, _CashType, _OtherDays);
-    }
-
-    protected void CheckedOtherDays(bool value)
-    {
-        _OtherDays = value;
-        LoadCashWaitLiast();
-    }
-
-    protected void DoRefresh()
-    {
-        LoadCashWaitLiast();
-    }
-
-    private void OnRowClickGridCashWait(GridRowClickEventArgs e)
-    {
-        _AppDataState.PageCur = new BLL.Models.Page();
-
-        EncSearch(Convert.ToInt32(e.Grid.GetRowValue(e.VisibleIndex, "EncID")));
-        _AppDataState.PageCur.PageID = Convert.ToInt32(e.Grid.GetRowValue(e.VisibleIndex, "PageID"));
-        _AppDataState.PageCur.DepID = Convert.ToInt32(e.Grid.GetRowValue(e.VisibleIndex, "DepID"));
-        _AppDataState.PageCur.PageCode = Convert.ToInt32(e.Grid.GetRowValue(e.VisibleIndex, "PageCode"));
-
-        _totalAmountEnc = 0;
-        _PopupBodyMassage = "";
-
-        _dtCashSelectPage = _dtCashWait.Select("EncID = " + _AppDataState.EncCur.EncID + " AND IsReadOnly = 0")
-            .CopyToDataTable();
-
-        if (_dtCashSelectPage.Rows.Count >= 2)
-        {
-            foreach (var v in _dtCashSelectPage.Rows)
-                _totalAmountEnc += Convert.ToInt64(_dtCashSelectPage.Rows[0]["TotalAmount"]);
-
-            _PopupBodyMassage = _AppDataState.EncCur.FirstName + " " + _AppDataState.EncCur.LastName + " " + "تعداد :" +
-                                " " + _dtCashSelectPage.Rows.Count + " " +
-                                "برگه به مبلغ :" + " " + _totalAmountEnc.ToString("N0") + " " + "ریال بدهکار می باشد." +
-                                "\n  تمام وجه دریافت گردد؟";
-
-            _PopupHeaderText = "پیام";
-            _ButtonText1 = "تائید";
-            _ButtonText2 = "انصراف";
-            _IsWarningMessage = false;
-            _PopupDialogVisible = true;
-        }
-        else
-        {
-            _PopupDialogVisible = false;
-
-            CashPageDataLoad();
+            ShowMessage("خطا در ویرایش قبض صندوق بستری/DayCare: " + ex.Message, true);
         }
     }
 
-    private void PopupClosed()
-    {
-        _PopupDialogVisible = false;
+    protected void SearchTextChanged(ChangeEventArgs e) => _searchText = e.Value?.ToString() ?? "";
 
-        if (!_PopupResult) CashPageDataLoad();
-        //_EncCashDataList = _bllCash.GetCashDataPage(_AppDataState.EncCur.EncID, _AppDataState.PageCur.PageID);
-        //grdEncCashData.DataSource = _EncCashDataList;
-        //PageLoad(_PageID);
-        //EncSearch(_EncID);
-        //_CashID = 0;
-        //CheckReadOnly();
+    protected void SearchKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter") Search();
     }
 
-    private void CashPageDataLoad()
+    protected string PatientRowClass(CashEncPatient p) => _selectedPatient?.EncID == p.EncID ? "table-primary" : "";
+
+    protected string PageRowClass(CashEncPage p) => p.Selected ? "table-primary" : (p.RemainAmount <= 0 ? "table-success-subtle" : "");
+
+    private void ClearMessage()
     {
-        _Cash = new BLL.Models.Cash();
-
-        CheckReadOnly();
-
-        _page = _bllPage.PageCashLoad(0, _AppDataState.PageCur.DepID, _AppDataState.PageCur.PageCode);
-
-        _Cash.CRUD = 1;
-        _Cash.EncID = _page.EncID;
-        _Cash.PageID = _page.PageID;
-        _CashList = _bllCash.CashListCRUD(_Cash);
+        _messageVersion++;
+        _message = "";
+        _messageIsError = false;
     }
 
-    protected BLL.Report _bllReportRun = new();
-    protected readonly Stimul _appStimul = new();
-
-    protected void DoSave()
+    private void ShowMessage(string message, bool isError)
     {
-        if (!CheckValidation()) return;
-
-
-        if (_Cash.CashID > 0) _Cash.CRUD = 2;
-
-        _Cash.CRUD = 0;
-        _Cash.CashType = 1;
-        _Cash.EncID = _page.EncID;
-        _Cash.PageID = _page.PageID;
-
-        _Cash.ModID = _page.ModID;
-        _Cash.DepID = _page.DepID;
-
-        _Cash.PayAmount = _page.RemainAmount;
-
-
-        _CashList = _bllCash.CashListCRUD(_Cash);
-
-
-        //Stimulsoft.Report.StiReport report = _bllReportRun.RepRptStmFileLoad(100003);
-        //_appStimul.PrintReport(CSet.cnStringHIS, report, "CashID", _Cash.PageID.ToString());
-
-        _page = _bllPage.PageCashLoad(_Cash.PageID, 0, 0);
-
-        DoRefresh();
+        _ = ShowMessageAsync(message, isError);
     }
 
-    protected void DoPrint()
+    private async Task ShowMessageAsync(string message, bool isError)
     {
+        var version = ++_messageVersion;
+        _message = message;
+        _messageIsError = isError;
+        await InvokeAsync(StateHasChanged);
+        await Task.Delay(5000);
+        if (version != _messageVersion) return;
+        _message = "";
+        _messageIsError = false;
+        await InvokeAsync(StateHasChanged);
     }
-
-    #endregion
-
-    #region Inject
-
-    [Inject] private IJSRuntime JSRuntime { get; set; }
-
-    [Inject] protected NavigationManager NavigationManager { get; set; }
 
     [Inject] protected AppDataState _AppDataState { get; set; }
-
-    #endregion
-
-    #region FormSetting
-
-    private readonly int _FormID = 2;
-    private readonly FormSetting _bllFormSetting = new();
-    private DataTable _dtFormSetting = new();
-
-    protected string _ClassCaptionError = "badge bg-danger";
-
-
-    protected bool uiDiscountReferTypeRequired,
-        uiDiscountActionTakenRequired,
-        uiDiscountTypeRequired,
-        uiDiscountAmountRequired;
-
-    private void FormSetting()
-    {
-        _dtFormSetting = _bllFormSetting.FormSettingLoad(_FormID);
-        FormSettingUI();
-    }
-
-
-    private void FormSettingUI()
-    {
-        string UiName, UiCaption, UiTypePrefix, UiVisiblestr = "";
-        int UiType = 0, FormSubID = 0, UiRecNo = 0;
-        bool UiRequired, UiVisible, UiEnable;
-
-        var drFormSetting = _dtFormSetting.Select("IsUI=1");
-
-        foreach (var row in drFormSetting)
-        {
-            FormSubID = Convert.ToInt32(row["FormSubID"]);
-            UiName = row["UiName"].ToString();
-            UiType = Convert.ToInt32(row["Uitype"]);
-            UiTypePrefix = row["UiTypePrefix"].ToString();
-
-            UiCaption = row["UiCaption"].ToString();
-            UiRecNo = Convert.ToInt32(row["RecNo"]);
-            UiRequired = Convert.ToBoolean(row["IsRequired"]);
-            UiVisible = Convert.ToBoolean(row["Visible"]);
-
-
-            if (UiName == "DiscountReferType") uiDiscountReferTypeRequired = UiRequired;
-
-            if (UiName == "DiscountActionTaken") uiDiscountActionTakenRequired = UiRequired;
-
-            if (UiName == "DiscountType") uiDiscountTypeRequired = UiRequired;
-
-            if (UiName == "DiscountAmount") uiDiscountAmountRequired = UiRequired;
-        }
-    }
-
-    #endregion
-
-    #region Validation
-
-    protected string CaptionPayGroupCss,
-        CaptionPayTypeCss,
-        CaptionBankCss;
-
-    protected string _PopupBodyMassage { get; set; }
-    protected string _PopupHeaderText { get; set; }
-    protected string _ButtonText1 { get; set; }
-    protected string _ButtonText2 { get; set; }
-    protected bool _PopupDialogVisible { get; set; }
-    protected bool _IsWarningMessage { get; set; }
-    protected bool _PopupResult { get; set; }
-    public bool _enabled { get; set; } = true;
-
-    private void CheckReadOnly()
-    {
-        _enabled = true;
-        if (_AppDataState.EncCur.EncStatus >= 4) _enabled = false;
-    }
-
-    protected bool CheckValidation()
-    {
-        var isValid = true;
-
-        CaptionPayGroupCss = "";
-        CaptionPayTypeCss = "";
-        CaptionBankCss = "";
-
-
-        if (_Cash.PayGroup == 0)
-        {
-            CaptionPayGroupCss = _appHtml.ClassChange(CaptionPayGroupCss, _ClassCaptionError, true);
-            isValid = false;
-        }
-
-        if (_Cash.PayType == 0)
-        {
-            CaptionPayTypeCss = _appHtml.ClassChange(CaptionPayTypeCss, _ClassCaptionError, true);
-            isValid = false;
-        }
-
-        if (_Cash.Bank == 0)
-        {
-            CaptionBankCss = _appHtml.ClassChange(CaptionBankCss, _ClassCaptionError, true);
-            isValid = false;
-        }
-
-
-        return isValid;
-    }
-
-    #endregion
+    [Inject] protected IJSRuntime JSRuntime { get; set; }
 }

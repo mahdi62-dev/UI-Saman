@@ -1,11 +1,12 @@
-﻿@page "/Discount"
+@page "/Discount/{Mode?}"
 @layout MainLayout
 
 @inject IJSRuntime JsRuntime
 @*<UI.Components.Shared.UC.SAC.SAC />*@
 <PageTitle>سامان سلامت - @PageTitle</PageTitle>
 
-
+@if (!IsInpatientDiscountMode)
+{
 <div class="container-fluid">
     <div class="row">
         <div class="col-md-3 col-sm-12 stretch-card">
@@ -309,7 +310,225 @@
     </div>
 
 </div>
+}
+else
+{
+    <div class="discount-inp-page rtl">
+        <div class="card shadow discount-inp-shell">
+            <div class="card-body discount-inp-body">
+                <div class="discount-inp-toolbar border-bottom">
+                    <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain">
+                        <TitleTemplate>
+                            <div>
+                                <h6 class="title mb-0">تخفیفات و مددکاری بستری / DayCare</h6>
+                                <small class="text-muted">انتخاب بیمار، انتخاب برگه مانده‌دار و ثبت تخفیف قبل از صندوق و ترخیص</small>
+                            </div>
+                        </TitleTemplate>
+                        <Items>
+                            <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-refresh" Tooltip="بارگذاری / جستجو" Click="@SearchInpatientDiscountPatients" />
+                            <DxToolbarItem IconCssClass="tb-icon tb-icon-save" Tooltip="@SaveInpatientDiscountTooltip" Click="@DoSaveInpatientDiscount" Enabled="@CanSaveInpatientDiscount" />
+                            <DxToolbarItem IconCssClass="tb-icon tb-icon-close" Tooltip="بازگشت" Click="@DoCancel" />
+                        </Items>
+                    </DxToolbar>
+                </div>
 
+                <div class="discount-inp-filter">
+                    <div class="row g-2 align-items-end">
+                        <div class="col-lg-2 col-md-3 col-sm-12">
+                            <label class="control-label">نوع مراجعه</label>
+                            <DxComboBox Data="@InpatientEncTypeFilterList" @bind-Value="@_inpatientEncTypeFilter" TextFieldName="Name" ValueFieldName="ID" />
+                        </div>
+                        <div class="col-lg-2 col-md-3 col-sm-12">
+                            <label class="control-label">از تاریخ</label>
+                            <UI.Components.Shared.UC.UcDate @bind-SDateTime="@_inpatientDate1" />
+                        </div>
+                        <div class="col-lg-2 col-md-3 col-sm-12">
+                            <label class="control-label">تا تاریخ</label>
+                            <UI.Components.Shared.UC.UcDate @bind-SDateTime="@_inpatientDate2" />
+                        </div>
+                        <div class="col-lg-4 col-md-6 col-sm-12">
+                            <label class="control-label">جستجو</label>
+                            <input class="form-control form-control-sm" placeholder="کد پذیرش، کد ملی، نام، موبایل..." value="@_inpatientSearchText" @oninput="@InpatientSearchChanged" @onkeydown="@InpatientSearchKeyDown" />
+                        </div>
+                        <div class="col-lg-2 col-md-3 col-sm-12 d-grid">
+                            <DxButton Text="جستجو" RenderStyle="ButtonRenderStyle.Primary" Click="@SearchInpatientDiscountPatients" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="discount-inp-layout">
+                    <section class="discount-inp-panel">
+                        <div class="discount-inp-title"><span>بیماران بستری / DayCare</span><small>@_inpatientPatientList.Count بیمار</small></div>
+                        <div class="discount-inp-table-wrap">
+                            <table class="table table-sm table-hover discount-inp-table">
+                                <thead class="table-light"><tr><th>کد پذیرش</th><th>بیمار</th><th>نوع</th><th>بخش</th><th>مانده</th><th>وضعیت</th></tr></thead>
+                                <tbody>
+                                @foreach (var p in _inpatientPatientList)
+                                {
+                                    <tr class="@InpatientPatientRowClass(p)" role="button" @onclick="@(() => SelectInpatientDiscountPatient(p))">
+                                        <td><strong>@p.EncID</strong><br /><small>@p.StartDate</small></td>
+                                        <td><strong>@p.FullName</strong><br /><small>@p.NationalCode</small></td>
+                                        <td>@p.EncTypeName</td>
+                                        <td>@p.DepName</td>
+                                        <td><span class="badge bg-danger">@p.RemainAmount.ToString("N0")</span></td>
+                                        <td><span class="badge bg-warning text-dark">@p.EncStatusName</span></td>
+                                    </tr>
+                                }
+                                @if (!_inpatientPatientList.Any())
+                                {
+                                    <tr><td colspan="6" class="text-center text-muted py-4">بیماری برای نمایش وجود ندارد.</td></tr>
+                                }
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <section class="discount-inp-panel">
+                        @if (_selectedInpatientPatient == null)
+                        {
+                            <div class="alert alert-info m-2">از لیست سمت راست بیمار را انتخاب کنید.</div>
+                        }
+                        else
+                        {
+                            <div class="discount-inp-title">
+                                <span>@_selectedInpatientPatient.FullName</span>
+                                <small>کد پذیرش: @_selectedInpatientPatient.EncID</small>
+                            </div>
+
+                            <div class="discount-inp-form">
+                                <div class="row g-2 align-items-end">
+                                    <div class="col-lg-2 col-md-4 col-sm-12"><label class="control-label">مانده برگه</label><DxMaskedInput Value="@(_selectedInpatientPage?.RemainAmount ?? 0)" Mask="n0" Enabled="false" /></div>
+                                    <div class="col-lg-2 col-md-4 col-sm-12"><label class="@CaptionDiscountReferTypeCss control-label">دلیل مراجعه</label><DxComboBox Data="@AdrDiscountReferTypeList" @bind-Value="@_discount.DiscountReferType" TextFieldName="Name" ValueFieldName="ID" FilteringMode="DataGridFilteringMode.Contains" /></div>
+                                    <div class="col-lg-2 col-md-4 col-sm-12"><label class="@CaptionDiscountActionTakenCss control-label">اقدام انجام شده</label><DxComboBox Data="@AdrDiscountActionTakenList" @bind-Value="@_discount.DiscountActionTaken" TextFieldName="Name" ValueFieldName="ID" FilteringMode="DataGridFilteringMode.Contains" /></div>
+                                    <div class="col-lg-2 col-md-4 col-sm-12"><label class="@CaptionDiscountTypeCss control-label">گروه تخفیف</label><DxComboBox Data="@AdrDiscountTypeList" @bind-Value="@_discount.DiscountType" TextFieldName="Name" ValueFieldName="ID" FilteringMode="DataGridFilteringMode.Contains" /></div>
+                                    <div class="col-lg-2 col-md-4 col-sm-12"><label class="control-label">درصد</label><DxMaskedInput @bind-Value="_PercentDis" Mask="n0" TextChanged="@(newValue => OnInpatientPercentChanged(newValue))" /></div>
+                                    <div class="col-lg-2 col-md-4 col-sm-12"><label class="@CaptionDiscountAmountCss control-label">مبلغ تخفیف</label><DxMaskedInput @bind-Value="@_discount.DiscountAmount" Mask="n0" /></div>
+                                    <div class="col-lg-10 col-md-8 col-sm-12"><label class="control-label">توضیحات</label><DxTextBox @bind-Text="@_discount.Note" BindValueMode="BindValueMode.OnInput" /></div>
+                                    <div class="col-lg-2 col-md-4 col-sm-12 d-grid"><DxButton Text="ثبت تخفیف" RenderStyle="ButtonRenderStyle.Success" Click="@DoSaveInpatientDiscount" Enabled="@CanSaveInpatientDiscount" /></div>
+                                </div>
+                            </div>
+
+                            <div class="discount-inp-kpi-row">
+                                <div class="discount-inp-kpi"><span>جمع کل</span><strong>@InpatientTotalAmount.ToString("N0")</strong></div>
+                                <div class="discount-inp-kpi"><span>سهم بیمار</span><strong>@InpatientPatientAmount.ToString("N0")</strong></div>
+                                <div class="discount-inp-kpi"><span>تخفیف</span><strong>@InpatientDiscountAmount.ToString("N0")</strong></div>
+                                <div class="discount-inp-kpi"><span>پرداخت</span><strong>@InpatientPayAmount.ToString("N0")</strong></div>
+                                <div class="discount-inp-kpi"><span>مانده</span><strong>@InpatientRemainAmount.ToString("N0")</strong></div>
+                            </div>
+
+                            <div class="discount-inp-table-wrap discount-inp-pages-wrap">
+                                <table class="table table-sm table-hover discount-inp-table">
+                                    <thead class="table-light"><tr><th>انتخاب</th><th>PageID</th><th>شماره</th><th>تاریخ</th><th>بخش</th><th>کل</th><th>بیمار</th><th>پرداخت</th><th>تخفیف</th><th>مانده</th><th>وضعیت</th></tr></thead>
+                                    <tbody>
+                                    @foreach (var pg in _inpatientPageList)
+                                    {
+                                        <tr class="@InpatientPageRowClass(pg)" role="button" @onclick="@(() => SelectInpatientDiscountPage(pg))">
+                                            <td><DxCheckBox Checked="@(_selectedInpatientPage?.PageID == pg.PageID)" Enabled="false" /></td>
+                                            <td>@pg.PageID</td><td>@pg.PageCode</td><td>@pg.Date</td><td>@pg.DepName</td><td>@pg.TotalAmount.ToString("N0")</td><td>@pg.PatientAmount.ToString("N0")</td><td>@pg.PayAmount.ToString("N0")</td><td>@pg.DiscountAmount.ToString("N0")</td><td>@pg.RemainAmount.ToString("N0")</td><td>@(pg.RemainAmount <= 0 ? "تسویه" : "مانده‌دار")</td>
+                                        </tr>
+                                    }
+                                    @if (!_inpatientPageList.Any())
+                                    {
+                                        <tr><td colspan="11" class="text-center text-muted py-3">برگه‌ای برای بیمار وجود ندارد.</td></tr>
+                                    }
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <div class="discount-inp-title mt-2"><span>سوابق تخفیف بیمار</span><small>@_DiscountList.Count رکورد</small></div>
+                            <div class="discount-inp-table-wrap discount-inp-history-wrap">
+                                <table class="table table-sm table-hover discount-inp-table">
+                                    <thead class="table-light"><tr><th>ذخیره</th><th>غیرفعال</th><th>تاریخ</th><th>PageID</th><th>بخش</th><th>دلیل</th><th>اقدام</th><th>گروه</th><th>مبلغ</th><th>توضیحات</th></tr></thead>
+                                    <tbody>
+                                    @foreach (var row in _DiscountList)
+                                    {
+                                        <tr>
+                                            <td><button type="button" class="btn btn-link btn-sm p-0" @onclick="@(() => SaveDiscountRow(row))" disabled="@(!CanEditInpatientDiscountRows)">ذخیره</button></td>
+                                            <td><DxCheckBox @bind-Checked="row.IsDisable" Enabled="@CanEditInpatientDiscountRows" /></td>
+                                            <td>
+                                                @if (CanEditInpatientDiscountRows)
+                                                {
+                                                    <DxTextBox @bind-Text="row.Date" CssClass="discount-grid-editor ltr" />
+                                                }
+                                                else { <span>@row.Date</span> }
+                                            </td>
+                                            <td>@row.PageID</td><td>@row.DepName</td>
+                                            <td>
+                                                @if (CanEditInpatientDiscountRows)
+                                                {
+                                                    <DxComboBox Data="@AdrDiscountReferTypeList" @bind-Value="row.DiscountReferType" TextFieldName="Name" ValueFieldName="ID" CssClass="discount-grid-combo" />
+                                                }
+                                                else { <span>@row.DiscountReferTypeName</span> }
+                                            </td>
+                                            <td>
+                                                @if (CanEditInpatientDiscountRows)
+                                                {
+                                                    <DxComboBox Data="@AdrDiscountActionTakenList" @bind-Value="row.DiscountActionTaken" TextFieldName="Name" ValueFieldName="ID" CssClass="discount-grid-combo" />
+                                                }
+                                                else { <span>@row.DiscountActionTakenName</span> }
+                                            </td>
+                                            <td>
+                                                @if (CanEditInpatientDiscountRows)
+                                                {
+                                                    <DxComboBox Data="@AdrDiscountTypeList" @bind-Value="row.DiscountType" TextFieldName="Name" ValueFieldName="ID" CssClass="discount-grid-combo" />
+                                                }
+                                                else { <span>@row.DiscountTypeName</span> }
+                                            </td>
+                                            <td>
+                                                @if (CanEditInpatientDiscountRows)
+                                                {
+                                                    <DxSpinEdit @bind-Value="row.DiscountAmount" CssClass="discount-grid-editor ltr" />
+                                                }
+                                                else { <span>@row.DiscountAmount.ToString("N0")</span> }
+                                            </td>
+                                            <td>
+                                                @if (CanEditInpatientDiscountRows)
+                                                {
+                                                    <DxTextBox @bind-Text="row.Note" CssClass="discount-grid-note" />
+                                                }
+                                                else { <span>@row.Note</span> }
+                                            </td>
+                                        </tr>
+                                    }
+                                    @if (!_DiscountList.Any())
+                                    {
+                                        <tr><td colspan="10" class="text-center text-muted py-3">سابقه تخفیفی ثبت نشده است.</td></tr>
+                                    }
+                                    </tbody>
+                                </table>
+                            </div>
+                        }
+                    </section>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        .discount-inp-page { height:100%; min-height:0; overflow:hidden; }
+        .discount-inp-shell, .discount-inp-body { height:100%; min-height:0; overflow:hidden; }
+        .discount-inp-body { display:flex; flex-direction:column; padding:.75rem 1rem; }
+        .discount-inp-toolbar, .discount-inp-filter { flex:0 0 auto; }
+        .discount-inp-filter, .discount-inp-form { border:1px solid #edf2f7; border-radius:14px; background:#fff; padding:.65rem; margin:.65rem 0; }
+        .discount-inp-layout { flex:1; min-height:0; display:grid; grid-template-columns:minmax(430px, 1fr) minmax(0, 1.75fr); gap:.75rem; overflow:hidden; }
+        .discount-inp-panel { min-height:0; overflow:hidden; border:1px solid #edf2f7; border-radius:14px; background:#fff; display:flex; flex-direction:column; }
+        .discount-inp-title { flex:0 0 auto; padding:.55rem .7rem; border-bottom:1px solid #edf2f7; display:flex; justify-content:space-between; gap:.5rem; align-items:center; }
+        .discount-inp-table-wrap { flex:1; min-height:0; overflow:auto; }
+        .discount-inp-table { font-size:.75rem; white-space:nowrap; margin-bottom:0; }
+        .discount-inp-table thead { position:sticky; top:0; z-index:1; }
+        .discount-inp-table th, .discount-inp-table td { padding:.35rem .45rem; vertical-align:middle; }
+        .discount-inp-kpi-row { flex:0 0 auto; display:grid; grid-template-columns:repeat(5, minmax(115px, 1fr)); gap:.45rem; padding:.45rem .65rem; }
+        .discount-inp-kpi { border:1px solid #edf2f7; border-radius:12px; padding:.45rem .55rem; background:#f8fafc; display:flex; justify-content:space-between; gap:.45rem; }
+        .discount-inp-kpi span { color:#64748b; }
+        .discount-inp-kpi strong { color:#0f766e; }
+        .discount-inp-pages-wrap { flex:1 1 55%; border-top:1px solid #edf2f7; }
+        .discount-inp-history-wrap { flex:1 1 45%; border-top:1px solid #edf2f7; }
+        .discount-grid-editor { min-width:90px; }
+        .discount-grid-combo { min-width:130px; }
+        .discount-grid-note { min-width:170px; }
+        @@media(max-width:1200px) { .discount-inp-layout { grid-template-columns:1fr; overflow:auto; } .discount-inp-panel { min-height:320px; } }
+    </style>
+}
 
 <UI.Components.Shared.UC.MassagePopup.MassagePopup PopupVisible="@_PopupDialogVisible"
                                                    PopupHeaderText="@_PopupHeaderText"

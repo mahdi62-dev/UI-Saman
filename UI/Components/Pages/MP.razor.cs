@@ -90,8 +90,8 @@ public class MPCode : ComponentBase
     // مستقیم فرم پیش‌پذیرش DayCare را باز می‌کند؛ بیمار بعد از ذخیره وارد لیست انتظار DayCare می‌شود.
     protected void DoDayCareAdmission() => GotoMpItem("MP.MedicalDocuments", "MP.MedicalDocuments.DayCareAdmission", "EncDayCare", 7, 7);
 
-    protected void DoDischarge() => GotoMpItem("MP.Financial", "MP.Financial.Discharge", "EncCur", 6, 0);
-    protected void DoSur() => GotoMpItem("MP.Paraclinic", "MP.Paraclinic.OperationRoom", "EncCur", 3, 0);
+    protected void DoDischarge() => GotoMpItem("MP.Financial", "MP.Financial.Discharge", "Discharge", 6, 6);
+    protected void DoSur() => GotoMpItem("MP.Paraclinic", "MP.Paraclinic.OperationRoom", "OperationRoom", 3, 2);
     protected void DoLab() => GotoMpItem("MP.Paraclinic", "MP.Paraclinic.Lab", "EncCur", 10, 0);
     protected void DoPathology() => GotoMpItem("MP.Paraclinic", "MP.Paraclinic.Pathology", "EncCur", 11, 0);
     protected void DoPhysiotherapy() => GotoMpItem("MP.Paraclinic", "MP.Paraclinic.Physiotherapy", "EncCur", 12, 0);
@@ -99,7 +99,7 @@ public class MPCode : ComponentBase
     protected void DoDentistry() => GotoMpItem("MP.Paraclinic", "MP.Paraclinic.Dentistry", "EncCur", 14, 0);
     protected void DoDialysis() => GotoMpItem("MP.Paraclinic", "MP.Paraclinic.Dialysis", "EncCur", 15, 0);
     protected void DoDrugManagement() => GotoMpItem("MP.Paraclinic", "MP.Paraclinic.DrugManagement", "EncCur", 16, 0);
-    protected void DoDiscountSocialWork() => GotoMpItem("MP.Financial", "MP.Financial.Discount", "EncCur", 17, 0);
+    protected void DoDiscountSocialWork() => GotoMpItem("MP.Financial", "MP.Financial.Discount", "Discount/Inpatient", 17, 0);
     protected void DoIncomeInsurance() => GotoMpItem("MP.Financial", "MP.Financial.IncomeInsurance", "EncCur", 18, 0);
     protected void DoEmergency() => GotoMpItem("MP.Inpatient", "MP.Inpatient.Emergency", "EncCur", 20, 0);
     // محیط کاری بخش مراقبت روزانه برای منشی/بخش: لیست انتظار و پذیرش روی تخت/صندلی

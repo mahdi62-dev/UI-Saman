@@ -1,16 +1,39 @@
-﻿@using Stimulsoft.Report
+@using System.Text.RegularExpressions
+@using System.Diagnostics
+@using System.Text
+@using Microsoft.Data.SqlClient
+@using Microsoft.JSInterop
+@using Stimulsoft.Report
 @using Stimulsoft.Report.Blazor
+@using Stimulsoft.Report.Components
 @using Stimulsoft.Report.Dictionary
 <div class="">
     <DxPopup @bind-Visible="@PopupVisible"
              ShowFooter="true"
-             HeaderText="@PopupHeaderText"
              FooterCssClass="d-flex justify-content-center"
              ShowCloseButton="true"
              CloseOnEscape="true"
              Closed="@PopupMassageClosed"
              MinWidth="95%"
              CssClass="@Dir">
+        <HeaderContentTemplate>
+            <div class="report-popup-header-content">
+                <span class="report-popup-title">@PopupHeaderText</span>
+                @if (ShowDiagnostics && !string.IsNullOrWhiteSpace(_diagnosticText))
+                {
+                    <span class="report-diagnostic-hover">
+                        <button type="button" class="report-diagnostic-icon" aria-label="عیب‌یابی گزارش">!</button>
+                        <span class="report-diagnostic-popover">
+                            <span class="report-diagnostic-toolbar">
+                                <strong>عیب‌یابی گزارش</strong>
+                                <button type="button" class="report-diagnostic-copy" @onclick="@CopyDiagnosticText">کپی متن</button>
+                            </span>
+                            <pre>@_diagnosticText</pre>
+                        </span>
+                    </span>
+                }
+            </div>
+        </HeaderContentTemplate>
         <BodyTemplate>
             <StiBlazorViewer Report="@Report"/>
         </BodyTemplate>
@@ -21,9 +44,121 @@
 @* MinHeight="95%"
 MinWidth="95%" *@
 
+<style>
+    .report-popup-header-content {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        direction: rtl;
+        position: relative;
+        min-height: 28px;
+    }
+
+    .report-popup-title {
+        font-weight: 700;
+        color: #1f2937;
+    }
+
+    .report-diagnostic-hover {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        z-index: 9999;
+        direction: rtl;
+        vertical-align: middle;
+    }
+
+    .report-diagnostic-icon {
+        width: 23px;
+        height: 23px;
+        border-radius: 50%;
+        border: 1px solid #f59e0b;
+        background: #fffbeb;
+        color: #92400e;
+        font-weight: 900;
+        font-family: Tahoma, sans-serif;
+        line-height: 1;
+        cursor: help;
+        box-shadow: 0 4px 12px rgba(146, 64, 14, .12);
+        padding: 0;
+    }
+
+    .report-diagnostic-popover {
+        display: none;
+        position: absolute;
+        top: 29px;
+        right: 0;
+        width: min(780px, 86vw);
+        max-height: 62vh;
+        overflow: auto;
+        direction: ltr;
+        text-align: left;
+        border: 1px solid #f59e0b;
+        border-radius: 12px;
+        background: #fffbeb;
+        color: #333;
+        padding: 8px 10px;
+        font-family: Consolas, "Courier New", monospace;
+        font-size: 12px;
+        white-space: pre-wrap;
+        box-shadow: 0 16px 40px rgba(15, 23, 42, .20);
+    }
+
+    .report-diagnostic-hover:hover .report-diagnostic-popover {
+        display: block;
+    }
+
+    .report-diagnostic-toolbar {
+        position: sticky;
+        top: -8px;
+        display: flex;
+        flex-direction: row-reverse;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 0 8px 0;
+        margin-bottom: 8px;
+        background: #fffbeb;
+        border-bottom: 1px solid #fcd34d;
+        direction: rtl;
+        text-align: right;
+        font-family: Tahoma, sans-serif;
+        color: #92400e;
+    }
+
+    .report-diagnostic-copy {
+        border: 1px solid #f59e0b;
+        background: #fff7ed;
+        color: #92400e;
+        border-radius: 8px;
+        padding: 4px 10px;
+        font-size: 12px;
+        cursor: pointer;
+    }
+
+    .report-diagnostic-copy:hover {
+        background: #fed7aa;
+    }
+
+    .report-diagnostic-popover pre {
+        margin: 0;
+        white-space: pre-wrap;
+    }
+
+    @@media (max-width: 768px) {
+        .report-diagnostic-popover {
+            right: auto;
+            left: 0;
+            width: 88vw;
+        }
+    }
+</style>
+
 @code {
 
     [Inject] protected AppDataState _AppDataState { get; set; }
+
+    [Inject] protected IJSRuntime JSRuntime { get; set; }
 
     [Inject] protected IWebHostEnvironment env { get; set; }
 
@@ -36,6 +171,14 @@ MinWidth="95%" *@
 
     [Parameter] public string Var2 { get; set; }
 
+    // برای گزارش‌های قدیمی که مثل WinForms با Filter روی DataBand چاپ می‌شدند؛ مثال: ColumnName=EncID
+    [Parameter] public string FilterColumn { get; set; }
+
+    [Parameter] public string FilterValue { get; set; }
+
+    // اگر گزارش متغیر هم‌نام خاص دارد، مثل EncID؛ در غیر این صورت FilterColumn استفاده می‌شود.
+    [Parameter] public string VariableName { get; set; }
+
     [Parameter] public bool IsVarRaplace { get; set; }
 
     [Parameter] public string Connstr { get; set; }
@@ -44,12 +187,486 @@ MinWidth="95%" *@
 
     [Parameter] public string Dir { get; set; }
 
+    // بعضی گزارش‌های بزرگ اگر در OnInitialized به صورت اجباری Render شوند، UI را قفل می‌کنند.
+    // پیش‌فرض برای حفظ روال قبلی true است؛ صفحات سنگین می‌توانند AutoRender=false بدهند تا Viewer خودش گزارش را مدیریت کند.
+    [Parameter] public bool AutoRender { get; set; } = true;
+
+    // برای عیب‌یابی کندی/خالی بودن گزارش؛ خروجی قابل کپی برای ارسال به پشتیبانی نمایش می‌دهد.
+    [Parameter] public bool ShowDiagnostics { get; set; }
+
+    // اجرای گزارش کارکرد صندوق طبق منطق WinForms UcCashReport برای RepID=100005
+    [Parameter] public bool UseCashReportWinSql { get; set; }
+    [Parameter] public string CashReportDate1 { get; set; }
+    [Parameter] public string CashReportDate2 { get; set; }
+
+    protected string _diagnosticText = string.Empty;
+
     protected StiReport Report;
     protected Report _bllReportRun = new();
 
 
+    private void ApplyCashReportWinSql()
+    {
+        try
+        {
+            if (!UseCashReportWinSql || RepID != "100005") return;
+
+            var date1 = string.IsNullOrWhiteSpace(CashReportDate1) ? Var1 : CashReportDate1;
+            var date2 = string.IsNullOrWhiteSpace(CashReportDate2) ? Var2 : CashReportDate2;
+            if (string.IsNullOrWhiteSpace(date1) || string.IsNullOrWhiteSpace(date2)) return;
+
+            var safeDate1 = date1.Replace("'", "''");
+            var safeDate2 = date2.Replace("'", "''");
+            var dateRange1 = safeDate1.Length >= 10 ? safeDate1.Substring(0, 10) : safeDate1;
+            var dateRange2 = safeDate2.Length >= 10 ? safeDate2.Substring(0, 10) : safeDate2;
+            var reportUserName = (_AppDataState?.Oper?.OperPersName ?? string.Empty).Replace("'", "''");
+
+            var tsqlVCashBook = $@"
+SELECT 
+ISNULL(SUM(c.PayAmount),0) AS TotalCashPayAmount,
+COUNT(*) AS CashCount
+FROM dbo.Cash c
+WHERE CashDate BETWEEN '1402/04/01 00:00' AND dbo.SDateAdd('DAY', -1, '{safeDate2}')
+AND c.PayType=2 --AND c.PayGroup IN (1,4)";
+
+            var tsqlVCashReport = $@"
+SELECT *
+    ,CASE WHEN PayAmount<0 THEN N'برگشتی' ELSE N'' END AS PayAmountStatus
+FROM [dbo].[vCashReport]
+WHERE CashDate between '{safeDate1}' AND '{safeDate2}'
+--AND PayGroup =1
+ORDER BY CashID";
+
+            var tsqlVCashBook2 = $@"
+SELECT
+TotalPayAmount,
+TotalPayAmountClinic,
+TotalGetAmount,
+TotalRetAmount,
+TotalClinicNaghdiGetAmount,
+TotalClinicNaghdiRetAmount,
+TotalCashPayAmountNaghdiGet,
+TotalCashPayAmountNaghdiRet,
+TotalBankPayAmountGheyrNaghdiGet,
+TotalBankPayAmountGheyrNaghdiRet,
+BankPasargadPos,
+BankTejaratPos,
+BankPasargadFish,
+BankTejaratFish
+FROM
+(
+ SELECT  
+ ISNULL(SUM(CAST(c.PayAmount AS BIGINT)),0) AS TotalPayAmount
+,ISNULL(SUM(CASE WHEN c.PayGroup=1 THEN CAST(c.PayAmount AS BIGINT) ELSE 0 END),0) AS TotalPayAmountClinic
+,ISNULL(SUM(CASE WHEN c.PayAmount>0 THEN CAST(c.PayAmount AS BIGINT) ELSE 0 END),0) AS TotalGetAmount
+,ISNULL(SUM(CASE WHEN c.PayAmount<0 THEN CAST(c.PayAmount AS BIGINT) ELSE 0 END),0) AS TotalRetAmount
+,ISNULL(SUM(CASE WHEN c.PayAmount>0 AND c.PayType=2 AND c.PayGroup=1 THEN CAST(c.PayAmount AS BIGINT) ELSE 0 END),0) AS TotalClinicNaghdiGetAmount
+,ISNULL(SUM(CASE WHEN c.PayAmount<0 AND c.PayType=2 AND c.PayGroup=1 THEN CAST(c.PayAmount AS BIGINT) ELSE 0 END),0) AS TotalClinicNaghdiRetAmount
+,ISNULL(SUM(CASE WHEN c.PayAmount>0 AND c.PayType=2  THEN CAST(c.PayAmount AS BIGINT) ELSE 0 END),0) AS TotalCashPayAmountNaghdiGet
+,ISNULL(SUM(CASE WHEN c.PayAmount<0 AND c.PayType=2  THEN CAST(c.PayAmount AS BIGINT) ELSE 0 END),0) AS TotalCashPayAmountNaghdiRet
+,ISNULL(SUM(CASE WHEN c.PayAmount>0 AND c.PayType<>2 AND c.PayGroup=1 THEN CAST(c.PayAmount AS BIGINT) ELSE 0 END),0) AS TotalBankPayAmountGheyrNaghdiGet
+,ISNULL(SUM(CASE WHEN c.PayAmount<0 AND c.PayType<>2 AND c.PayGroup=1 THEN CAST(c.PayAmount AS BIGINT) ELSE 0 END),0) AS TotalBankPayAmountGheyrNaghdiRet
+,ISNULL(SUM(CASE WHEN c.PayType IN (1) AND c.PayGroup=1 AND c.Bank=7 THEN CAST(c.PayAmount AS BIGINT) ELSE 0 END),0) AS BankPasargadPos
+,ISNULL(SUM(CASE WHEN c.PayType IN (1) AND c.PayGroup=1 AND c.Bank=16 THEN CAST(c.PayAmount AS BIGINT) ELSE 0 END),0) AS BankTejaratPos
+,ISNULL(SUM(CASE WHEN c.PayType IN (3) AND c.PayGroup=1 AND c.Bank=7 THEN CAST(c.PayAmount AS BIGINT) ELSE 0 END),0) AS BankPasargadFish
+,ISNULL(SUM(CASE WHEN c.PayType IN (3) AND c.PayGroup=1 AND c.Bank=16 THEN CAST(c.PayAmount AS BIGINT) ELSE 0 END),0) AS BankTejaratFish
+FROM dbo.Cash c
+WHERE CashDate BETWEEN '{safeDate1}' AND '{safeDate2}'
+--AND c.PayGroup =1
+) AS T";
+
+            var rptProperty = $@"SELECT
+    dbo.SCurDateTime() AS PrintDate
+    ,'{dateRange1} تا {dateRange2}' as DateRange
+    ,'{reportUserName}' AS ReportUserName";
+
+            foreach (var ds in Report.Dictionary.DataSources.Items)
+            {
+                if (ds is not StiSqlSource sqlSource) continue;
+                if (string.Equals(sqlSource.Name, "vCashBook", StringComparison.OrdinalIgnoreCase)) sqlSource.SqlCommand = tsqlVCashBook;
+                else if (string.Equals(sqlSource.Name, "vCashBook2", StringComparison.OrdinalIgnoreCase)) sqlSource.SqlCommand = tsqlVCashBook2;
+                else if (string.Equals(sqlSource.Name, "vCashReport", StringComparison.OrdinalIgnoreCase)) sqlSource.SqlCommand = tsqlVCashReport;
+                else if (string.Equals(sqlSource.Name, "RptProperty", StringComparison.OrdinalIgnoreCase)) sqlSource.SqlCommand = rptProperty;
+            }
+        }
+        catch
+        {
+            // اگر نام DataSourceها در گزارش متفاوت بود، گزارش با SQL ذخیره‌شده خودش اجرا می‌شود.
+        }
+    }
+
+    private void ApplyReportParametersAndFilters()
+    {
+        var effectiveFilterValue = !string.IsNullOrWhiteSpace(FilterValue) ? FilterValue : Var1;
+        var effectiveVariableName = !string.IsNullOrWhiteSpace(VariableName) ? VariableName : FilterColumn;
+
+        if (!string.IsNullOrWhiteSpace(effectiveVariableName) && !string.IsNullOrWhiteSpace(effectiveFilterValue))
+        {
+            TrySetReportVariable(effectiveVariableName, effectiveFilterValue);
+        }
+
+        if (!string.IsNullOrWhiteSpace(Var1))
+        {
+            TrySetReportVariable("Var1", Var1);
+            TrySetReportVariable("ReportUserName", _AppDataState.Oper.OperPersName);
+        }
+
+        if (!string.IsNullOrWhiteSpace(Var2))
+        {
+            TrySetReportVariable("Var2", Var2);
+            TrySetReportVariable("ReportUserName", _AppDataState.Oper.OperPersName);
+        }
+
+        if (!string.IsNullOrWhiteSpace(FilterColumn) && !string.IsNullOrWhiteSpace(effectiveFilterValue))
+        {
+            TryApplyDataBandFilter(FilterColumn, effectiveFilterValue);
+            TryReplaceSqlParameters(FilterColumn, effectiveFilterValue);
+        }
+    }
+
+    private void TrySetReportVariable(string variableName, string value)
+    {
+        try
+        {
+            EnsureReportVariable(variableName, value);
+            Report[variableName] = value;
+        }
+        catch
+        {
+            // بعضی گزارش‌ها متغیر ندارند و فقط با Filter DataBand کار می‌کنند.
+        }
+    }
+
+    private void EnsureReportVariable(string variableName, string value)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(variableName)) return;
+            var exists = Report.Dictionary.Variables.Cast<StiVariable>()
+                .Any(v => string.Equals(v.Name, variableName, StringComparison.OrdinalIgnoreCase));
+            if (exists) return;
+
+            object variableValue = value ?? string.Empty;
+            var variableType = typeof(string);
+
+            if (int.TryParse(value, out var intValue))
+            {
+                variableValue = intValue;
+                variableType = typeof(int);
+            }
+
+            Report.Dictionary.Variables.Add(new StiVariable(
+                "Saman",
+                variableName,
+                variableName,
+                "",
+                variableType,
+                variableValue?.ToString() ?? string.Empty,
+                false,
+                false,
+                false));
+        }
+        catch
+        {
+            // اگر نسخه Stimulsoft اجازه ساخت Variable نداد، ادامه کار با فیلتر SQL/Band انجام می‌شود.
+        }
+    }
+
+    private void TryApplyDataBandFilter(string columnName, string value)
+    {
+        try
+        {
+            var bands = new List<StiDataBand>();
+            var dataMain = Report.GetComponentByName("DataMain") as StiDataBand;
+            if (dataMain != null)
+                bands.Add(dataMain);
+
+            try
+            {
+                foreach (var band in Report.GetComponents().OfType<StiDataBand>())
+                {
+                    if (!bands.Any(x => x.Name == band.Name))
+                        bands.Add(band);
+                }
+            }
+            catch
+            {
+                // در بعضی نسخه‌های Stimulsoft ممکن است GetComponents محدودیت داشته باشد؛ DataMain کافی است.
+            }
+
+            foreach (var band in bands)
+            {
+                // خیلی مهم: بعضی گزارش‌های قدیمی یک DataBand والد/گروهی بدون DataSource دارند.
+                // اگر روی Band بدون DataSource فیلتر EncID بگذاریم، همان Band والد می‌تواند کل محتوا را مخفی کند و گزارش خالی شود.
+                if (string.IsNullOrWhiteSpace(band.DataSourceName))
+                    continue;
+
+                var exists = band.Filters.Cast<StiFilter>().Any(f => f.Column == columnName && f.Value1 == value);
+                if (exists) continue;
+
+                band.Filters.Add(new StiFilter
+                {
+                    Column = columnName,
+                    Condition = StiFilterCondition.EqualTo,
+                    DataType = StiFilterDataType.String,
+                    Item = StiFilterItem.Value,
+                    Value1 = value
+                });
+            }
+        }
+        catch
+        {
+            // فیلتر گزارش نباید کل Popup را از کار بیندازد.
+        }
+    }
+
+    private void TryReplaceSqlParameters(string columnName, string value)
+    {
+        try
+        {
+            foreach (var ds in Report.Dictionary.DataSources.Items)
+            {
+                if (ds is not StiSqlSource sqlSource) continue;
+                var sql = sqlSource.SqlCommand;
+                if (string.IsNullOrWhiteSpace(sql)) continue;
+
+                sql = sql.Replace("@" + columnName, value);
+                sql = sql.Replace("@Var1", value);
+                sql = TryInjectSqlFilter(sql, columnName, value, sqlSource.Name);
+                sqlSource.SqlCommand = sql;
+            }
+        }
+        catch
+        {
+            // اگر DataSource از نوع SQL نبود یا قابلیت ویرایش نداشت، از همان DataBand filter استفاده می‌شود.
+        }
+    }
+
+    private static string TryInjectSqlFilter(string sql, string columnName, string value, string? dataSourceName = null)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(sql) || string.IsNullOrWhiteSpace(columnName) || string.IsNullOrWhiteSpace(value))
+                return sql;
+
+            if (Regex.IsMatch(sql, @"\bEXEC\b", RegexOptions.IgnoreCase))
+                return sql;
+
+            if (!Regex.IsMatch(sql, @"\bSELECT\b", RegexOptions.IgnoreCase) || !Regex.IsMatch(sql, @"\bFROM\b", RegexOptions.IgnoreCase))
+                return sql;
+
+            // اگر گزارش خودش قبلاً پارامتر مستقیم دارد، فقط جایگزینی پارامتر کافی است.
+            var parameterPattern = "@" + Regex.Escape(columnName);
+            if (Regex.IsMatch(sql, parameterPattern, RegexOptions.IgnoreCase))
+                return sql;
+
+            var equalityPattern = @"\b" + Regex.Escape(columnName) + @"\b\s*=";
+            if (Regex.IsMatch(sql, equalityPattern, RegexOptions.IgnoreCase))
+                return sql;
+
+            var predicate = BuildSqlPredicate(sql, dataSourceName, columnName, value);
+            if (string.IsNullOrWhiteSpace(predicate))
+                return sql;
+
+            var insertAt = FindFirstClauseIndex(sql, new[] { "GROUP BY", "ORDER BY", "HAVING", "UNION" });
+
+            if (Regex.IsMatch(sql, @"\bWHERE\b", RegexOptions.IgnoreCase))
+            {
+                if (insertAt >= 0)
+                    return sql.Insert(insertAt, " AND " + predicate + " ");
+
+                return sql + " AND " + predicate;
+            }
+
+            if (insertAt >= 0)
+                return sql.Insert(insertAt, " WHERE " + predicate + " ");
+
+            return sql + " WHERE " + predicate;
+        }
+        catch
+        {
+            return sql;
+        }
+    }
+
+    private static string BuildSqlPredicate(string sql, string? dataSourceName, string columnName, string value)
+    {
+        var ds = dataSourceName ?? string.Empty;
+
+        // گزارش‌های قدیمی ترخیص معمولاً SQLهای ساده مثل select * from vEncBillFull دارند؛
+        // چون در متن SQL ستون EncID به خاطر select * دیده نمی‌شود، باید بر اساس نام DataSource/View هم فیلتر تزریق شود.
+        if (columnName.Equals("EncID", StringComparison.OrdinalIgnoreCase))
+        {
+            if (ds.Equals("vEncFullName", StringComparison.OrdinalIgnoreCase) || Regex.IsMatch(sql, @"\bvEncFullName\b", RegexOptions.IgnoreCase))
+                return "[EncID] = " + value;
+
+            if (ds.Equals("vEncBillFull", StringComparison.OrdinalIgnoreCase) || Regex.IsMatch(sql, @"\bvEncBillFull\b", RegexOptions.IgnoreCase))
+                return "[EncID] = " + value;
+
+            if (ds.Equals("vEncBillSummary", StringComparison.OrdinalIgnoreCase) || Regex.IsMatch(sql, @"\bvEncBillSummary\b", RegexOptions.IgnoreCase))
+                return "[EncID] = " + value;
+
+            if (ds.Equals("vServiceRegFull", StringComparison.OrdinalIgnoreCase) || Regex.IsMatch(sql, @"\bvServiceRegFull\b", RegexOptions.IgnoreCase))
+                return "[EncID] = " + value;
+
+            if (ds.Equals("vPageOpr", StringComparison.OrdinalIgnoreCase) || Regex.IsMatch(sql, @"\bvPageOpr\s+v\b", RegexOptions.IgnoreCase))
+                return "v.[EncID] = " + value;
+
+            if (Regex.IsMatch(sql, @"\bvPageOpr\b", RegexOptions.IgnoreCase))
+                return "[EncID] = " + value;
+        }
+
+        // حالت عمومی: فقط وقتی نام ستون در SQL دیده شود فیلتر تزریق می‌کنیم تا Queryهای نامرتبط خراب نشوند.
+        if (Regex.IsMatch(sql, @"\b" + Regex.Escape(columnName) + @"\b", RegexOptions.IgnoreCase))
+            return "[" + columnName + "] = " + value;
+
+        return string.Empty;
+    }
+
+    private static int FindFirstClauseIndex(string sql, IEnumerable<string> clauses)
+    {
+        var indexes = clauses
+            .Select(c => Regex.Match(sql, @"" + Regex.Escape(c).Replace(@"\ ", @"\s+") + @"", RegexOptions.IgnoreCase))
+            .Where(m => m.Success)
+            .Select(m => m.Index)
+            .ToList();
+
+        return indexes.Count == 0 ? -1 : indexes.Min();
+    }
+
+
+    private void AddDiagnostic(StringBuilder sb, string title, string? value = null)
+    {
+        if (!ShowDiagnostics) return;
+        if (value == null)
+            sb.AppendLine(title);
+        else
+            sb.AppendLine(title + ": " + value);
+    }
+
+    private long? TryGetDataSourceRowCount(string sql)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(sql) || string.IsNullOrWhiteSpace(Connstr)) return null;
+            if (!Regex.IsMatch(sql, @"\bSELECT\b", RegexOptions.IgnoreCase)) return null;
+            if (Regex.IsMatch(sql, @"\bEXEC\b", RegexOptions.IgnoreCase)) return null;
+
+            var countSql = "SELECT COUNT(1) FROM (" + sql.Trim().TrimEnd(';') + ") AS SamanReportDiag";
+            using var con = new SqlConnection(Connstr);
+            using var com = new SqlCommand(countSql, con);
+            com.CommandTimeout = 30;
+            con.Open();
+            var result = com.ExecuteScalar();
+            return result == null || result == DBNull.Value ? null : Convert.ToInt64(result);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private string BuildReportDiagnostics(string stage, Stopwatch totalSw, long? renderMs = null, Exception? error = null)
+    {
+        if (!ShowDiagnostics) return string.Empty;
+
+        var sb = new StringBuilder();
+        sb.AppendLine("==== Saman Report Diagnostic ====");
+        sb.AppendLine("Stage: " + stage);
+        sb.AppendLine("GeneratedAt: " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+        sb.AppendLine("RepID: " + RepID);
+        sb.AppendLine("PopupHeaderText: " + PopupHeaderText);
+        sb.AppendLine("Var1: " + Var1);
+        sb.AppendLine("Var2: " + Var2);
+        sb.AppendLine("FilterColumn: " + FilterColumn);
+        sb.AppendLine("FilterValue: " + FilterValue);
+        sb.AppendLine("VariableName: " + VariableName);
+        sb.AppendLine("IsVarRaplace: " + IsVarRaplace);
+        sb.AppendLine("AutoRender: " + AutoRender);
+        sb.AppendLine("TotalElapsedMs: " + totalSw.ElapsedMilliseconds);
+        if (renderMs.HasValue) sb.AppendLine("RenderElapsedMs: " + renderMs.Value);
+        if (error != null)
+        {
+            sb.AppendLine("ERROR: " + error.Message);
+            if (error.InnerException != null) sb.AppendLine("INNER: " + error.InnerException.Message);
+        }
+
+        try
+        {
+            sb.AppendLine();
+            sb.AppendLine("-- Variables --");
+            foreach (Stimulsoft.Report.Dictionary.StiVariable v in Report.Dictionary.Variables)
+                sb.AppendLine($"Variable: {v.Name} | Alias: {v.Alias} | Value: {v.Value}");
+        }
+        catch (Exception ex)
+        {
+            sb.AppendLine("VariablesDiagnosticError: " + ex.Message);
+        }
+
+        try
+        {
+            sb.AppendLine();
+            sb.AppendLine("-- Databases --");
+            foreach (StiDatabase db in Report.Dictionary.Databases)
+                sb.AppendLine($"Database: {db.Name} | Alias: {db.Alias} | Type: {db.GetType().Name}");
+        }
+        catch (Exception ex)
+        {
+            sb.AppendLine("DatabasesDiagnosticError: " + ex.Message);
+        }
+
+        try
+        {
+            sb.AppendLine();
+            sb.AppendLine("-- DataSources SQL --");
+            foreach (var ds in Report.Dictionary.DataSources.Items)
+            {
+                sb.AppendLine($"DataSource: {ds.Name} | Type: {ds.GetType().Name}");
+                if (ds is StiSqlSource sqlSource)
+                {
+                    var sql = sqlSource.SqlCommand ?? string.Empty;
+                    var rowCount = TryGetDataSourceRowCount(sql);
+                    if (rowCount.HasValue)
+                        sb.AppendLine($"RowCount: {rowCount.Value}");
+                    else
+                        sb.AppendLine("RowCount: not available");
+
+                    if (sql.Length > 2500) sql = sql.Substring(0, 2500) + "\n... SQL TRUNCATED ...";
+                    sb.AppendLine(sql);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            sb.AppendLine("DataSourcesDiagnosticError: " + ex.Message);
+        }
+
+        try
+        {
+            sb.AppendLine();
+            sb.AppendLine("-- DataBands --");
+            foreach (var band in Report.GetComponents().OfType<StiDataBand>())
+            {
+                sb.AppendLine($"Band: {band.Name} | DataSource: {band.DataSourceName} | Filters: {band.Filters.Count}");
+                foreach (StiFilter f in band.Filters)
+                    sb.AppendLine($"  Filter: Column={f.Column} | Condition={f.Condition} | Value1={f.Value1}");
+            }
+        }
+        catch (Exception ex)
+        {
+            sb.AppendLine("DataBandsDiagnosticError: " + ex.Message);
+        }
+
+        return sb.ToString();
+    }
+
+
     protected override void OnInitialized()
     {
+        var totalSw = Stopwatch.StartNew();
+        long? renderMs = null;
+        try
+        {
         // Report = new StiReport();
         // Report = _bllReportRun.RepRptStmFileLoad(RepID);
         // var connstr = Connstr;
@@ -73,23 +690,26 @@ MinWidth="95%" *@
             Report = _bllReportRun.RepRptStmFileLoad(RepID);
 
             var connstr = Connstr;
+            var effectiveFilterValue = !string.IsNullOrWhiteSpace(FilterValue) ? FilterValue : Var1;
 
+            // منطق نهایی Blazor:
+            // اول دیتابیس و SQL گزارش را محدود می‌کنیم، بعد Compile/Render انجام می‌شود.
+            // اگر مثل WinForms فقط DataBand Filter بگذاریم، Stimulsoft ممکن است ابتدا کل Viewها را بخواند و Preview کند شود.
             Report.Dictionary.Databases.Clear();
             Report.Dictionary.Databases.Add(new StiSqlDatabase("SamanServer", connstr));
+
+            if (UseCashReportWinSql)
+            {
+                ApplyCashReportWinSql();
+                TrySetReportVariable("ReportUserName", _AppDataState.Oper.OperPersName);
+            }
+            else if (!IsVarRaplace)
+            {
+                ApplyReportParametersAndFilters();
+            }
+
+            Report.ScriptUpdate();
             Report.Compile();
-
-
-            if (!string.IsNullOrEmpty(Var1) && !IsVarRaplace)
-            {
-                Report["Var1"] = Var1;
-                Report["ReportUserName"] = _AppDataState.Oper.OperPersName;
-            }
-
-            if (!string.IsNullOrEmpty(Var2) && !IsVarRaplace)
-            {
-                Report["Var2"] = Var2;
-                Report["ReportUserName"] = _AppDataState.Oper.OperPersName;
-            }
 
             if (IsVarRaplace)
             {
@@ -108,10 +728,38 @@ MinWidth="95%" *@
                 Report.Compile();
             }
 
-            Report.Render();
+            if (AutoRender)
+            {
+                var renderSw = Stopwatch.StartNew();
+                Report.Render();
+                renderSw.Stop();
+                renderMs = renderSw.ElapsedMilliseconds;
+            }
+
+            _diagnosticText = BuildReportDiagnostics("Success", totalSw, renderMs, null);
+        }
+        }
+        catch (Exception ex)
+        {
+            _diagnosticText = BuildReportDiagnostics("Error", totalSw, renderMs, ex);
+            throw;
         }
     }
 
+
+    protected async Task CopyDiagnosticText()
+    {
+        if (string.IsNullOrWhiteSpace(_diagnosticText)) return;
+
+        try
+        {
+            await JSRuntime.InvokeVoidAsync("navigator.clipboard.writeText", _diagnosticText);
+        }
+        catch
+        {
+            // اگر Clipboard در مرورگر/IIS محدود بود، متن همچنان داخل پنل قابل انتخاب و Copy دستی است.
+        }
+    }
 
     [Parameter] public EventCallback PopupClosed { get; set; }
 

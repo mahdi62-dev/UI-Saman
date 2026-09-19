@@ -1,438 +1,468 @@
-﻿@page "/CashEnc"
+@page "/CashEnc"
 @using APP
+@using BLL.Models
 @layout MainLayout
 
+<PageTitle>سامان سلامت - صندوق بستری</PageTitle>
 
-<PageTitle>سامان سلامت - @PageTitle</PageTitle>
-<div class="container-fluid">
-<div class="row">
-<div class="col-md-3 col-sm-12 stretch-card">
-    <div class="card shadow">
-        <div class="card-body">
-            <div class="col-md-12 text-center pb-0">
-                <div class="border-bottom" alt="صندوق">
-
-                    <div class="d-flex justify-content-center pb-3" alt="صندوق">
-
-                        @if (_AppDataState.EncCur.EncType == 0)
-                        {
-                            @if (_AppDataState.EncCur.Gender == 1)
-                            {
-                                <p class="tb-icon-4 tb-icon-profile-male"></p>
-                            }
-
-                            @if (_AppDataState.EncCur.Gender == 2)
-                            {
-                                <p class="tb-icon-4 tb-icon-profile-female"></p>
-                            }
-                        }
-
-                        @if (_AppDataState.EncCur.EncType > 0)
-                        {
-                            <p class="tb-icon tb-icon-encnew text-secondary"></p>
-                        }
-                    </div>
-
-                    <div class="mb-0 mt-0 justify-content-center">
-                        <h5>@_AppDataState.EncCur.FirstName @_AppDataState.EncCur.LastName</h5>
-
-                        <div class="d-flex justify-content-center ps-4">
-
-                            <div class="ps-2 pt-1">
-                                <p class="tb-icon tb-icon-double-right" role="button" @onclick="@(e => EncNavigate(100))" ald="EncLast"></p>
-                            </div>
-
-                            <div class="ps-2 pt-1">
-                                <p class="tb-icon tb-icon-right" role="button" @onclick="@(e => EncNavigate(101))" alt="EncNext"></p>
-                            </div>
-
-                            <div style="width: 100px;">
-                                <DxMaskedInput @bind-Value="@_AppDataState.EncCur.EncID"
-                                               @onkeyup="@EncID_keyup"
-                                               Enabled="@Enabled"
-                                               Mask="@MaskValid.MaskNum"
-                                               MaskMode="@MaskMode.RegEx"
-                                               InputCssClass="text-center"
-                                               BindValueMode="BindValueMode.OnInput">
-                                    <DxRegExMaskProperties PlaceholdersVisible="false"/>
-                                </DxMaskedInput>
-                            </div>
-
-                            <div class="pe-2 pt-1">
-                                <p class="tb-icon tb-icon-left" role="button" @onclick="@(e => EncNavigate(102))" alt="EncPre"></p>
-                            </div>
-
-                        </div>
-
-
-                        <p class="mx-auto pt-2" dir="ltr">
-                            <small>@_AppDataState.EncCur.StartDate</small>
-                        </p>
-                        <p class="mx-auto">
-                            <small>@_AppDataState.EncCur.Age ساله فرزند @_AppDataState.EncCur.FatherName</small>
-                        </p>
-                        <p class="badge rounded-pill bg-info">بخش @_AppDataState.EncCur.DepName</p>
-                        <p class="mx-auto">
-                            <small>دکتر @_AppDataState.EncCur.DrName</small>
-                        </p>
-
-                    </div>
-                </div>
-                <div class="border-bottom" style="background-color: #F4F5F7" alt="برگه">
-                    <div class="d-flex justify-content-center  pt-2">
-
-                        @if (_pageList.Count > 1)
-                        {
-                            <div class="ps-2 pt-1">
-                                <p class="tb-icon tb-icon-double-right" role="button" @onclick="@(e => PageNavigate(100))" alt="PageLast"></p>
-                            </div>
-
-                            <div class="ps-2 pt-1">
-                                <p class="tb-icon tb-icon-right" role="button" @onclick="@(e => PageNavigate(101))" alt="PageNext"></p>
-                            </div>
-                        }
-
-                        <div style="width: 100px;">
-                            <DxMaskedInput @bind-Value="@_AppDataState.PageCur.PageCode"
-                                           @onkeyup="@PageCode_keyup"
-                                           Enabled="@Enabled"
-                                           Mask="@MaskValid.MaskNum"
-                                           MaskMode="@MaskMode.RegEx"
-                                           InputCssClass="text-center">
-                                <DxRegExMaskProperties PlaceholdersVisible="false"/>
-                            </DxMaskedInput>
-                        </div>
-
-                        @if (_pageList.Count > 1)
-                        {
-                            <div class="ps-2 pt-1">
-                                <p class="tb-icon tb-icon-left" role="button" @onclick="@(e => PageNavigate(102))" alt="PagePre"></p>
-                            </div>
-
-                            <div class="ps-2 pt-1">
-                                <p class="tb-icon tb-icon-double-left" role="button" @onclick="@(e => PageNavigate(103))" alt="PageFirst"></p>
-                            </div>
-                        }
-
-                    </div>
-
-                    <p class="mx-auto pt-1" dir="ltr">
-                        <small>@_AppDataState.PageCur.Date</small>
-                    </p>
-
-                    @if (_AppDataState.PageCur.IsReadOnly)
-                    {
-                        <p class="mx-auto mb-1 tb-icon tb-icon-lock-alt" title="تسویه شده" style="color: red"></p>
-                    }
-
-                </div>
-
-
-                <div class="d-block align-items-center justify-content-center mt-0">
-                    @if (_AppDataState.EncCur.EncStatus == 5)
-                    {
-                        <p class=" mx-auto" style="color: red">@_AppDataState.EncCur.EncStatusName </p>
-                    }
-                    else
-                    {
-                        <p class=" mx-auto text-muted">
-                            <small>@_AppDataState.EncCur.EncStatusName</small>
-                        </p>
-                    }
-                    <p class="mx-auto text-muted">
-                        <small>بیمه @_AppDataState.EncCur.InsuranceName</small>
-                    </p>
-                    <p class="mx-auto text-muted">
-                        <small>کد شناسه @_AppDataState.EncCur.PatientID</small>
-                    </p>
-                    <p class="mx-auto text-muted">
-                        <small>کد ملی @_AppDataState.EncCur.NationalCode</small>
-                    </p>
-
-                </div>
-
-
-                <div class="d-flex justify-content-center">
-                    <label class="badge rounded-pill bg-dark m-1">@_AppDataState.EncCur.ChiefComplaintName</label>
-
-                    @if (_AppDataState.EncCur.UnderlyingDisease > 0)
-                    {
-                        <label class="badge rounded-pill bg-danger m-1 ">@_AppDataState.EncCur.UnderlyingDiseaseName</label>
-                    }
-
-                </div>
-
-                <div class="d-flex justify-content-center">
-                    <p class="clearfix m-1">
-                        <span class="float-right">
-                            <small> دفعات پذیرش</small>
-                        </span>
-                        <span class="float-right text-muted">
-                            <small> @_AppDataState.EncCur.OutEncCount</small>
-                        </span>
-                    </p>
-                </div>
-
-                <div class="d-flex justify-content-center">
-                    @if (_AppDataState.EncCur.InEncCount > 0)
-                    {
-                        <p class="clearfix m-1">
-                            <span class="float-right">
-                                <small> سابقه بستری</small>
-                            </span>
-                            <span class="float-right text-muted">
-                                <small>@_AppDataState.EncCur.InEncCount</small>
-                            </span>
-                        </p>
-                    }
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<div class="col-md-9 col-sm-12 stretch-card">
-
-<div class="row">
-    <div class="card shadow">
-        <div class="card-body">
-
-            <div class="border-bottom mt-4">
-                <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain" Title="سامان سلامت">
+<div class="cash-enc-page rtl">
+    <div class="card shadow cash-enc-shell">
+        <div class="card-body cash-enc-body">
+            <div class="cash-enc-toolbar border-bottom">
+                <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain">
                     <TitleTemplate>
-                        <h6 class="title">صندوق سرپائی</h6>
+                        <div>
+                            <h6 class="title mb-0">صندوق بستری / DayCare</h6>
+                            <small class="text-muted">انتخاب بیمار، انتخاب برگه‌های مانده‌دار و ثبت پرداخت توزیعی روی برگه‌ها</small>
+                        </div>
                     </TitleTemplate>
-
                     <Items>
-                        <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-printer" Tooltip="پرینت" Click="@DoPrint"/>
-                        <DxToolbarItem IconCssClass="tb-icon tb-icon-download" Tooltip="ذخیره" Click="@DoSave" Visible="_enabled"/>
+                        <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-refresh" Tooltip="بارگذاری / جستجو" Click="@Search" />
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-check-circle" Tooltip="@SelectAllPagesTooltip" Click="@SelectAllRemainPages" Enabled="@(_selectedPatient != null && !IsDepositWorkMode && !IsRefundMode)" />
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-close" Tooltip="@ClearPagesTooltip" Click="@ClearPageSelection" Enabled="@(_selectedPatient != null && !IsDepositWorkMode && !IsRefundMode)" />
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-save" Tooltip="@SavePaymentTooltip" Click="@SavePayment" Enabled="@CanSaveCash" />
                     </Items>
                 </DxToolbar>
             </div>
 
-            <div class="row">
+            @if (!string.IsNullOrWhiteSpace(_message))
+            {
+                <div class="alert @(_messageIsError ? "alert-danger" : "alert-info") py-2 my-2">@_message</div>
+            }
 
-                @*قابل دریافت*@
-                <div class="col-md-3 col-sm-12 mt-2">
-                    <label class="control-label">قابل دریافت</label>
-                    <DxMaskedInput @bind-Value="@_page.RemainAmount"
-                                   Mask="n0">
-                    </DxMaskedInput>
-                </div>
-
-                @*گروه*@
-                <div class="col-md-3 col-sm-12 mt-2">
-                    <label class="@CaptionPayGroupCss control-label">گروه</label>
-                    <DxComboBox Data="@AdrPayGroupList"
-                                ListRenderMode="ListRenderMode.Entire"
-                                FilteringMode="DataGridFilteringMode.Contains"
-                                TextFieldName="Name"
-                                ValueFieldName="ID"
-                                @bind-Value="@_Cash.PayGroup"/>
-                </div>
-
-                @*نحوه پرداخت*@
-                <div class="col-md-3 col-sm-12 mt-2">
-                    <label class="@CaptionPayTypeCss control-label">نحوه پرداخت</label>
-                    <DxComboBox Data="@AdrPayTypeList"
-                                ListRenderMode="ListRenderMode.Entire"
-                                FilteringMode="DataGridFilteringMode.Contains"
-                                TextFieldName="Name"
-                                ValueFieldName="ID"
-                                @bind-Value="@_Cash.PayType"/>
-                </div>
-
-                @*بانک*@
-                <div class="col-md-3 col-sm-12 mt-2">
-                    <label class="@CaptionBankCss control-label">بانک</label>
-                    <DxComboBox Data="@AdrBankList"
-                                ListRenderMode="ListRenderMode.Entire"
-                                FilteringMode="DataGridFilteringMode.Contains"
-                                TextFieldName="Name"
-                                ValueFieldName="ID"
-                                @bind-Value="@_Cash.Bank"/>
-                </div>
-
-
-            </div>
-
-            <div class="row">
-                <!-- توضیحات -->
-                <div class="col-md-6 col-sm-12 mt-2">
-                    <label class="control-label">توضیحات</label>
-                    <DxTextBox @bind-Text="@_Cash.Note"
-                               BindValueMode="BindValueMode.OnInput">
-                    </DxTextBox>
-                </div>
-            </div>
-
-            @* <div class="row"> *@
-
-            @*مبلغ کل*@
-            @* <div class="col-md-2 col-sm-12 mt-2">
-                        <label class="control-label">مبلغ کل</label>
-                        <DxMaskedInput @bind-Value="@_page.TotalAmount"
-                        Mask="n0">
-                        </DxMaskedInput>
-                        </div> *@
-
-            @*سهم سازمان*@
-            @* <div class="col-md-2 col-sm-12 mt-2">
-                        <label class="control-label">سهم سازمان</label>
-                        <DxMaskedInput @bind-Value="@_page.InsuranceAmount"
-                        Mask="n0">
-                        </DxMaskedInput>
-                        </div> *@
-
-            @*فرانشیز بیمار*@
-            @* <div class="col-md-2 col-sm-12 mt-2">
-                        <label class="control-label">فرانشیز بیمار</label>
-                        <DxMaskedInput @bind-Value="@_page.PatientAmount"
-                        Mask="n0">
-                        </DxMaskedInput>
-                        </div> *@
-
-            @*کل دریافتی*@
-            @* <div class="col-md-2 col-sm-12 mt-2">
-                        <label class="control-label">کل دریافتی</label>
-                        <DxMaskedInput @bind-Value="@_page.PayAmount"
-                        Mask="n0">
-                        </DxMaskedInput>
-                        </div> *@
-
-            @*تخفیفات*@
-            @* <div class="col-md-2 col-sm-12 mt-2">
-                        <label class="control-label">تخفیفات</label>
-                        <DxMaskedInput @bind-Value="@_page.DiscountAmount"
-                        Mask="n0">
-                        </DxMaskedInput>
-                        </div>
-                        </div> *@
-        </div>
-    </div>
-</div>
-
-<div class="row pt-3">
-    <div class="card shadow">
-        <div class="card-body">
-            <div class="col-md-12">
-                <div class=" border-bottom d-block d-md-flex justify-content-between mt-4 mt-md-0 pt-2">
-                    <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain" Title="سامان سلامت">
-                        <TitleTemplate>
-                            <h6 class="title">لیست قبض های بیمار</h6>
-                        </TitleTemplate>
-                    </DxToolbar>
-                </div>
-                <div class="row pt-2">
-                    <DxGrid @ref="@MyGrid"
-                            Data="@_CashList"
-                            PageSize="10"
-                            ShowFilterRow="true"
-                            ValidationEnabled="false"
-                            KeyFieldName="EncID"
-                            PagerNavigationMode="PagerNavigationMode.Auto"
-                            PageSizeSelectorVisible="true"
-                            PageSizeSelectorAllRowsItemVisible="true"
-                            PageSizeSelectorItems="@(new[] { 5, 10, 20 })"
-                            CssClass="p-0"
-                            SizeMode="SizeMode.Small">
-
-                        <Columns>
-                            <DxGridDataColumn Caption="ردیف" FieldName="RecNo" Width="5%"/>
-                            <DxGridDataColumn Caption="نوع قبض" FieldName="CashTypeName" Width="10%"/>
-                            <DxGridDataColumn Caption="شماره قبض" FieldName="CashID" Width="15%"/>
-                            <DxGridDataColumn Caption="تاریخ قبض" FieldName="CashDate" Width="10%"/>
-                            <DxGridDataColumn Caption="نحوه پرداخت" FieldName="PayTypeName" Width="15%"/>
-                            <DxGridDataColumn Caption="گروه" FieldName="PayGroupName" Width="15%"/>
-                            <DxGridDataColumn Caption="مبلغ" FieldName="PayAmount" Width="15%"/>
-                            <DxGridDataColumn Caption="توضیحات" FieldName="Note" Width="10%"/>
-                            <DxGridDataColumn Caption="کاربر" FieldName="PersName" Width="10%"/>
-                        </Columns>
-                        <TotalSummary>
-                            <DxGridSummaryItem SummaryType="GridSummaryItemType.Count"
-                                               FieldName="CashID"/>
-                            <DxGridSummaryItem SummaryType="GridSummaryItemType.Sum"
-                                               FieldName="PayAmount"/>
-                        </TotalSummary>
-                    </DxGrid>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<div class="row pt-3">
-    <div class="card bg-linkedin shadow">
-        <div class="card-body">
-            <div class="row">
-
-                <div class="col-md-3 col-sm-12 mt-2">
-                    <div class="d-flex flex-row align-items-start">
-                        <p class="tb-icon-3 tb-icon-money text-white"></p>
-                        <div class="pe-3">
-                            <h7 class="text-white">جمع کل</h7>
-                            <h6 class="text-white card-text">@_page.TotalAmount.ToString("n0")</h6>
-                        </div>
+            <div class="cash-enc-filter-card">
+                <div class="row g-2 align-items-end">
+                    <div class="col-lg-2 col-md-3 col-sm-12">
+                        <label class="control-label">نوع عملیات</label>
+                        <DxComboBox Data="@PaymentModeList" Value="@_paymentMode" ValueChanged="@((int v) => PaymentModeChanged(v))" TextFieldName="Name" ValueFieldName="ID" />
+                    </div>
+                    <div class="col-lg-2 col-md-3 col-sm-12">
+                        <label class="control-label">از تاریخ</label>
+                        <UI.Components.Shared.UC.UcDate @bind-SDateTime="@_date1" />
+                    </div>
+                    <div class="col-lg-2 col-md-3 col-sm-12">
+                        <label class="control-label">تا تاریخ</label>
+                        <UI.Components.Shared.UC.UcDate @bind-SDateTime="@_date2" />
+                    </div>
+                    <div class="col-lg-3 col-md-4 col-sm-12">
+                        <label class="control-label">جستجو</label>
+                        <input class="form-control form-control-sm" placeholder="کد پذیرش، کد ملی، نام، موبایل..." value="@_searchText" @oninput="@SearchTextChanged" @onkeydown="@SearchKeyDown" />
+                    </div>
+                    <div class="col-lg-1 col-md-2 col-sm-12 d-flex align-items-center pb-1">
+                        <DxCheckBox Checked="@_showSettled" CheckedChanged="@((bool v) => ShowSettledChanged(v))">
+                            <small class="pe-1 text-nowrap">تسویه‌شده‌ها</small>
+                        </DxCheckBox>
+                    </div>
+                    <div class="col-lg-2 col-md-2 col-sm-12 d-grid">
+                        <DxButton Text="جستجو" RenderStyle="ButtonRenderStyle.Primary" Click="@Search" />
                     </div>
                 </div>
-
-                <div class="col-md-3 col-sm-12 mt-2">
-                    <h7 class="text-white">سهم بیمه</h7>
-                    <h6 class="text-white">@_page.InsuranceAmount.ToString("n0")</h6>
-                </div>
-
-                <div class="col-md-3 col-sm-12 mt-2">
-                    <h7 class="text-white">سهم بیمه تکمیلی</h7>
-                    <h6 class="text-white">@_page.InsuranceAmount2.ToString("n0")</h6>
-                </div>
-
-                <div class="col-md-3 col-sm-12 mt-2">
-                    <h7 class="text-white">سهم بیمار</h7>
-                    <h6 class="text-white">@_page.PatientAmount.ToString("n0")</h6>
-                </div>
             </div>
 
-            <div class="row">
-
-                <div class="col-md-3 col-sm-12 mt-2">
-                    <div class="d-flex flex-row align-items-start">
-                        <p class="tb-icon-3 tb-icon-money text-white"></p>
-                        <div class="pe-3">
-                            <h7 class="text-white">تخفیف</h7>
-                            <h6 class="text-white card-text">@_page.DiscountAmount.ToString("n0")</h6>
-                        </div>
+            <div class="cash-enc-layout">
+                <section class="cash-enc-patient-panel">
+                    <div class="cash-enc-panel-title">
+                        <span>@(IsAllMode ? "همه بیماران بستری / DayCare دارای برگه یا قبض" : (IsRefundMode ? (_showSettled ? "همه پرداخت‌های قابل بررسی" : "بیماران دارای مبلغ قابل استرداد") : (IsDepositWorkMode ? (_showSettled ? "ودیعه‌های بستری / DayCare" : "ودیعه‌های در انتظار پرداخت") : (_showSettled ? "بیماران بستری / DayCare" : "بیماران مانده‌دار بستری / DayCare"))))</span>
+                        <small class="text-muted">@_patientList.Count بیمار</small>
                     </div>
-                </div>
+                    <div class="cash-enc-table-wrap">
+                        <table class="table table-sm table-hover align-middle cash-enc-table">
+                            <thead class="table-light">
+                            <tr>
+                                <th>کد پذیرش</th>
+                                <th>بیمار</th>
+                                <th>نوع</th>
+                                <th>بخش</th>
+                                <th>@(IsRefundMode ? "خالص دریافت" : (IsDepositWorkMode ? "تخت/صندلی" : "برگه"))</th>
+                                <th>@(IsRefundMode ? "قابل استرداد" : (IsDepositWorkMode ? "مانده ودیعه" : "مانده"))</th>
+                                <th>وضعیت</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            @foreach (var p in _patientList)
+                            {
+                                <tr class="@PatientRowClass(p)" role="button" @onclick="@(() => SelectPatient(p))">
+                                    <td><strong>@p.EncID</strong><br /><small class="text-muted">@p.StartDate</small></td>
+                                    <td><strong>@p.FullName</strong><br /><small class="text-muted">@p.NationalCode</small></td>
+                                    <td>@p.EncTypeName</td>
+                                    <td>@p.DepName</td>
+                                    <td>@(IsRefundMode ? p.NetCashAmount.ToString("N0") : (IsDepositWorkMode ? (!string.IsNullOrWhiteSpace(p.BedName) ? p.BedName : "-") : p.PageCount))</td>
+                                    <td><span class="badge bg-danger">@(IsRefundMode ? p.RefundableAmount.ToString("N0") : (IsDepositWorkMode ? p.DepositRemainAmount.ToString("N0") : p.RemainAmount.ToString("N0")))</span></td>
+                                    <td><span class="badge bg-warning text-dark">@p.EncStatusName</span></td>
+                                </tr>
+                            }
+                            @if (!_patientList.Any())
+                            {
+                                <tr><td colspan="7" class="text-center text-muted py-4">@(IsAllMode ? "بیمار دارای برگه یا قبض برای نمایش وجود ندارد." : (IsRefundMode ? "بیمار دارای مبلغ قابل استرداد وجود ندارد." : (IsDepositWorkMode ? "درخواست ودیعه‌ای برای نمایش وجود ندارد." : "بیمار مانده‌داری برای نمایش وجود ندارد.")))</td></tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
 
-                <div class="col-md-3 col-sm-12 mt-2">
-                    <h7 class="text-white">قابل پرداخت</h7>
-                    <h6 class="text-white">@_page.ResultAmount.ToString("n0")</h6>
-                </div>
+                <section class="cash-enc-detail-panel">
+                    @if (_selectedPatient == null)
+                    {
+                        <div class="alert alert-info m-2">از لیست سمت راست یک بیمار را انتخاب کنید.</div>
+                    }
+                    else
+                    {
+                        <div class="cash-enc-summary">
+                            <div><strong>@_selectedPatient.FullName</strong> <span class="text-muted">(@_selectedPatient.NationalCode)</span></div>
+                            <div class="cash-enc-summary-badges">
+                                <span class="badge bg-primary">کد پذیرش: @_selectedPatient.EncID</span>
+                                <span class="badge bg-info">@(IsAllMode ? "مانده پرونده" : (IsRefundMode ? "قابل استرداد" : (IsDepositWorkMode ? "مانده ودیعه" : "مانده انتخاب‌شده"))): @SelectedRemainAmount.ToString("N0")</span>
+                                <span class="badge @(SelectedRemainAmount > 0 ? "bg-danger" : "bg-success")">@(IsAllMode ? $"خالص دریافتی: {_selectedPatient.PayAmount:N0}" : (IsRefundMode ? $"خالص دریافت: {_selectedPatient.NetCashAmount:N0}" : (IsDepositWorkMode ? $"ودیعه کل: {_selectedPatient.DepositAmount:N0}" : $"مانده کل: {TotalRemainAmount:N0}")))</span>
+                            </div>
+                        </div>
 
-                <div class="col-md-3 col-sm-12 mt-2">
-                    <h7 class="text-white">پرداخت شده</h7>
-                    <h6 class="text-white">@_page.PayAmount.ToString("n0")</h6>
-                </div>
+                        @if (SelectedRemainAmount > 0)
+                        {
+                        <div class="cash-enc-pay-card">
+                            <div class="row g-2 align-items-end">
+                                <div class="col-lg-2 col-md-4 col-sm-12">
+                                    <label class="control-label">@(IsRefundMode ? "مبلغ استرداد" : (IsDepositWorkMode ? "مبلغ ودیعه" : "مبلغ پرداخت"))</label>
+                                    <DxMaskedInput @bind-Value="@_cash.PayAmount" Mask="n0" />
+                                </div>
+                                <div class="col-lg-2 col-md-4 col-sm-12">
+                                    <label class="control-label">گروه</label>
+                                    <DxComboBox Data="@AdrPayGroupList" @bind-Value="@_cash.PayGroup" TextFieldName="Name" ValueFieldName="ID" FilteringMode="DataGridFilteringMode.Contains" NullText="انتخاب گروه" />
+                                </div>
+                                <div class="col-lg-2 col-md-4 col-sm-12">
+                                    <label class="control-label">نحوه پرداخت</label>
+                                    <DxComboBox Data="@AdrPayTypeList" @bind-Value="@_cash.PayType" TextFieldName="Name" ValueFieldName="ID" FilteringMode="DataGridFilteringMode.Contains" NullText="انتخاب نحوه پرداخت" />
+                                </div>
+                                <div class="col-lg-2 col-md-4 col-sm-12">
+                                    <label class="control-label">بانک</label>
+                                    <DxComboBox Data="@AdrBankList" @bind-Value="@_cash.Bank" TextFieldName="Name" ValueFieldName="ID" FilteringMode="DataGridFilteringMode.Contains" NullText="انتخاب بانک/صندوق" />
+                                </div>
+                                <div class="col-lg-2 col-md-4 col-sm-12">
+                                    <label class="control-label">تاریخ</label>
+                                    <UI.Components.Shared.UC.UcDate @bind-SDateTime="@_cash.CashDate" />
+                                </div>
+                                <div class="col-lg-2 col-md-4 col-sm-12 d-grid">
+                                    <DxButton Text="@SavePaymentButtonText" RenderStyle="ButtonRenderStyle.Success" Click="@SavePayment" Enabled="@CanSaveCash" />
+                                </div>
+                                <div class="col-12">
+                                    <label class="control-label">توضیحات</label>
+                                    <DxTextBox @bind-Text="@_cash.Note" BindValueMode="BindValueMode.OnInput" />
+                                </div>
+                            </div>
+                        </div>
+                        }
 
-                <div class="col-md-3 col-sm-12 mt-2">
-                    <h7 class="text-white">مانده</h7>
-                    <h6 class="text-white">@_page.RemainAmount.ToString("n0")</h6>
-                </div>
+                        @if (IsRefundMode)
+                        {
+                            <div class="cash-enc-kpi-row">
+                                <div class="cash-enc-kpi"><span>خالص دریافت</span><strong>@_selectedPatient.NetCashAmount.ToString("N0")</strong></div>
+                                <div class="cash-enc-kpi"><span>قابل پرداخت بیمار</span><strong>@_selectedPatient.ResultAmount.ToString("N0")</strong></div>
+                                <div class="cash-enc-kpi"><span>قابل استرداد</span><strong>@_selectedPatient.RefundableAmount.ToString("N0")</strong></div>
+                                <div class="cash-enc-kpi"><span>نوع</span><strong>@_selectedPatient.EncTypeName</strong></div>
+                                <div class="cash-enc-kpi"><span>وضعیت</span><strong>@_selectedPatient.EncStatusName</strong></div>
+                            </div>
+                        }
+                        else if (IsDepositWorkMode)
+                        {
+                            <div class="cash-enc-kpi-row">
+                                <div class="cash-enc-kpi"><span>ودیعه مصوب</span><strong>@_selectedPatient.DepositAmount.ToString("N0")</strong></div>
+                                <div class="cash-enc-kpi"><span>پرداخت‌شده</span><strong>@_selectedPatient.DepositPaidAmount.ToString("N0")</strong></div>
+                                <div class="cash-enc-kpi"><span>مانده ودیعه</span><strong>@_selectedPatient.DepositRemainAmount.ToString("N0")</strong></div>
+                                <div class="cash-enc-kpi"><span>تخت/صندلی</span><strong>@(!string.IsNullOrWhiteSpace(_selectedPatient.BedName) ? _selectedPatient.BedName : "-")</strong></div>
+                                <div class="cash-enc-kpi"><span>وضعیت مالی</span><strong>@(_selectedPatient.FinancialConfirm ? "تأیید" : "در انتظار")</strong></div>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="cash-enc-kpi-row">
+                                <div class="cash-enc-kpi"><span>جمع کل</span><strong>@TotalAmount.ToString("N0")</strong></div>
+                                <div class="cash-enc-kpi"><span>سهم بیمار</span><strong>@TotalPatientAmount.ToString("N0")</strong></div>
+                                <div class="cash-enc-kpi"><span>تخفیف</span><strong>@TotalDiscountAmount.ToString("N0")</strong></div>
+                                <div class="cash-enc-kpi"><span>تعدیل نهایی</span><strong>@_selectedPatient.CenterDiscountAmountA.ToString("N0")</strong></div>
+                                <div class="cash-enc-kpi"><span>پرداخت شده</span><strong>@TotalPayAmount.ToString("N0")</strong></div>
+                                <div class="cash-enc-kpi"><span>ودیعه</span><strong>@_selectedPatient.DepositPaidAmount.ToString("N0")</strong></div>
+                                <div class="cash-enc-kpi"><span>مانده</span><strong>@TotalRemainAmount.ToString("N0")</strong></div>
+                            </div>
+                        }
+
+                        <div class="cash-enc-tabs">
+                            @if (!IsDepositWorkMode && !IsRefundMode)
+                            {
+                                <div class="cash-enc-tab-title">برگه‌های بیمار</div>
+                                <div class="cash-enc-table-wrap small-wrap">
+                                    <table class="table table-sm table-hover cash-enc-table">
+                                        <thead class="table-light"><tr><th>انتخاب</th><th>PageID</th><th>شماره</th><th>تاریخ</th><th>بخش</th><th>کل برگه</th><th>سهم بیمار برگه</th><th>پرداخت برگه</th><th>تخفیف برگه</th><th>مانده برگه</th><th>وضعیت برگه</th></tr></thead>
+                                        <tbody>
+                                        @foreach (var pg in _pageList)
+                                        {
+                                            <tr class="@PageRowClass(pg)">
+                                                <td><DxCheckBox Checked="@pg.Selected" CheckedChanged="@((bool v) => TogglePage(pg, v))" Enabled="@(EffectivePageRemain(pg) > 0)" /></td>
+                                                <td>@pg.PageID</td><td>@pg.PageCode</td><td>@pg.Date</td><td>@pg.DepName</td><td>@pg.TotalAmount.ToString("N0")</td><td>@pg.PatientAmount.ToString("N0")</td><td>@pg.PayAmount.ToString("N0")</td><td>@pg.DiscountAmount.ToString("N0")</td><td>@EffectivePageRemain(pg).ToString("N0")</td><td>@EffectivePageStatus(pg)</td>
+                                            </tr>
+                                        }
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div class="cash-enc-page-note">
+                                    مانده برگه فقط وضعیت همان برگه را نشان می‌دهد؛ ودیعه، پرداخت‌های پرونده‌ای و تعدیل نهایی در خلاصه پرونده بالا اعمال می‌شوند.
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="alert alert-warning py-2 small mb-2">@(IsRefundMode ? "این قسمت مخصوص استرداد/عودت وجه است؛ مبلغ فقط تا سقف قابل استرداد و با دسترسی مدیر صندوق ثبت می‌شود." : "این قسمت مخصوص دریافت ودیعه است؛ پرداخت روی برگه‌های خدمات انجام نمی‌شود و قبض با PageID=0 / CashType=2 ثبت می‌گردد.")</div>
+                            }
+
+                            <div class="cash-enc-tab-title mt-2">قبض‌های بیمار</div>
+                            <div class="cash-enc-table-wrap receipt-wrap">
+                                <table class="table table-sm table-hover cash-enc-table">
+                                    <thead class="table-light"><tr><th>چاپ / چاپ مجدد</th><th>ویرایش</th><th>شماره</th><th>برگه‌ها</th><th>تعداد برگه</th><th>تاریخ</th><th>نوع</th><th>گروه</th><th>نحوه</th><th>بانک</th><th>مبلغ</th><th>تعداد چاپ</th><th>کاربر</th><th>توضیحات</th></tr></thead>
+                                    <tbody>
+                                    @foreach (var c in _receiptGroupList)
+                                    {
+                                        <tr>
+                                            <td>
+                                                @if (CanShowReceiptPrintButton(c))
+                                                {
+                                                    <button type="button" class="cash-enc-print-btn" title="@ReceiptPrintTitle(c)" disabled="@(!CanPrintReceipt(c))" @onclick="@(() => ShowReceiptPrint(c))">
+                                                        <span class="cash-enc-print-symbol">🖨</span>
+                                                        <span>چاپ</span>
+                                                    </button>
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-muted">-</span>
+                                                }
+                                            </td>
+                                            <td>
+                                                @if (CanEditReceiptRows)
+                                                {
+                                                    <button type="button" class="cash-enc-print-btn" title="ذخیره ویرایش قبض" @onclick="@(() => SaveReceiptRow(c))">
+                                                        <span>ذخیره</span>
+                                                    </button>
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-muted">-</span>
+                                                }
+                                            </td>
+                                            <td>@c.CashID</td><td>@c.PageCodes</td><td>@c.PageCount</td>
+                                            <td>
+                                                @if (CanEditReceiptRows)
+                                                {
+                                                    <DxTextBox @bind-Text="c.CashDate" CssClass="cash-enc-grid-editor ltr" />
+                                                }
+                                                else { <span>@c.CashDate</span> }
+                                            </td>
+                                            <td>@c.CashTypeName</td>
+                                            <td>
+                                                @if (CanEditReceiptRows)
+                                                {
+                                                    <DxComboBox Data="@AdrPayGroupList" @bind-Value="c.PayGroup" TextFieldName="Name" ValueFieldName="ID" CssClass="cash-enc-grid-combo" />
+                                                }
+                                                else { <span>@c.PayGroupName</span> }
+                                            </td>
+                                            <td>
+                                                @if (CanEditReceiptRows)
+                                                {
+                                                    <DxComboBox Data="@AdrPayTypeList" @bind-Value="c.PayType" TextFieldName="Name" ValueFieldName="ID" CssClass="cash-enc-grid-combo" />
+                                                }
+                                                else { <span>@c.PayTypeName</span> }
+                                            </td>
+                                            <td>
+                                                @if (CanEditReceiptRows)
+                                                {
+                                                    <DxComboBox Data="@AdrBankList" @bind-Value="c.Bank" TextFieldName="Name" ValueFieldName="ID" CssClass="cash-enc-grid-combo" />
+                                                }
+                                                else { <span>@c.BankName</span> }
+                                            </td>
+                                            <td>
+                                                @if (CanEditReceiptAmount(c))
+                                                {
+                                                    <DxSpinEdit @bind-Value="c.PayAmount" CssClass="cash-enc-grid-editor ltr" />
+                                                }
+                                                else { <span>@c.PayAmount.ToString("N0")</span> }
+                                            </td>
+                                            <td>@c.PrintCount</td><td>@c.PersName</td>
+                                            <td>
+                                                @if (CanEditReceiptRows)
+                                                {
+                                                    <DxTextBox @bind-Text="c.Note" CssClass="cash-enc-grid-note" />
+                                                }
+                                                else { <span>@c.Note</span> }
+                                            </td>
+                                        </tr>
+                                    }
+                                    @if (!_receiptGroupList.Any())
+                                    {
+                                        <tr><td colspan="14" class="text-center text-muted py-3">قبضی برای بیمار ثبت نشده است.</td></tr>
+                                    }
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    }
+                </section>
             </div>
         </div>
     </div>
 </div>
-</div>
-</div>
-</div>
 
-<UI.Components.Shared.UC.MassagePopup.MassagePopup PopupVisible="@_PopupDialogVisible"
-                                                   PopupHeaderText="@_PopupHeaderText"
-                                                   PopupMessage="@_PopupBodyMassage"
-                                                   PopupClosed="@PopupClosed"
-                                                   @bind-PopupResult="@_PopupResult"
-                                                   ButtonText1="@_ButtonText1"
-                                                   ButtonText2="@_ButtonText2"
-                                                   IsWarningMessage="@_IsWarningMessage">
+<DxPopup @bind-Visible="@_receiptPopupVisible"
+         HeaderText="چاپ قبض صندوق بستری"
+         Width="@ReceiptPopupWidth"
+         Height="@ReceiptPopupHeight"
+         ShowFooter="true"
+         HorizontalAlignment="HorizontalAlignment.Center"
+         VerticalAlignment="VerticalAlignment.Center"
+         BodyCssClass="cash-enc-receipt-popup-body"
+         CssClass="rtl cash-enc-receipt-popup">
+    <BodyTemplate>
+        <div class="cash-enc-receipt-scroll">
+        @if (_selectedReceiptGroup != null && _selectedPatient != null)
+        {
+            @ReceiptPrintStyleMarkup
+            <div id="cashEncReceiptPrint" class="cash-enc-receipt-print" style="@ReceiptStyle">
+                <div class="receipt-head">
+                    @if (_receiptTemplate.ShowLogo && !string.IsNullOrWhiteSpace(_receiptTemplate.LogoPath))
+                    {
+                        <img class="receipt-logo" src="@_receiptTemplate.LogoPath" style="width:@(_receiptTemplate.LogoWidthMm)mm" />
+                    }
+                    <h6>@_receiptTemplate.CenterName</h6>
+                    @if (!string.IsNullOrWhiteSpace(_receiptTemplate.CenterSubTitle))
+                    {
+                        <small>@_receiptTemplate.CenterSubTitle</small>
+                    }
+                    <div class="receipt-title">@(_selectedReceiptGroup.IsRefundReceipt ? "رسید استرداد / عودت وجه" : (_selectedReceiptGroup.IsDepositReceipt ? "قبض ودیعه بستری / DayCare" : "قبض صندوق بستری / DayCare"))</div>
+                </div>
+                <div class="receipt-row"><span>شماره قبض:</span><strong>@_selectedReceiptGroup.CashID</strong></div>
+                <div class="receipt-row"><span>کد پذیرش:</span><strong>@_selectedPatient.EncID</strong></div>
+                <div class="receipt-row"><span>بیمار:</span><strong>@_selectedPatient.FullName</strong></div>
+                <div class="receipt-row"><span>کد ملی:</span><strong>@_selectedPatient.NationalCode</strong></div>
+                @if (_receiptTemplate.ShowPageDetails)
+                {
+                    <div class="receipt-row"><span>برگه‌ها:</span><strong>@_selectedReceiptGroup.PageCodes</strong></div>
+                    <div class="receipt-row"><span>تعداد برگه:</span><strong>@_selectedReceiptGroup.PageCount</strong></div>
+                }
+                <div class="receipt-row"><span>تاریخ:</span><strong>@_selectedReceiptGroup.CashDate</strong></div>
+                <div class="receipt-row"><span>نحوه پرداخت:</span><strong>@_selectedReceiptGroup.PayTypeName</strong></div>
+                <div class="receipt-row"><span>بانک:</span><strong>@_selectedReceiptGroup.BankName</strong></div>
+                <div class="receipt-row total"><span>مبلغ:</span><strong>@_selectedReceiptGroup.PayAmount.ToString("N0") ریال</strong></div>
+                @if (_receiptTemplate.ShowOperatorName)
+                {
+                    <div class="receipt-row"><span>کاربر:</span><strong>@_selectedReceiptGroup.PersName</strong></div>
+                }
+                @if (!string.IsNullOrWhiteSpace(_receiptTemplate.Address))
+                {
+                    <div class="receipt-note">آدرس: @_receiptTemplate.Address</div>
+                }
+                @if (!string.IsNullOrWhiteSpace(_receiptTemplate.Tel))
+                {
+                    <div class="receipt-note">تلفن: @_receiptTemplate.Tel</div>
+                }
+                <div class="receipt-note">@_selectedReceiptGroup.Note</div>
+                @if (!string.IsNullOrWhiteSpace(_receiptTemplate.FooterText))
+                {
+                    <div class="receipt-note">@_receiptTemplate.FooterText</div>
+                }
+                <div class="receipt-foot">
+                    چاپ: @(_selectedReceiptGroup.PrintCount + 1)
+                    @if (_receiptTemplate.ShowPrintDate)
+                    {
+                        <span> - @DateTime.Now.ToString("yyyy/MM/dd HH:mm")</span>
+                    }
+                    @if (_receiptTemplate.Copies > 1)
+                    {
+                        <span> - تعداد نسخه: @_receiptTemplate.Copies</span>
+                    }
+                </div>
+            </div>
+        }
+        </div>
+    </BodyTemplate>
+    <FooterTemplate>
+        <div class="cash-enc-popup-footer-actions">
+            <DxButton Text="چاپ" RenderStyle="ButtonRenderStyle.Primary" Click="@PrintSelectedReceipt" Enabled="@CanPrintReceipt(_selectedReceiptGroup)" CssClass="cash-enc-popup-footer-btn" />
+            <DxButton Text="بستن" RenderStyle="ButtonRenderStyle.Secondary" Click="@CloseReceiptPopup" CssClass="cash-enc-popup-footer-btn" />
+        </div>
+    </FooterTemplate>
+</DxPopup>
 
-</UI.Components.Shared.UC.MassagePopup.MassagePopup>
+<style>
+    .cash-enc-page { height: 100%; min-height: 0; overflow: hidden; }
+    .cash-enc-shell, .cash-enc-body { height: 100%; min-height: 0; overflow: hidden; }
+    .cash-enc-body { display:flex; flex-direction:column; padding:.75rem 1rem; }
+    .cash-enc-toolbar, .cash-enc-filter-card { flex:0 0 auto; }
+    .cash-enc-filter-card, .cash-enc-pay-card { border:1px solid #edf2f7; border-radius:14px; background:#fff; padding:.65rem; margin:.65rem 0; }
+    .cash-enc-layout { flex:1; min-height:0; display:grid; grid-template-columns:minmax(460px, 1.05fr) minmax(0, 1.75fr); gap:.75rem; overflow:hidden; }
+    .cash-enc-patient-panel, .cash-enc-detail-panel { min-height:0; overflow:hidden; border:1px solid #edf2f7; border-radius:14px; background:#fff; display:flex; flex-direction:column; }
+    .cash-enc-panel-title, .cash-enc-summary { flex:0 0 auto; padding:.65rem .75rem; border-bottom:1px solid #edf2f7; display:flex; justify-content:space-between; align-items:center; gap:.5rem; flex-wrap:wrap; }
+    .cash-enc-summary-badges { display:flex; gap:.25rem; flex-wrap:wrap; }
+    .cash-enc-table-wrap { flex:1; min-height:0; overflow:auto; }
+    .cash-enc-table { font-size:.76rem; white-space:nowrap; margin-bottom:0; }
+    .cash-enc-table thead { position:sticky; top:0; z-index:1; }
+    .cash-enc-table th, .cash-enc-table td { padding:.4rem .48rem; vertical-align:middle; }
+    .cash-enc-grid-editor { min-width:95px; direction:ltr; text-align:left; }
+    .cash-enc-page-note { flex:0 0 auto; margin:.35rem .15rem 0 .15rem; padding:.35rem .55rem; border-radius:10px; background:#f8fafc; color:#64748b; font-size:.72rem; border:1px dashed #cbd5e1; }
+    .cash-enc-grid-combo { min-width:125px; }
+    .cash-enc-grid-note { min-width:160px; }
+    .cash-enc-print-btn {
+        border: 1px solid #bfdbfe;
+        background: #eff6ff;
+        color: #0d6efd;
+        cursor: pointer;
+        padding: .18rem .45rem;
+        border-radius: 8px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: .25rem;
+        font-size: .74rem;
+        min-width: 58px;
+        line-height: 1.4;
+    }
+    .cash-enc-print-btn:hover:not(:disabled) { background: #dbeafe; border-color: #93c5fd; }
+    .cash-enc-print-btn:disabled { color:#94a3b8; cursor:not-allowed; opacity:.55; }
+    .cash-enc-print-symbol { font-size: .9rem; line-height: 1; }
+    .cash-enc-popup-footer-actions { width:100%; display:flex; align-items:center; justify-content:center; gap:.5rem; flex-wrap:wrap; direction:rtl; }
+    .cash-enc-popup-footer-actions .cash-enc-popup-footer-btn { min-width:110px; width:auto !important; }
+    .cash-enc-kpi-row { display:grid; grid-template-columns:repeat(auto-fit, minmax(120px, 1fr)); gap:.5rem; padding:0 0 .6rem 0; }
+    .cash-enc-kpi { border:1px solid #edf2f7; border-radius:12px; padding:.55rem .65rem; display:flex; justify-content:space-between; background:#f8fafc; }
+    .cash-enc-kpi span { color:#64748b; }
+    .cash-enc-kpi strong { color:#0f766e; }
+    .cash-enc-tabs { flex:1; min-height:0; overflow:hidden; display:flex; flex-direction:column; padding:0 .65rem .65rem .65rem; }
+    .cash-enc-tab-title { font-weight:700; color:#334155; border-bottom:1px solid #edf2f7; padding:.35rem 0; }
+    .small-wrap { flex: 1 1 55%; border:1px solid #edf2f7; border-radius:12px; margin-top:.45rem; }
+    .receipt-wrap { flex: 1 1 45%; border:1px solid #edf2f7; border-radius:12px; margin-top:.45rem; }
+    .cash-enc-receipt-popup-body {
+        min-height: 0;
+        overflow: hidden !important;
+        background: #f8fafc;
+        padding: 0 !important;
+    }
+    .cash-enc-receipt-popup .dxbl-popup-content { max-width: 96vw !important; max-height: 94vh !important; overflow: hidden !important; }
+    .cash-enc-receipt-scroll {
+        max-height: calc(92vh - 125px);
+        overflow: auto;
+        padding: 1rem;
+        background: #f8fafc;
+        box-sizing: border-box;
+    }
+    .cash-enc-receipt-print {
+        box-sizing: border-box;
+        border:1px solid #e5e7eb;
+        border-radius:14px;
+        background:#fff;
+        line-height:2;
+        margin:0 auto;
+        box-shadow:0 10px 28px rgba(15,23,42,.12);
+        max-width:100%;
+        overflow-wrap:anywhere;
+    }
+    .receipt-head { text-align:center; border-bottom:1px solid #e5e7eb; margin-bottom:.6rem; padding-bottom:.5rem; }
+    .receipt-row { display:flex; justify-content:space-between; gap:1rem; border-bottom:1px dashed #eef2f7; }
+    .receipt-row.total strong { color:#0f766e; font-size:1.05rem; }
+    .receipt-note { margin-top:.6rem; color:#475569; }
+    .receipt-foot { margin-top:.8rem; color:#64748b; font-size:.8rem; text-align:left; }
+    .receipt-logo { display:block; margin:0 auto .35rem auto; }
+    .receipt-title { font-weight:700; color:#334155; margin-top:.35rem; }
+    @@media(max-width: 1200px) { .cash-enc-layout { grid-template-columns:1fr; overflow:auto; } .cash-enc-patient-panel, .cash-enc-detail-panel { min-height:360px; } .cash-enc-kpi-row { grid-template-columns:repeat(2, minmax(120px, 1fr)); } }
+</style>

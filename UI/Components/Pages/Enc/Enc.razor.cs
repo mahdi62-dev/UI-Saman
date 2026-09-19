@@ -1,4 +1,4 @@
-﻿using System.Data;
+using System.Data;
 using System.Text.RegularExpressions;
 using API.APP;
 using APP;
@@ -72,6 +72,7 @@ public partial class Enc : ComponentBase
     protected string curDateTime;
 
     private readonly int _InpatientFormID = 101;
+    private readonly int _DayCareInpatientFormID = 201;
     private DataTable _dtInpatientFormSetting = new();
     protected Dictionary<string, string> InpatientRequiredErrors { get; set; } = new();
 
@@ -161,6 +162,8 @@ public partial class Enc : ComponentBase
     protected bool   uiOprReserveDateVisible  = false;
     protected string uiOprReserveDateCaption  = "تاریخ رزرو اتاق عمل";
     protected bool   uiOprReserveDateRequired = false;
+    protected bool EffectiveOprReserveDateVisible => uiOprReserveDateVisible || IsDayCareAdmission;
+    protected string EffectiveOprReserveDateCaption => IsDayCareAdmission ? "تاریخ رزرو اتاق عمل (اختیاری)" : uiOprReserveDateCaption;
 
     protected bool   uiSDrFixAmountVisible    = false;
     protected string uiSDrFixAmountCaption    = "مبلغ جراح ساده (ریال)";
@@ -766,12 +769,14 @@ public partial class Enc : ComponentBase
 
         #endregion
 
-        // OprReserveDate: اگر فیلد visible نیست، null بفرست
-        if (!uiOprReserveDateVisible)
+        // OprReserveDate: در DayCare اختیاری نمایش داده می‌شود تا پذیرش بتواند بیمار را همزمان وارد صف اتاق عمل کند.
+        // اگر فیلد در این Route/فرم قابل مشاهده نباشد، مثل روال قبلی null ارسال می‌شود.
+        if (!EffectiveOprReserveDateVisible)
             enc.OprReserveDate = null;
 
-        // SDrFixAmount: اگر فیلد visible نیست، صفر بفرست
-        if (!uiSDrFixAmountVisible)
+        // SDrFixAmount: این گزینه مربوط به روال خاص جراح/عمل در فرم‌های مجاز است.
+        // در پذیرش DayCare نباید به صورت تصادفی فعال بماند؛ محاسبات عمل در ماژول اتاق عمل انجام می‌شود.
+        if (IsDayCareAdmission || !uiSDrFixAmountVisible)
         {
             enc.SDrFixAmount = 0;
             enc.IsSDrAcceptAmount = false;
@@ -796,7 +801,10 @@ public partial class Enc : ComponentBase
     {
         try
         {
-            _dtInpatientFormSetting = _bllFormSetting.FormSettingLoad(_InpatientFormID);
+            var formID = IsDayCareAdmission ? _DayCareInpatientFormID : _InpatientFormID;
+            _dtInpatientFormSetting = _bllFormSetting.FormSettingLoad(formID);
+            if (_dtInpatientFormSetting.Rows.Count == 0 && formID != _InpatientFormID)
+                _dtInpatientFormSetting = _bllFormSetting.FormSettingLoad(_InpatientFormID);
         }
         catch
         {
@@ -1589,6 +1597,9 @@ public partial class Enc : ComponentBase
     #region FormSetting
 
     private readonly int _FormID = 1;
+    private readonly int _DayCareFormID = 102;
+    private readonly int _InpatientMainFormID = 103;
+    private readonly int _OperationAdmissionFormID = 104;
     private readonly BLL.FormSetting _bllFormSetting = new();
     private DataTable _dtFormSetting = new();
 
@@ -1735,11 +1746,21 @@ public partial class Enc : ComponentBase
 
     private void FormSetting()
     {
-        // برای پذیرش بستری تمام فیلدهای فرم پذیرش از FormID=101 خوانده می‌شود؛
-        // برای سرپایی/کلینیک روال قبلی با FormID=1 حفظ می‌شود.
-        var formID = _AppDataState.DS.ModID == 1 ? _InpatientFormID : _FormID;
+        // پروفایل چیدمان/نمایش فرم پذیرش بر اساس نوع پذیرش.
+        // اگر پروفایل اختصاصی در دیتابیس تعریف نشده باشد، برای حفظ روال قبلی به FormID=1 برمی‌گردیم.
+        var formID = ResolveAdmissionMainFormID();
         _dtFormSetting = _bllFormSetting.FormSettingLoad(formID);
+        if (_dtFormSetting.Rows.Count == 0 && formID != _FormID)
+            _dtFormSetting = _bllFormSetting.FormSettingLoad(_FormID);
         FormSettingUI();
+    }
+
+    private int ResolveAdmissionMainFormID()
+    {
+        if (IsDayCareAdmission) return _DayCareFormID;
+        if (IsInpatientAdmission) return _InpatientMainFormID;
+        if (_AppDataState.DS.ModID == 3) return _OperationAdmissionFormID;
+        return _FormID;
     }
 
     private void FormSettingUI()

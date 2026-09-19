@@ -13,6 +13,9 @@ public partial class DayCare : ComponentBase
     private readonly BLL.DayCareDashboard _bll = new();
     private readonly BLL.InpatientBedSetting _bedSettingBll = new();
     private readonly BLL.EncTeamBLL _bllEncTeam = new();
+    private readonly BLL.EncInpatient _bllEncInpatient = new();
+    private readonly BLL.Cash _bllCash = new();
+    private readonly BLL.ADR _bllADR = new();
     private readonly BLL.Personnel _bllPersonnel = new();
 
     protected List<InpatientWardPatient> _waitingList = new();
@@ -27,6 +30,16 @@ public partial class DayCare : ComponentBase
     protected BLL.Models.EncTeam _encTeam = new();
     protected bool _nurseTeamPopupVisible;
     protected bool _dischargePopupVisible;
+    protected bool _cancelWaitingPopupVisible;
+    protected BLL.Models.Cash _depositCash = new();
+    protected List<BLL.Models.ADR> AdrPayTypeList = new();
+    protected List<BLL.Models.ADR> AdrBankList = new();
+    protected List<BLL.Models.ADR> AdrPayGroupList = new();
+    protected bool _depositRequired;
+    protected long _depositAmount;
+    protected long _depositPaidAmount;
+    protected int _depositReservedBedID;
+    protected string _depositInfoText = "";
 
     protected string _searchText = "";
     protected string _message = "";
@@ -60,7 +73,7 @@ public partial class DayCare : ComponentBase
         .OrderBy(x => x.SortID).ThenBy(x => x.RoomNo);
 
     protected IEnumerable<InpBed> FilteredFreeBedList => _bedList
-        .Where(x => x.IsActive && x.BedStatus == 0 && (_admitRoomID <= 0 || x.RoomID == _admitRoomID))
+        .Where(x => x.IsActive && (x.BedStatus == 0 || x.BedID == _depositReservedBedID) && (_admitRoomID <= 0 || x.RoomID == _admitRoomID))
         .OrderBy(x => x.SortID).ThenBy(x => x.BedNo);
 
     protected int FreeDayCareBeds => _bedList.Count(x => x.IsActive && x.BedStatus == 0 && ActiveDayCareWardList.Any(w => w.WardID == x.WardID));
@@ -73,18 +86,41 @@ public partial class DayCare : ComponentBase
     protected bool CanSendToDischarge => _selectedAdmitted != null
                                          && Can("DayCare.Discharge.Save")
                                          && _selectedAdmitted.EncStatus < 3;
+    protected bool CanCancelWaitingAdmission => _selectedWaiting != null
+                                                && Can("DayCare.Waiting.Cancel")
+                                                && _selectedWaiting.EncStatus < 3
+                                                && _selectedWaiting.CashCount == 0
+                                                && _selectedWaiting.DiscountCount == 0
+                                                && _selectedWaiting.ServiceRegCount == 0;
+    protected long DepositRemainAmount => Math.Max(0, _depositAmount - _depositPaidAmount);
+    protected bool NeedDepositBeforeAdmit => _depositRequired && _depositAmount > 0 && DepositRemainAmount > 0;
+    protected bool HasPendingDepositRequest => _selectedWaiting != null && _depositRequired && _depositAmount > 0 && _depositReservedBedID == _admitBedID && _depositPaidAmount <= 0;
+    protected bool CanRequestDeposit => _selectedWaiting != null && Can("DayCare.Deposit.Request") && NeedDepositBeforeAdmit && _admitWardID > 0 && _admitRoomID > 0 && _admitBedID > 0;
+    protected bool CanCancelDepositRequest => HasPendingDepositRequest && Can("DayCare.Deposit.Cancel");
+
+    protected string AdmitToBedTooltip => _selectedWaiting == null ? "پذیرش روی تخت/صندلی: ابتدا بیمار لیست انتظار را انتخاب کنید" : "پذیرش روی تخت/صندلی";
+    protected string CancelWaitingTooltip => _selectedWaiting == null
+        ? "کنسلی پذیرش DayCare از لیست انتظار: ابتدا بیمار لیست انتظار را انتخاب کنید"
+        : (!CanCancelWaitingAdmission ? "کنسلی پذیرش DayCare از لیست انتظار: بیمار خدمت/پرداخت/تخفیف دارد یا وضعیت اجازه کنسلی نمی‌دهد" : "کنسلی پذیرش DayCare از لیست انتظار");
+    protected string ServiceTooltip => _selectedAdmitted == null ? "ثبت خدمات DayCare: ابتدا بیمار پذیرش‌شده در بخش را انتخاب کنید" : "ثبت خدمات DayCare";
+    protected string NurseTeamTooltip => _selectedAdmitted == null ? "ثبت پرستاران شیفت: ابتدا بیمار پذیرش‌شده در بخش را انتخاب کنید" : "ثبت پرستاران شیفت";
+    protected string SendToDischargeTooltip => _selectedAdmitted == null
+        ? "ارسال به صف ترخیص: ابتدا بیمار پذیرش‌شده در بخش را انتخاب کنید"
+        : (!CanSendToDischarge ? "ارسال به صف ترخیص: وضعیت بیمار یا دسترسی کاربر اجازه این عملیات را نمی‌دهد" : "ارسال به صف ترخیص");
+    protected string ProfileTooltip => (_selectedAdmitted ?? _selectedWaiting) == null ? "پرونده بیمار: ابتدا بیمار را انتخاب کنید" : "پرونده بیمار";
 
     protected override void OnInitialized()
     {
         _AppDataState.DS.ModID = DayCareModID;
         _AppDataState.DS.DepID = DayCareDepID;
         _AppDataState.NotifyStateChanged();
+        LoadCashLookupData();
         LoadNurses();
         LoadBedDefinitions();
         LoadData();
     }
 
-    protected void LoadData()
+    protected void LoadData(bool preserveCurrentMessage = false)
     {
         try
         {
@@ -97,7 +133,7 @@ public partial class DayCare : ComponentBase
             LoadBedDefinitions();
             if (_wardList.Count == 0)
                 ShowMessage("برای DayCare هنوز بخش/اتاق/تخت فعال تعریف نشده است. در تنظیمات تخت، بخش مراقبت روزانه را با DepID=7 یا WardType=DayCare تعریف کنید.", true);
-            else
+            else if (!preserveCurrentMessage)
                 ClearMessage();
         }
         catch (Exception ex)
@@ -136,9 +172,12 @@ public partial class DayCare : ComponentBase
             return;
         }
 
-        _admitWardID = ActiveDayCareWardList.FirstOrDefault()?.WardID ?? 0;
-        _admitRoomID = FilteredRoomList.FirstOrDefault()?.RoomID ?? 0;
-        _admitBedID = FilteredFreeBedList.FirstOrDefault()?.BedID ?? 0;
+        var existingInpatient = _bllEncInpatient.Load(_selectedWaiting.EncID);
+        _depositReservedBedID = existingInpatient.BedID;
+        _admitWardID = existingInpatient.WardID > 0 ? existingInpatient.WardID : (ActiveDayCareWardList.FirstOrDefault()?.WardID ?? 0);
+        _admitRoomID = existingInpatient.RoomID > 0 ? existingInpatient.RoomID : (FilteredRoomList.FirstOrDefault()?.RoomID ?? 0);
+        _admitBedID = existingInpatient.BedID > 0 ? existingInpatient.BedID : (FilteredFreeBedList.FirstOrDefault()?.BedID ?? 0);
+        LoadDepositPolicyForSelection();
         _admitPopupVisible = true;
     }
 
@@ -152,17 +191,165 @@ public partial class DayCare : ComponentBase
         _admitWardID = value;
         _admitRoomID = 0;
         _admitBedID = 0;
+        LoadDepositPolicyForSelection();
     }
 
     protected void OnRoomChanged(int value)
     {
         _admitRoomID = value;
         _admitBedID = 0;
+        LoadDepositPolicyForSelection();
     }
 
     protected void OnBedChanged(int value)
     {
         _admitBedID = value;
+        LoadDepositPolicyForSelection();
+    }
+
+    private void LoadDepositPolicyForSelection()
+    {
+        _depositRequired = false;
+        _depositAmount = 0;
+        _depositPaidAmount = 0;
+        _depositReservedBedID = 0;
+        _depositInfoText = "";
+
+        if (_selectedWaiting == null || _admitBedID <= 0) return;
+
+        try
+        {
+            var bed = _bedList.FirstOrDefault(x => x.BedID == _admitBedID);
+            var policy = _bllEncInpatient.GetDepositPolicy(_admitBedID, bed?.BedClassID ?? 0);
+            var inp = _bllEncInpatient.Load(_selectedWaiting.EncID);
+
+            _depositRequired = policy.RequireDeposit;
+            _depositAmount = policy.DepositAmount;
+
+            // پرداخت ودیعه فقط وقتی برای همین پذیرش، همین تخت/صندلی و همین مبلغ معتبر است
+            // که قبلاً درخواست ودیعه ثبت شده و صندوق آن را تأیید کرده باشد.
+            var isCurrentDepositRequest = inp.EncID == _selectedWaiting.EncID
+                                          && inp.BedID == _admitBedID
+                                          && inp.DepositRequired
+                                          && inp.DepositAmount == _depositAmount;
+            _depositPaidAmount = isCurrentDepositRequest ? inp.DepositPaidAmount : 0;
+            _depositReservedBedID = isCurrentDepositRequest ? inp.BedID : 0;
+
+            if (_depositRequired && _depositAmount > 0)
+            {
+                var queueText = DepositRemainAmount > 0 ? "در انتظار پرداخت در صندوق" : "پرداخت شده / قابل پذیرش";
+                _depositInfoText = $"ودیعه مورد نیاز: {_depositAmount:N0} - پرداخت‌شده: {_depositPaidAmount:N0} - مانده: {DepositRemainAmount:N0} - وضعیت: {queueText}";
+            }
+            else
+                _depositInfoText = "برای تخت/صندلی انتخاب‌شده ودیعه اجباری تعریف نشده است.";
+        }
+        catch (Exception ex)
+        {
+            _depositInfoText = "خطا در محاسبه ودیعه: " + ex.Message;
+        }
+    }
+
+    protected void RequestDepositPayment()
+    {
+        if (_selectedWaiting == null)
+        {
+            ShowMessage("ابتدا بیمار لیست انتظار را انتخاب کنید.", true);
+            return;
+        }
+        if (!CanRequestDeposit)
+        {
+            ShowMessage("برای ارسال درخواست ودیعه دسترسی ندارید یا اطلاعات تخت/ودیعه کامل نیست.", true);
+            return;
+        }
+
+        try
+        {
+            var encID = _selectedWaiting.EncID;
+            var requestedBedID = _admitBedID;
+            var requestedAmount = _depositAmount;
+            var bed = _bedList.FirstOrDefault(x => x.BedID == requestedBedID);
+            var result = _bllEncInpatient.RequestDeposit(
+                encID,
+                _admitWardID,
+                _admitRoomID,
+                requestedBedID,
+                bed?.BedClassID ?? 0,
+                requestedAmount,
+                _depositRequired,
+                _AppDataState.Oper.OperPersID);
+
+            var isError = IsWorkflowMessageError(result);
+            ShowMessage(result, isError);
+            if (isError) return;
+
+            var savedRequest = _bllEncInpatient.Load(encID);
+            var requestConfirmed = savedRequest.EncID == encID
+                                   && savedRequest.DepositRequired
+                                   && savedRequest.BedID == requestedBedID
+                                   && savedRequest.DepositAmount == requestedAmount
+                                   && savedRequest.DepositPaidAmount < savedRequest.DepositAmount;
+            if (!requestConfirmed)
+            {
+                ShowMessage("درخواست ودیعه در دیتابیس تأیید نشد؛ بیمار به صف صندوق ودیعه اضافه نشده است. لطفاً اطلاعات پذیرش/تخت را بررسی کنید.", true);
+                return;
+            }
+
+            LoadBedDefinitions();
+            LoadDepositPolicyForSelection();
+            LoadData(true);
+            ShowMessage("درخواست ودیعه ثبت شد و بیمار در صف صندوق ودیعه قرار گرفت.", false);
+        }
+        catch (Exception ex)
+        {
+            ShowMessage("خطا در ارسال درخواست ودیعه به صندوق: " + ex.Message, true);
+        }
+    }
+
+    private static bool IsWorkflowMessageError(string? message)
+    {
+        if (string.IsNullOrWhiteSpace(message)) return true;
+        return message.Contains("خطا")
+               || message.Contains("نامعتبر")
+               || message.Contains("نیست")
+               || message.Contains("مجاز نیست")
+               || message.Contains("اجازه")
+               || message.Contains("پیدا نشد")
+               || message.Contains("ثبت نشد")
+               || message.Contains("باید")
+               || message.Contains("الزامی");
+    }
+
+    protected void CancelDepositRequest()
+    {
+        if (_selectedWaiting == null)
+        {
+            ShowMessage("ابتدا بیمار لیست انتظار را انتخاب کنید.", true);
+            return;
+        }
+        if (!CanCancelDepositRequest)
+        {
+            ShowMessage("برای لغو درخواست ودیعه دسترسی ندارید یا برای بیمار پرداخت/تأیید مالی ثبت شده است.", true);
+            return;
+        }
+
+        try
+        {
+            var result = _bllEncInpatient.CancelDepositRequest(_selectedWaiting.EncID, _AppDataState.Oper.OperPersID);
+            var isError = result.Contains("نامعتبر") || result.Contains("نیست") || result.Contains("اجازه") || result.Contains("مسیر مالی") || result.Contains("خطا");
+            ShowMessage(result, isError);
+
+            _admitWardID = 0;
+            _admitRoomID = 0;
+            _admitBedID = 0;
+            _depositReservedBedID = 0;
+            LoadBedDefinitions();
+            LoadDepositPolicyForSelection();
+            LoadData();
+        }
+        catch (Exception ex)
+        {
+            ShowMessage("خطا در لغو درخواست ودیعه: " + ex.Message, true);
+        }
     }
 
     protected void AdmitSelectedToBed()
@@ -179,6 +366,13 @@ public partial class DayCare : ComponentBase
             return;
         }
 
+        LoadDepositPolicyForSelection();
+        if (NeedDepositBeforeAdmit)
+        {
+            ShowMessage($"برای پذیرش روی تخت/صندلی، ابتدا ودیعه باید دریافت شود. مانده ودیعه: {DepositRemainAmount:N0}", true);
+            return;
+        }
+
         try
         {
             var result = _bll.AdmitToBed(_selectedWaiting.EncID, _admitWardID, _admitRoomID, _admitBedID, _AppDataState.Oper.OperPersID);
@@ -190,6 +384,44 @@ public partial class DayCare : ComponentBase
         catch (Exception ex)
         {
             ShowMessage("خطا در پذیرش بخش DayCare: " + ex.Message, true);
+        }
+    }
+
+    protected void ShowCancelWaitingPopup()
+    {
+        if (_selectedWaiting == null)
+        {
+            ShowMessage("ابتدا بیمار لیست انتظار را انتخاب کنید.", true);
+            return;
+        }
+
+        _cancelWaitingPopupVisible = true;
+    }
+
+    protected void CloseCancelWaitingPopup()
+    {
+        _cancelWaitingPopupVisible = false;
+    }
+
+    protected void CancelWaitingAdmission()
+    {
+        if (_selectedWaiting == null) return;
+
+        try
+        {
+            var encID = _selectedWaiting.EncID;
+            var result = _bll.CancelWaitingAdmission(encID, _AppDataState.Oper.OperPersID);
+            _cancelWaitingPopupVisible = false;
+            _admitPopupVisible = false;
+            ShowMessage(result, result.Contains("باید") || result.Contains("نیست") || result.Contains("خطا"));
+            LoadData();
+
+            if (!_waitingList.Any(x => x.EncID == encID))
+                _selectedWaiting = null;
+        }
+        catch (Exception ex)
+        {
+            ShowMessage("خطا در کنسلی پذیرش DayCare: " + ex.Message, true);
         }
     }
 
@@ -373,6 +605,35 @@ public partial class DayCare : ComponentBase
     {
         _searchText = e.Value?.ToString() ?? "";
         LoadData();
+    }
+
+    private void LoadCashLookupData()
+    {
+        try
+        {
+            AdrPayTypeList = _bllADR.GetAdrList("PayType", null);
+            AdrBankList = _bllADR.GetAdrList("Bank", "IsDisable=0");
+            AdrPayGroupList = _bllADR.GetAdrList("PayGroup", "IsDisable=0");
+        }
+        catch
+        {
+            AdrPayTypeList = new();
+            AdrBankList = new();
+            AdrPayGroupList = new();
+        }
+    }
+
+    private void NewDepositCash()
+    {
+        _depositCash = new BLL.Models.Cash
+        {
+            CashDate = new API.APP.SDate().ShamsiDate(),
+            PayType = AdrPayTypeList.FirstOrDefault()?.ID ?? 1,
+            PayGroup = AdrPayGroupList.FirstOrDefault()?.ID ?? 1,
+            Bank = AdrBankList.FirstOrDefault()?.ID ?? 0,
+            PayAmount = DepositRemainAmount,
+            Note = "دریافت ودیعه DayCare"
+        };
     }
 
     private void LoadNurses()

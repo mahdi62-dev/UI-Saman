@@ -18,6 +18,7 @@ public class UIVal
         ["InpatientBedSetting"] = typeof(InpatientBedSetting),
         ["ServicePackageSetting"] = typeof(ServicePackageSetting),
         ["EPrescriptionMappingSetting"] = typeof(EPrescriptionMappingSetting),
+        ["CashReceiptTemplateSetting"] = typeof(CashReceiptTemplateSetting),
 
         // Alias های صفحه تنظیمات ERP برای جلوگیری از خطای DefMain
         ["ErpCenterSetting"] = typeof(ERPSettings),

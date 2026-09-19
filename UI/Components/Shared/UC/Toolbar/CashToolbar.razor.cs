@@ -24,7 +24,27 @@ public partial class CashToolbar : ComponentBase
 
     protected void DoCashEnc()
     {
+        _AppDataState.DS.ModID = 2;
+        _AppDataState.DS.DepID = 0;
+        _AppDataState.NotifyStateChanged();
         NavigationManager.NavigateTo("./CashEnc");
+    }
+
+    protected void DoDiscountInpatient()
+    {
+        // برای اینکه Header در صفحه تخفیف بستری/DayCare Toolbar صندوق را نشان دهد، Route هم در Header کنترل شده است.
+        _AppDataState.DS.ModID = 17;
+        _AppDataState.DS.DepID = 0;
+        _AppDataState.NotifyStateChanged();
+        NavigationManager.NavigateTo("./Discount/Inpatient");
+    }
+
+    protected void DoDischarge()
+    {
+        _AppDataState.DS.ModID = 6;
+        _AppDataState.DS.DepID = 6;
+        _AppDataState.NotifyStateChanged();
+        NavigationManager.NavigateTo("./Discharge");
     }
 
     protected void DoCashOther()

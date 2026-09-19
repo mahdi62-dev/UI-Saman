@@ -1,4 +1,4 @@
-﻿@using BLL.Models
+@using BLL.Models
 @implements IDisposable
 <nav class="navbar header-navbar p-0">
 
@@ -10,8 +10,12 @@
             <img src="images/logo_text.svg" height="20" role="button" @onclick="@DoMP" title="Home"/>
         </TitleTemplate>
         <Items>
-            @* Toolbar بر اساس ModID — یک بلوک، بدون تکرار برای mobile/desktop *@
-            @if (IsEncToolbarMod(EffectiveModID))
+            @* Toolbar بر اساس ModID/Route — یک بلوک، بدون تکرار برای mobile/desktop *@
+            @if (IsCashToolbarRoute())
+            {
+                <UI.Components.Shared.UC.Toolbar.CashToolbar/>
+            }
+            else if (IsEncToolbarMod(EffectiveModID) && !IsDischargeRoute())
             {
                 <UI.Components.Shared.UC.Toolbar.EncToolbar @key="@($"enc-toolbar-{EffectiveModID}-{_AppDataState.DS.DepID}")"/>
             }
@@ -177,6 +181,21 @@
 
     private static bool IsEncToolbarMod(int modID) => EncToolbarModIDs.Contains(modID);
 
+    private bool IsDischargeRoute()
+    {
+        var path = new Uri(NavigationManager.Uri).AbsolutePath.Trim('/').ToLowerInvariant();
+        return path == "discharge";
+    }
+
+    private bool IsCashToolbarRoute()
+    {
+        var path = new Uri(NavigationManager.Uri).AbsolutePath.Trim('/').ToLowerInvariant();
+        return path is "cashhome" or "cashenc" or "cashpage" or "cashreport" or "cashreceiptsearch" or "cashsearch" or "cashother"
+               || path == "discharge"
+               || path == "discount/inpatient"
+               || path == "discount/enc";
+    }
+
     protected override void OnInitialized()
     {
         _AppDataState.OnChange += AppStateChanged;
@@ -212,7 +231,9 @@
 
         return route switch
         {
+            "discharge" => 6,
             "cashhome" or "cashenc" or "cashpage" or "cashreport" => 2,
+            "operationroom" => 3,
             "invhome" or "invinput" => 4,
             "sachome" => 26,
             "reportrun" or "reportdef" or "reportsqleditor" => 98,
