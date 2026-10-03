@@ -102,7 +102,13 @@
                                     <td><strong>@p.FullName</strong><br /><small class="text-muted">@p.NationalCode</small></td>
                                     <td>@p.Age سال<br /><small>@p.GenderName</small></td>
                                     <td>@p.StartDate</td>
-                                    <td>@p.AdmissionDiagnosis<br /><small class="text-muted">@p.InitialDiagnosis</small></td>
+                                    <td>
+                                        @p.AdmissionDiagnosis<br /><small class="text-muted">@p.InitialDiagnosis</small>
+                                        @if (p.HasOprReserve)
+                                        {
+                                            <div class="mt-1"><span class="badge bg-info text-dark" title="تاریخ رزرو اتاق عمل: @p.OprReserveDate">رزرو اتاق عمل</span></div>
+                                        }
+                                    </td>
                                     <td class="dc-badges"><span class="badge bg-secondary">بدون خدمت</span></td>
                                     <td><span class="badge bg-warning text-dark">در انتظار پذیرش بخش</span></td>
                                 </tr>
@@ -140,7 +146,13 @@
                                     <td><strong>@p.EncID</strong><br /><small class="text-muted">@p.StartDate</small></td>
                                     <td><strong>@p.FullName</strong><br /><small class="text-muted">@p.NationalCode</small></td>
                                     <td>@p.RoomName<br /><strong>@p.BedDisplayName</strong></td>
-                                    <td>@p.AdmissionDiagnosis<br /><small class="text-muted">@p.ICD10Code</small></td>
+                                    <td>
+                                        @p.AdmissionDiagnosis<br /><small class="text-muted">@p.ICD10Code</small>
+                                        @if (p.HasOprReserve)
+                                        {
+                                            <div class="mt-1"><span class="badge bg-info text-dark" title="تاریخ رزرو اتاق عمل: @p.OprReserveDate">رزرو اتاق عمل</span></div>
+                                        }
+                                    </td>
                                     <td class="dc-badges">
                                         <span class="badge @ServiceBadgeClass(p)" title="@ServiceBadgeTitle(p)">خدمت: @p.ServiceRegCount</span>
                                         <span class="badge @CashBadgeClass(p)" title="@CashBadgeTitle(p)">قبض: @p.CashCount</span>

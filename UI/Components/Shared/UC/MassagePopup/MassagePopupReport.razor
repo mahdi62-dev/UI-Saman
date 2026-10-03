@@ -307,7 +307,7 @@ WHERE CashDate BETWEEN '{safeDate1}' AND '{safeDate2}'
 
         if (!string.IsNullOrWhiteSpace(Var1))
         {
-            TrySetReportVariable("Var1", Var1);
+            TrySetReportVariable("Var1", Var1.ToString());
             TrySetReportVariable("ReportUserName", _AppDataState.Oper.OperPersName);
         }
 
@@ -690,7 +690,7 @@ WHERE CashDate BETWEEN '{safeDate1}' AND '{safeDate2}'
             Report = _bllReportRun.RepRptStmFileLoad(RepID);
 
             var connstr = Connstr;
-            var effectiveFilterValue = !string.IsNullOrWhiteSpace(FilterValue) ? FilterValue : Var1;
+            var effectiveFilterValue = !string.IsNullOrWhiteSpace(FilterValue) ? FilterValue : Var1.ToString();
 
             // منطق نهایی Blazor:
             // اول دیتابیس و SQL گزارش را محدود می‌کنیم، بعد Compile/Render انجام می‌شود.
@@ -716,7 +716,7 @@ WHERE CashDate BETWEEN '{safeDate1}' AND '{safeDate2}'
                 foreach (var ds in Report.Dictionary.DataSources.Items)
                 {
                     var tsql = ((StiSqlSource)ds).SqlCommand;
-                    tsql = tsql.Replace("@Var1", Var1);
+                    tsql = tsql.Replace("@Var1", Var1.ToString());
 
                     tsql = tsql.Replace("@Var2", Var2);
 

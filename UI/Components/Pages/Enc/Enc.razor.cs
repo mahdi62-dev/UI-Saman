@@ -71,6 +71,8 @@ public partial class Enc : ComponentBase
     private List<BLL.Models.ADR> AdrReligionList = new();
     protected string curDateTime;
 
+    private const int DayCareAdmissionTypeID = 4;
+    private const int DayCareOperationAdmissionTypeID = 9;
     private readonly int _InpatientFormID = 101;
     private readonly int _DayCareInpatientFormID = 201;
     private DataTable _dtInpatientFormSetting = new();
@@ -164,6 +166,15 @@ public partial class Enc : ComponentBase
     protected bool   uiOprReserveDateRequired = false;
     protected bool EffectiveOprReserveDateVisible => uiOprReserveDateVisible || IsDayCareAdmission;
     protected string EffectiveOprReserveDateCaption => IsDayCareAdmission ? "تاریخ رزرو اتاق عمل (اختیاری)" : uiOprReserveDateCaption;
+    protected string OprReserveDateForUi
+    {
+        get => enc.OprReserveDate;
+        set
+        {
+            enc.OprReserveDate = value;
+            ApplyDayCareAdmissionTypeByOprDate();
+        }
+    }
 
     protected bool   uiSDrFixAmountVisible    = false;
     protected string uiSDrFixAmountCaption    = "مبلغ جراح ساده (ریال)";
@@ -214,6 +225,7 @@ public partial class Enc : ComponentBase
         AdrEncChiefComplaintList = _bllADR.GetAdrListSP("ChiefComplaint");
         AdrEncUnderlyingDiseaseList = _bllADR.GetAdrListSP("UnderlyingDisease");
         AdrInpatientAdmissionTypeList = _bllADR.GetAdrListHIS("InpatientAdmissionType");
+        EnsureDayCareOperationAdmissionTypeInLookup();
         AdrInpatientAdmissionSourceList = _bllADR.GetAdrListHIS("InpatientAdmissionSource");
         LoadInpatientBedDefinitions();
         InsuranceList = _bllInsurance.GetInsuranceList(null);
@@ -819,6 +831,27 @@ public partial class Enc : ComponentBase
         return _dtInpatientFormSetting.Select($"IsUI=1 AND UiName='{safeName}'").FirstOrDefault();
     }
 
+    private void EnsureDayCareOperationAdmissionTypeInLookup()
+    {
+        if (AdrInpatientAdmissionTypeList.Any(x => x.ID == DayCareOperationAdmissionTypeID)) return;
+        AdrInpatientAdmissionTypeList.Add(new BLL.Models.ADR
+        {
+            ID = DayCareOperationAdmissionTypeID,
+            Name = "پذیرش روزانه جهت اتاق عمل",
+            SortID = DayCareOperationAdmissionTypeID,
+            isDisable = false
+        });
+    }
+
+    private void ApplyDayCareAdmissionTypeByOprDate()
+    {
+        if (!IsDayCareAdmission) return;
+        if (!string.IsNullOrWhiteSpace(enc.OprReserveDate))
+            encInpatient.AdmissionType = DayCareOperationAdmissionTypeID;
+        else if (encInpatient.AdmissionType == DayCareOperationAdmissionTypeID || encInpatient.AdmissionType <= 0)
+            encInpatient.AdmissionType = DayCareAdmissionTypeID;
+    }
+
     protected bool InpVisible(string uiName)
     {
         var row = InpSettingRow(uiName);
@@ -1168,6 +1201,7 @@ public partial class Enc : ComponentBase
             : _bllEncInpatient.GetDepositPolicy(newBedID, encInpatient.BedClass);
 
         encInpatient.EncID = enc.EncID;
+        ApplyDayCareAdmissionTypeByOprDate();
         encInpatient.CRUD = encInpatient.EncID > 0 ? 2 : 0;
         encInpatient.CenterID = _AppDataState.Center.CenterID > 0 ? _AppDataState.Center.CenterID : 1;
         encInpatient.UserPersID = _AppDataState.Oper.OperPersID;

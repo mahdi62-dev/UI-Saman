@@ -211,6 +211,8 @@ public static class PermissionCatalog
             P(400314, "ثبت دریافت ودیعه بستری/DayCare در صندوق", "Cash.Enc.Deposit.Save", ActionRootID, 2, "Action", sort: 314),
             P(400318, "ثبت استرداد/عودت وجه بستری و DayCare", "Cash.Enc.Refund.Save", ActionRootID, 2, "Action", sort: 318),
             P(400319, "ویرایش قبض‌های صندوق بستری/DayCare", "Cash.Enc.Receipt.Edit", ActionRootID, 2, "Action", sort: 319),
+            P(400320, "ایجاد برگه عمل", "OperationRoom.Page.New", ActionRootID, 3, "Action", sort: 320),
+            P(400321, "ذخیره اطلاعات پایه عمل", "OperationRoom.PageOpr.Save", ActionRootID, 3, "Action", sort: 321),
             P(400315, "لغو درخواست ودیعه و آزادسازی تخت DayCare", "DayCare.Deposit.Cancel", ActionRootID, 7, "Action", sort: 315),
             P(400302, "ویرایش تخفیف‌های سرپایی", "Discount.PageDiscount.Edit", ActionRootID, 17, "Action", sort: 302),
             P(400316, "ثبت تخفیف بستری و DayCare", "Discount.Inpatient.Edit", ActionRootID, 17, "Action", sort: 316),

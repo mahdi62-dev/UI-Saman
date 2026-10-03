@@ -12,11 +12,13 @@
                     <TitleTemplate>
                         <div>
                             <h6 class="title mb-0">اتاق عمل</h6>
-                            <small class="text-muted">صف بیماران رزروشده/پذیرش‌شده برای اتاق عمل بر اساس ساختار عملیاتی موجود HIS</small>
+                            <small class="text-muted">صف بیماران و ثبت اطلاعات پایه برگه عمل بر اساس ساختار عملیاتی موجود HIS</small>
                         </div>
                     </TitleTemplate>
                     <Items>
                         <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-refresh" Tooltip="بارگذاری / جستجو" Click="@Search" />
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-new" Tooltip="برگه عمل جدید" Click="@CreateOperationPage" Enabled="@CanCreateOperationPage" />
+                        <DxToolbarItem IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره اطلاعات پایه عمل" Click="@SavePageOpr" Enabled="@CanSavePageOpr" />
                         <DxToolbarItem IconCssClass="tb-icon tb-icon-enccur-profile" Tooltip="@ProfileTooltip" Click="@OpenPatientProfile" Enabled="@(_selectedPatient != null)" />
                         <DxToolbarItem IconCssClass="tb-icon tb-icon-cash-enc" Tooltip="@CashEncTooltip" Click="@OpenCashEnc" Enabled="@(_selectedPatient != null)" />
                         <DxToolbarItem IconCssClass="tb-icon tb-icon-daycare-discharge" Tooltip="@DischargeTooltip" Click="@OpenDischarge" Enabled="@(_selectedPatient != null)" />
@@ -31,25 +33,11 @@
 
             <div class="opr-filter-card">
                 <div class="row g-2 align-items-end">
-                    <div class="col-lg-2 col-md-3 col-sm-12">
-                        <label class="control-label">از تاریخ</label>
-                        <UI.Components.Shared.UC.UcDate @bind-SDateTime="@_date1" />
-                    </div>
-                    <div class="col-lg-2 col-md-3 col-sm-12">
-                        <label class="control-label">تا تاریخ</label>
-                        <UI.Components.Shared.UC.UcDate @bind-SDateTime="@_date2" />
-                    </div>
-                    <div class="col-lg-2 col-md-3 col-sm-12">
-                        <label class="control-label">وضعیت</label>
-                        <DxComboBox Data="@_statusList" @bind-Value="@_statusFilter" TextFieldName="Name" ValueFieldName="ID" />
-                    </div>
-                    <div class="col-lg-4 col-md-6 col-sm-12">
-                        <label class="control-label">جستجو</label>
-                        <input class="form-control form-control-sm" placeholder="کد پذیرش، کد ملی، نام..." value="@_searchText" @oninput="@SearchTextChanged" @onkeydown="@SearchKeyDown" />
-                    </div>
-                    <div class="col-lg-2 col-md-3 col-sm-12 d-grid">
-                        <DxButton Text="جستجو" RenderStyle="ButtonRenderStyle.Primary" Click="@Search" />
-                    </div>
+                    <div class="col-lg-2 col-md-3 col-sm-12"><label class="control-label">از تاریخ</label><UI.Components.Shared.UC.UcDate @bind-SDateTime="@_date1" /></div>
+                    <div class="col-lg-2 col-md-3 col-sm-12"><label class="control-label">تا تاریخ</label><UI.Components.Shared.UC.UcDate @bind-SDateTime="@_date2" /></div>
+                    <div class="col-lg-2 col-md-3 col-sm-12"><label class="control-label">وضعیت</label><DxComboBox Data="@_statusList" @bind-Value="@_statusFilter" TextFieldName="Name" ValueFieldName="ID" /></div>
+                    <div class="col-lg-4 col-md-6 col-sm-12"><label class="control-label">جستجو</label><input class="form-control form-control-sm" placeholder="کد پذیرش، کد ملی، نام..." value="@_searchText" @oninput="@SearchTextChanged" @onkeydown="@SearchKeyDown" /></div>
+                    <div class="col-lg-2 col-md-3 col-sm-12 d-grid"><DxButton Text="جستجو" RenderStyle="ButtonRenderStyle.Primary" Click="@Search" /></div>
                 </div>
             </div>
 
@@ -60,52 +48,107 @@
                 <div class="opr-kpi"><span>دارای برگه عمل</span><strong>@_patientList.Count(x => x.OprPageCount > 0)</strong></div>
             </div>
 
-            <div class="opr-grid-panel">
-                <div class="opr-panel-title">
-                    <span>صف اتاق عمل</span>
-                    <small class="text-muted">فاز اول: نمایش صف و اتصال به مسیرهای موجود؛ ثبت کامل عمل در فاز بعد با منطق UcPageOpr ویندوزی انجام می‌شود.</small>
-                </div>
-                <div class="opr-table-wrap">
-                    <table class="table table-sm table-hover align-middle opr-table">
-                        <thead class="table-light">
-                        <tr>
-                            <th>کد پذیرش</th>
-                            <th>بیمار</th>
-                            <th>نوع پذیرش</th>
-                            <th>تاریخ پذیرش</th>
-                            <th>تاریخ رزرو عمل</th>
-                            <th>پزشک</th>
-                            <th>بخش</th>
-                            <th>برگه عمل</th>
-                            <th>مالی</th>
-                            <th>وضعیت</th>
-                            <th>منبع صف</th>
-                        </tr>
-                        </thead>
-                        <tbody>
-                        @foreach (var p in _patientList)
+            <div class="opr-workspace">
+                <section class="opr-grid-panel">
+                    <div class="opr-panel-title">
+                        <span>صف اتاق عمل</span>
+                        <small class="text-muted">بیمار را انتخاب کنید؛ برگه‌های عمل و اطلاعات پایه در پنل کناری نمایش داده می‌شود.</small>
+                    </div>
+                    <div class="opr-table-wrap">
+                        <table class="table table-sm table-hover align-middle opr-table">
+                            <thead class="table-light"><tr><th>کد پذیرش</th><th>بیمار</th><th>نوع</th><th>رزرو عمل</th><th>پزشک</th><th>برگه</th><th>مالی</th><th>وضعیت</th><th>منبع</th></tr></thead>
+                            <tbody>
+                            @foreach (var p in _patientList)
+                            {
+                                <tr class="@PatientRowClass(p)" role="button" @onclick="@(() => SelectPatient(p))">
+                                    <td><strong>@p.EncID</strong><br /><small class="text-muted">@p.EncStatusName</small></td>
+                                    <td><strong>@p.FullName</strong><br /><small class="text-muted">@p.NationalCode</small></td>
+                                    <td>@p.EncTypeName</td>
+                                    <td>@(!string.IsNullOrWhiteSpace(p.OprReserveDate) ? p.OprReserveDate : "-")</td>
+                                    <td>@p.DrName</td>
+                                    <td><span class="badge bg-info">@p.OprPageCount</span></td>
+                                    <td><small>کل: @p.TotalAmount.ToString("N0")</small><br /><small>مانده: @p.RemainAmount.ToString("N0")</small></td>
+                                    <td><span class="badge @(p.OprDoneCount > 0 ? "bg-success" : "bg-warning text-dark")">@p.QueueStatus</span></td>
+                                    <td><span class="badge @OperationSourceBadgeClass(p)">@p.QueueSource</span></td>
+                                </tr>
+                            }
+                            @if (!_patientList.Any())
+                            {
+                                <tr><td colspan="9" class="text-center text-muted py-4">بیماری برای صف اتاق عمل یافت نشد.</td></tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section class="opr-detail-panel">
+                    @if (_selectedPatient == null)
+                    {
+                        <div class="alert alert-info m-2">از صف اتاق عمل یک بیمار را انتخاب کنید.</div>
+                    }
+                    else
+                    {
+                        <div class="opr-selected-card">
+                            <strong>@_selectedPatient.FullName</strong>
+                            <span>کد پذیرش: @_selectedPatient.EncID</span>
+                            <span>رزرو عمل: @(!string.IsNullOrWhiteSpace(_selectedPatient.OprReserveDate) ? _selectedPatient.OprReserveDate : "-")</span>
+                        </div>
+
+                        <div class="opr-section-title">
+                            <span>برگه‌های عمل</span>
+                            <DxButton Text="برگه جدید" RenderStyle="ButtonRenderStyle.Secondary" Click="@CreateOperationPage" Enabled="@CanCreateOperationPage" />
+                        </div>
+                        <div class="opr-pages-wrap">
+                            <table class="table table-sm table-hover opr-table mb-0">
+                                <thead class="table-light"><tr><th>PageID</th><th>شماره</th><th>تاریخ</th><th>مبلغ</th><th>وضعیت</th></tr></thead>
+                                <tbody>
+                                @foreach (var pg in _operationPages)
+                                {
+                                    <tr class="@OperationPageRowClass(pg)" role="button" @onclick="@(() => SelectOperationPage(pg))">
+                                        <td>@pg.PageID</td><td>@pg.PageCode</td><td>@pg.Date</td><td>@pg.ResultAmount.ToString("N0")</td><td>@(pg.HasOprData ? "اطلاعات عمل ثبت شده" : "فاقد اطلاعات عمل")</td>
+                                    </tr>
+                                }
+                                @if (!_operationPages.Any())
+                                {
+                                    <tr><td colspan="5" class="text-center text-muted py-3">برگه عملی برای بیمار ثبت نشده است.</td></tr>
+                                }
+                                </tbody>
+                            </table>
+                        </div>
+
+                        @if (_selectedOperationPage != null)
                         {
-                            <tr class="@PatientRowClass(p)" role="button" @onclick="@(() => SelectPatient(p))">
-                                <td><strong>@p.EncID</strong><br /><small class="text-muted">@p.EncStatusName</small></td>
-                                <td><strong>@p.FullName</strong><br /><small class="text-muted">@p.NationalCode</small></td>
-                                <td>@p.EncTypeName</td>
-                                <td>@p.StartDate</td>
-                                <td>@(!string.IsNullOrWhiteSpace(p.OprReserveDate) ? p.OprReserveDate : "-")</td>
-                                <td>@p.DrName</td>
-                                <td>@p.DepName</td>
-                                <td><span class="badge bg-info">@p.OprPageCount</span></td>
-                                <td><small>کل: @p.TotalAmount.ToString("N0")</small><br /><small>مانده: @p.RemainAmount.ToString("N0")</small></td>
-                                <td><span class="badge @(p.OprDoneCount > 0 ? "bg-success" : "bg-warning text-dark")">@p.QueueStatus</span></td>
-                                <td>@p.QueueSource</td>
-                            </tr>
+                            <div class="opr-section-title mt-2"><span>اطلاعات پایه عمل - PageID @_selectedOperationPage.PageID</span><small class="text-muted">ثبت کامل خدمات، تیم، K و دارو در فاز بعد انجام می‌شود.</small></div>
+                            <div class="opr-form-card">
+                                <div class="row g-2 align-items-end">
+                                    <div class="col-lg-4 col-md-6 col-sm-12"><label>خدمت اصلی عمل</label><DxComboBox Data="@_oprServiceList" @bind-Value="@_pageOpr.OprServiceID" TextFieldName="Name" ValueFieldName="ServiceID" FilteringMode="DataGridFilteringMode.Contains" /></div>
+                                    <div class="col-lg-2 col-md-4 col-sm-12"><label>دسته عمل</label><DxComboBox Data="@_oprCategoryList" @bind-Value="@_pageOpr.OprCategory" TextFieldName="Name" ValueFieldName="ID" FilteringMode="DataGridFilteringMode.Contains" /></div>
+                                    <div class="col-lg-2 col-md-4 col-sm-12"><label>زیرگروه عمل</label><DxComboBox Data="@_oprCategory2List" @bind-Value="@_pageOpr.OprCategory2" TextFieldName="Name" ValueFieldName="ID" FilteringMode="DataGridFilteringMode.Contains" /></div>
+                                    <div class="col-lg-2 col-md-4 col-sm-12"><label>نوع بیهوشی</label><DxComboBox Data="@_anesTypeList" @bind-Value="@_pageOpr.AnesType" TextFieldName="Name" ValueFieldName="ID" FilteringMode="DataGridFilteringMode.Contains" /></div>
+                                    <div class="col-lg-2 col-md-4 col-sm-12"><label>پزشک بیهوشی</label><DxComboBox Data="@_anesDrList" @bind-Value="@_pageOpr.ADrID" TextFieldName="Name" ValueFieldName="DrID" FilteringMode="DataGridFilteringMode.Contains" /></div>
+
+                                    <div class="col-lg-3 col-md-6 col-sm-12"><label>شروع عمل</label><UI.Components.Shared.UC.UcDateTime @bind-SDateTime="@_pageOpr.OprStartTime" /></div>
+                                    <div class="col-lg-3 col-md-6 col-sm-12"><label>پایان عمل</label><UI.Components.Shared.UC.UcDateTime @bind-SDateTime="@_pageOpr.OprEndTime" /></div>
+                                    <div class="col-lg-2 col-md-4 col-sm-12"><label>زمان عمل (دقیقه)</label><InputNumber class="form-control form-control-sm" @bind-Value="_pageOpr.OprTime" /></div>
+                                    <div class="col-lg-2 col-md-4 col-sm-12"><label>زمان آندوسکوپی</label><InputNumber class="form-control form-control-sm" @bind-Value="_pageOpr.AndoTime" /></div>
+
+                                    <div class="col-lg-3 col-md-6 col-sm-12"><label>شروع بیهوشی</label><UI.Components.Shared.UC.UcDateTime @bind-SDateTime="@_pageOpr.AnesStartTime" /></div>
+                                    <div class="col-lg-3 col-md-6 col-sm-12"><label>پایان بیهوشی</label><UI.Components.Shared.UC.UcDateTime @bind-SDateTime="@_pageOpr.AnesEndTime" /></div>
+                                    <div class="col-lg-2 col-md-4 col-sm-12"><label>زمان بیهوشی</label><InputNumber class="form-control form-control-sm" @bind-Value="_pageOpr.AnesTime" /></div>
+
+                                    <div class="col-lg-3 col-md-6 col-sm-12"><label>شروع ریکاوری</label><UI.Components.Shared.UC.UcDateTime @bind-SDateTime="@_pageOpr.RecoveryStartTime" /></div>
+                                    <div class="col-lg-3 col-md-6 col-sm-12"><label>پایان ریکاوری</label><UI.Components.Shared.UC.UcDateTime @bind-SDateTime="@_pageOpr.RecoveryEndTime" /></div>
+                                    <div class="col-lg-2 col-md-4 col-sm-12"><label>زمان ریکاوری</label><InputNumber class="form-control form-control-sm" @bind-Value="_pageOpr.RecoveryTime" /></div>
+
+                                    <div class="col-lg-2 col-md-4 col-sm-12"><label>K جراحی</label><InputNumber class="form-control form-control-sm" @bind-Value="_pageOpr.TotalOprK" disabled /></div>
+                                    <div class="col-lg-2 col-md-4 col-sm-12"><label>K بیهوشی</label><InputNumber class="form-control form-control-sm" @bind-Value="_pageOpr.TotalAnesK" disabled /></div>
+                                    <div class="col-lg-2 col-md-4 col-sm-12"><label>K اتاق عمل</label><InputNumber class="form-control form-control-sm" @bind-Value="_pageOpr.TotalOprRoomK" disabled /></div>
+                                    <div class="col-lg-2 col-md-4 col-sm-12 d-grid"><DxButton Text="ذخیره اطلاعات عمل" RenderStyle="ButtonRenderStyle.Success" Click="@SavePageOpr" Enabled="@CanSavePageOpr" /></div>
+                                </div>
+                            </div>
                         }
-                        @if (!_patientList.Any())
-                        {
-                            <tr><td colspan="11" class="text-center text-muted py-4">بیماری برای صف اتاق عمل یافت نشد.</td></tr>
-                        }
-                        </tbody>
-                    </table>
-                </div>
+                    }
+                </section>
             </div>
         </div>
     </div>
@@ -121,11 +164,19 @@
     .opr-kpi { border:1px solid #edf2f7; border-radius:14px; padding:.65rem .75rem; background:#fff; display:flex; justify-content:space-between; align-items:center; }
     .opr-kpi span { color:#64748b; font-size:.78rem; }
     .opr-kpi strong { color:#0f766e; }
-    .opr-grid-panel { flex:1; min-height:0; overflow:hidden; border:1px solid #edf2f7; border-radius:14px; background:#fff; display:flex; flex-direction:column; }
-    .opr-panel-title { flex:0 0 auto; padding:.65rem .75rem; border-bottom:1px solid #edf2f7; display:flex; justify-content:space-between; gap:.5rem; align-items:center; font-weight:700; }
-    .opr-table-wrap { flex:1; min-height:0; overflow:auto; }
+    .opr-workspace { flex:1; min-height:0; display:grid; grid-template-columns:minmax(480px,1.05fr) minmax(0,1.35fr); gap:.75rem; overflow:hidden; }
+    .opr-grid-panel, .opr-detail-panel { min-height:0; overflow:hidden; border:1px solid #edf2f7; border-radius:14px; background:#fff; display:flex; flex-direction:column; }
+    .opr-panel-title, .opr-section-title { flex:0 0 auto; padding:.65rem .75rem; border-bottom:1px solid #edf2f7; display:flex; justify-content:space-between; gap:.5rem; align-items:center; font-weight:700; }
+    .opr-table-wrap, .opr-pages-wrap { flex:1; min-height:0; overflow:auto; }
+    .opr-pages-wrap { flex:0 0 170px; border-bottom:1px solid #edf2f7; }
     .opr-table { font-size:.76rem; white-space:nowrap; margin-bottom:0; }
     .opr-table thead { position:sticky; top:0; z-index:1; }
     .opr-table th, .opr-table td { padding:.4rem .48rem; vertical-align:middle; }
-    @@media(max-width:1200px) { .opr-page { overflow:auto; } .opr-kpi-row { grid-template-columns:repeat(2,minmax(130px,1fr)); } .opr-grid-panel { min-height:420px; } }
+    .opr-selected-card { flex:0 0 auto; display:flex; flex-wrap:wrap; gap:.7rem; align-items:center; padding:.65rem .75rem; background:#f8fafc; border-bottom:1px solid #edf2f7; }
+    .opr-selected-card strong { color:#0f172a; }
+    .opr-selected-card span { color:#475569; font-size:.8rem; }
+    .opr-form-card { flex:1; min-height:0; overflow:auto; padding:.7rem; }
+    .opr-form-card label { font-size:.75rem; color:#475569; margin-bottom:.12rem; }
+    .opr-form-card .form-control, .opr-form-card .dxbl-text-edit, .opr-form-card .dxbl-combobox { min-height:28px !important; height:28px !important; font-size:.76rem !important; }
+    @@media(max-width:1200px) { .opr-page { overflow:auto; } .opr-workspace { grid-template-columns:1fr; overflow:auto; } .opr-kpi-row { grid-template-columns:repeat(2,minmax(130px,1fr)); } .opr-grid-panel, .opr-detail-panel { min-height:420px; } }
 </style>
