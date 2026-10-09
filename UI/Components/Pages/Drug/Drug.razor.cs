@@ -135,7 +135,7 @@ public partial class Drug : ComponentBase
         _servicePrice = _bllServicePrice.ServicePriceCRUD(_servicePrice);
 
         if (!_serviceReg.IsManualPrice)
-            _serviceReg.TotalPrice = _servicePrice.TotalPrice;
+            _serviceReg.TotalPrice = (long)_servicePrice.TotalPrice;
 
 
         _serviceReg.RecNO = _ServiceRegList.Count + 1;

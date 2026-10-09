@@ -356,7 +356,7 @@ public partial class Page : ComponentBase
             _servicePrice = _bllServicePrice.ServicePriceCRUD(_servicePrice);
 
             if (!_serviceReg.IsManualPrice)
-                _serviceReg.TotalPrice = _servicePrice.TotalPrice;
+                _serviceReg.TotalPrice = (long)_servicePrice.TotalPrice;
 
 
             _serviceReg.RecNO = _ServiceRegList.Count + 1;
@@ -484,7 +484,7 @@ public partial class Page : ComponentBase
             price = _bllServicePrice.ServicePriceCRUD(price);
 
             if (!sr.IsManualPrice)
-                sr.TotalPrice = price.TotalPrice;
+                sr.TotalPrice = (long)price.TotalPrice;
 
             sr.TotalAmount = Convert.ToInt64(sr.TotalPrice * sr.Num);
 
