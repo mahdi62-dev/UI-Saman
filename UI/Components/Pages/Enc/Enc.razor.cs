@@ -217,9 +217,13 @@ public partial class Enc : ComponentBase
         AdrJobList = _bllADR.GetAdrListSP("Job");
         AdrCityList = _bllADR.GetAdrListSpTSQL("SELECT * FROM SamanHIS.dbo.vADRCity");
         AdrRecommenderList = _bllADR.GetAdrListSP("Recommender");
-        EncDepList = _bllDep.GetDepList("ModID = " + _AppDataState.DS.ModID)
+        EncDepList = _bllDep.GetDepList()
             .Where(d => _AppDataState.HasEncDepAccess(d.DepID))
             .ToList();
+
+        //EncDepList = _bllDep.GetDepList("ModID = " + _AppDataState.DS.ModID)
+        //    .Where(d => _AppDataState.HasEncDepAccess(d.DepID))
+        //    .ToList();
         AdrEncServiceList = _bllADR.GetAdrListSP("EncService");
         EncDrList = _bllDr.GetDrList(null);
         AdrEncChiefComplaintList = _bllADR.GetAdrListSP("ChiefComplaint");
