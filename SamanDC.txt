@@ -1,0 +1,804 @@
+USE [master]
+GO
+/****** Object:  Database [SamanDC]    Script Date: 10/10/2026 9:33:50 AM ******/
+CREATE DATABASE [SamanDC]
+ CONTAINMENT = NONE
+ ON  PRIMARY 
+( NAME = N'SamanDC', FILENAME = N'C:\Program Files\Microsoft SQL Server\MSSQL16.MSSQLSERVER\MSSQL\DATA\SamanDC_2292893356.mdf' , SIZE = 8192KB , MAXSIZE = UNLIMITED, FILEGROWTH = 65536KB )
+ LOG ON 
+( NAME = N'SamanDC_log', FILENAME = N'C:\Program Files\Microsoft SQL Server\MSSQL16.MSSQLSERVER\MSSQL\DATA\SamanDC_log_286837067.ldf' , SIZE = 8192KB , MAXSIZE = 2048GB , FILEGROWTH = 65536KB )
+ WITH CATALOG_COLLATION = DATABASE_DEFAULT, LEDGER = OFF
+GO
+ALTER DATABASE [SamanDC] SET COMPATIBILITY_LEVEL = 150
+GO
+IF (1 = FULLTEXTSERVICEPROPERTY('IsFullTextInstalled'))
+begin
+EXEC [SamanDC].[dbo].[sp_fulltext_database] @action = 'enable'
+end
+GO
+ALTER DATABASE [SamanDC] SET ANSI_NULL_DEFAULT OFF 
+GO
+ALTER DATABASE [SamanDC] SET ANSI_NULLS OFF 
+GO
+ALTER DATABASE [SamanDC] SET ANSI_PADDING OFF 
+GO
+ALTER DATABASE [SamanDC] SET ANSI_WARNINGS OFF 
+GO
+ALTER DATABASE [SamanDC] SET ARITHABORT OFF 
+GO
+ALTER DATABASE [SamanDC] SET AUTO_CLOSE OFF 
+GO
+ALTER DATABASE [SamanDC] SET AUTO_SHRINK OFF 
+GO
+ALTER DATABASE [SamanDC] SET AUTO_UPDATE_STATISTICS ON 
+GO
+ALTER DATABASE [SamanDC] SET CURSOR_CLOSE_ON_COMMIT OFF 
+GO
+ALTER DATABASE [SamanDC] SET CURSOR_DEFAULT  GLOBAL 
+GO
+ALTER DATABASE [SamanDC] SET CONCAT_NULL_YIELDS_NULL OFF 
+GO
+ALTER DATABASE [SamanDC] SET NUMERIC_ROUNDABORT OFF 
+GO
+ALTER DATABASE [SamanDC] SET QUOTED_IDENTIFIER OFF 
+GO
+ALTER DATABASE [SamanDC] SET RECURSIVE_TRIGGERS OFF 
+GO
+ALTER DATABASE [SamanDC] SET  DISABLE_BROKER 
+GO
+ALTER DATABASE [SamanDC] SET AUTO_UPDATE_STATISTICS_ASYNC OFF 
+GO
+ALTER DATABASE [SamanDC] SET DATE_CORRELATION_OPTIMIZATION OFF 
+GO
+ALTER DATABASE [SamanDC] SET TRUSTWORTHY OFF 
+GO
+ALTER DATABASE [SamanDC] SET ALLOW_SNAPSHOT_ISOLATION OFF 
+GO
+ALTER DATABASE [SamanDC] SET PARAMETERIZATION SIMPLE 
+GO
+ALTER DATABASE [SamanDC] SET READ_COMMITTED_SNAPSHOT OFF 
+GO
+ALTER DATABASE [SamanDC] SET HONOR_BROKER_PRIORITY OFF 
+GO
+ALTER DATABASE [SamanDC] SET RECOVERY FULL 
+GO
+ALTER DATABASE [SamanDC] SET  MULTI_USER 
+GO
+ALTER DATABASE [SamanDC] SET PAGE_VERIFY CHECKSUM  
+GO
+ALTER DATABASE [SamanDC] SET DB_CHAINING OFF 
+GO
+ALTER DATABASE [SamanDC] SET FILESTREAM( NON_TRANSACTED_ACCESS = OFF ) 
+GO
+ALTER DATABASE [SamanDC] SET TARGET_RECOVERY_TIME = 60 SECONDS 
+GO
+ALTER DATABASE [SamanDC] SET DELAYED_DURABILITY = DISABLED 
+GO
+ALTER DATABASE [SamanDC] SET ACCELERATED_DATABASE_RECOVERY = OFF  
+GO
+EXEC sys.sp_db_vardecimal_storage_format N'SamanDC', N'ON'
+GO
+ALTER DATABASE [SamanDC] SET QUERY_STORE = ON
+GO
+ALTER DATABASE [SamanDC] SET QUERY_STORE (OPERATION_MODE = READ_WRITE, CLEANUP_POLICY = (STALE_QUERY_THRESHOLD_DAYS = 30), DATA_FLUSH_INTERVAL_SECONDS = 900, INTERVAL_LENGTH_MINUTES = 60, MAX_STORAGE_SIZE_MB = 1000, QUERY_CAPTURE_MODE = AUTO, SIZE_BASED_CLEANUP_MODE = AUTO, MAX_PLANS_PER_QUERY = 200, WAIT_STATS_CAPTURE_MODE = ON)
+GO
+USE [SamanDC]
+GO
+/****** Object:  UserDefinedFunction [dbo].[Compare_JsonObject]    Script Date: 10/10/2026 9:33:50 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE   FUNCTION [dbo].[Compare_JsonObject] (@SourceJSON NVARCHAR(MAX), @TargetJSON NVARCHAR(MAX))
+/**
+Summary: >
+  This function 'diffs' a source JSON document with a target JSON document and produces an
+  analysis of which properties are missing in either the source or target, or the values
+  of these properties that are different. It reports on the properties and values for 
+  both source and target as well as the path that references that scalar value. The 
+  path reference to the object's parent is exposed in the result to enable a query to
+  reference the value of any other object in the parent that is needed. 
+Author: Phil Factor
+Date: 06/07/2020
+Revised:
+	- mod: Added the parent reference to the difference report
+	- Date: 09/07/2020
+Database: PhilsRoutines
+Examples:
+   - SELECT * FROM dbo.Compare_JsonObject(@TheSourceJSON, @TheTargetJSON)
+       WHERE SideIndicator <> '==';
+   - SELECT *, Json_Value(@TheSourceJSON,TheParent+'.name')
+       FROM dbo.Compare_JsonObject(@TheSourceJSON, @TheTargetJSON)
+       WHERE SideIndicator <> '==';
+Returns: >
+  SideIndicator:  ( == equal, <- not in target, ->  not in source, <> not equal
+  ThePath:   the JSON path used by the SQL JSON functions 
+  TheKey:  the key field without the path
+  TheSourceValue: the value IN the SOURCE JSON document
+  TheTargetValue: the value IN the TARGET JSON document
+ 
+**/
+RETURNS @returntable TABLE
+  (
+  SideIndicator CHAR(2), -- == means equal, <- means not in target, -> means not in source, <> means not equal
+  TheParent  NVARCHAR(2000), --the parent object
+  ThePath NVARCHAR(2000), -- the JSON path used by the SQL JSON functions 
+  TheKey NVARCHAR(200), --the key field without the path
+  TheSourceValue NVARCHAR(200), -- the value IN the SOURCE JSON document
+  TheTargetValue NVARCHAR(200) -- the value IN the TARGET JSON document
+  )
+AS
+  BEGIN
+    IF (IsJson(@SourceJSON) = 1 AND IsJson(@TargetJSON) = 1) --don't try anything if either json is invalid
+      BEGIN
+        DECLARE @map TABLE --these contain all properties or array elements with scalar values
+          (
+          iteration INT, --the number of times that more arrays or objects were found
+          SourceOrTarget CHAR(1), --is this the source 's' OR the target 't'
+ 		  TheParent NVARCHAR(80), --the parent object
+		  ThePath NVARCHAR(80), -- the JSON path to the key/value pair or array element
+          TheKey NVARCHAR(2000), --the key to the property
+          TheValue NVARCHAR(MAX),-- the value
+          TheType INT --the type of value it is
+          );
+        DECLARE @objects TABLE --this contains all the properties with arrays and objects 
+          (
+          iteration INT,
+          SourceOrTarget CHAR(1),
+		  TheParent NVARCHAR(80),
+          ThePath NVARCHAR(80),
+          TheKey NVARCHAR(2000),
+          TheValue NVARCHAR(MAX),
+          TheType INT
+          );
+        DECLARE @depth INT = 1; --we start in shallow water
+        DECLARE @HowManyObjectsNext INT = 1, @SourceType INT, @TargetType INT;
+        SELECT --firstly, we try to work out if the source is an array or object
+          @SourceType = 
+            CASE IsNumeric((SELECT TOP 1 [key] FROM OpenJson(@SourceJSON))) 
+              WHEN 1 THEN 4 ELSE 5 END,
+          @TargetType= --and if the target is an array or object
+            CASE IsNumeric((SELECT TOP 1 [key] FROM OpenJson(@TargetJSON))) 
+              WHEN 1 THEN 4 ELSE 5 END
+        --now we insert the base objects or arrays into the object table      
+        INSERT INTO @objects 
+          (iteration, SourceOrTarget, TheParent, ThePath, TheKey, TheValue, TheType)
+          SELECT 0, 's' AS SourceOrTarget,'' AS parent, '$' AS path, '', @SourceJSON, @SourceType;
+        INSERT INTO @objects 
+          (iteration, SourceOrTarget,TheParent, ThePath, TheKey, TheValue, TheType)
+          SELECT 0, 't' AS SourceOrTarget, '' AS parent, '$' AS path,
+          '', @TargetJSON, @TargetType;
+        --we now set the depth and how many objects are in the next iteration
+        SELECT @depth = 0, @HowManyObjectsNext = 2; 
+        WHILE @HowManyObjectsNext > 0
+          BEGIN
+            INSERT INTO @map --get the scalar values into the @map table
+              (iteration, SourceOrTarget, TheParent, ThePath, TheKey, TheValue, TheType)
+              SELECT -- 
+                o.iteration + 1, SourceOrTarget,
+				ThePath,
+                ThePath+CASE Thetype WHEN 4 THEN '['+[Key]+']' ELSE '.'+[key] END, 
+                [key],[value],[type]
+                FROM @objects AS o
+                  CROSS APPLY OpenJson(TheValue)
+                WHERE Type IN (1, 2, 3) AND o.iteration = @depth;
+			--now we do the same for the objects and arrays
+            INSERT INTO @objects (iteration, SourceOrTarget, TheParent, ThePath, TheKey,
+            TheValue, TheType)
+              SELECT o.iteration + 1, SourceOrTarget,ThePath,
+               ThePath + CASE TheType WHEN 4 THEN '['+[Key]+']' ELSE '.'+[Key] END,
+               [key],[value],[type]
+              FROM @objects o 
+			  CROSS APPLY OpenJson(TheValue) 
+			  WHERE type IN (4,5) AND o.iteration=@depth    
+           SELECT @HowManyObjectsNext=@@RowCount --how many objects or arrays?
+           SELECT @depth=@depth+1 --and so to the next depth maybe
+         END
+--now we just do a full join on the columns we are comparing and work out the comparison
+         INSERT INTO @returntable
+          SELECT 
+		   --first we work out the side-indicator that summarises the comparison
+           CASE WHEN The_Source.TheValue=The_Target.TheValue THEN '=='
+             ELSE 
+             CASE  WHEN The_Source.ThePath IS NULL THEN '-' ELSE '<' end
+               + CASE WHEN The_Target.ThePath IS NULL THEN '-' ELSE '>' END 
+           END AS Sideindicator, 
+		   --these columns could be in either table
+		   Coalesce(The_source.TheParent, The_target.TheParent) AS TheParent,
+           Coalesce(The_source.ThePath, The_target.ThePath) AS TheactualPath,
+           Coalesce(The_source.TheKey, The_target.TheKey) AS TheKey,
+           The_source.TheValue, The_target.TheValue
+            FROM 
+               (SELECT TheParent, ThePath, TheKey, TheValue FROM @map WHERE SourceOrTarget = 's')
+			     AS The_source -- the source scalar literals
+              FULL OUTER JOIN 
+               (SELECT TheParent, ThePath, TheKey, TheValue FROM @map WHERE SourceOrTarget = 't')
+			     AS The_target --the target scalar literals
+                ON The_source.ThePath = The_target.ThePath
+            ORDER BY TheactualPath;
+      END;
+    RETURN;
+  END;
+GO
+/****** Object:  UserDefinedFunction [dbo].[fnt_JSONCompare]    Script Date: 10/10/2026 9:33:50 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+
+CREATE   FUNCTION [dbo].[fnt_JSONCompare] (@SourceJSON NVARCHAR(MAX), @TargetJSON NVARCHAR(MAX))
+/**
+Summary: >
+  This function 'diffs' a source JSON document with a target JSON document and produces an
+  analysis of which properties are missing in either the source or target, or the values
+  of these properties that are different. It reports on the properties and values for 
+  both source and target as well as the path that references that scalar value. The 
+  path reference to the object's parent is exposed in the result to enable a query to
+  reference the value of any other object in the parent that is needed. 
+Author: Phil Factor
+Date: 06/07/2020
+Revised:
+	- mod: Added the parent reference to the difference report
+	- Date: 09/07/2020
+Database: PhilsRoutines
+Examples:
+   - SELECT * FROM dbo.Compare_JsonObject(@TheSourceJSON, @TheTargetJSON)
+       WHERE SideIndicator <> '==';
+   - SELECT *, Json_Value(@TheSourceJSON,TheParent+'.name')
+       FROM dbo.Compare_JsonObject(@TheSourceJSON, @TheTargetJSON)
+       WHERE SideIndicator <> '==';
+Returns: >
+  SideIndicator:  ( == equal, <- not in target, ->  not in source, <> not equal
+  ThePath:   the JSON path used by the SQL JSON functions 
+  TheKey:  the key field without the path
+  TheSourceValue: the value IN the SOURCE JSON document
+  TheTargetValue: the value IN the TARGET JSON document
+ 
+**/
+RETURNS @returntable TABLE
+  (
+  SideIndicator CHAR(2), -- == means equal, <- means not in target, -> means not in source, <> means not equal
+  TheParent  NVARCHAR(2000), --the parent object
+  ThePath NVARCHAR(2000), -- the JSON path used by the SQL JSON functions 
+  TheKey NVARCHAR(200), --the key field without the path
+  TheSourceValue NVARCHAR(200), -- the value IN the SOURCE JSON document
+  TheTargetValue NVARCHAR(200) -- the value IN the TARGET JSON document
+  )
+AS
+  BEGIN
+    IF (ISJSON(@SourceJSON) = 1 AND ISJSON(@TargetJSON) = 1) --don't try anything if either json is invalid
+      BEGIN
+        DECLARE @map TABLE --these contain all properties or array elements with scalar values
+          (
+          iteration INT, --the number of times that more arrays or objects were found
+          SourceOrTarget CHAR(1), --is this the source 's' OR the target 't'
+ 		  TheParent NVARCHAR(80), --the parent object
+		  ThePath NVARCHAR(80), -- the JSON path to the key/value pair or array element
+          TheKey NVARCHAR(2000), --the key to the property
+          TheValue NVARCHAR(MAX),-- the value
+          TheType INT --the type of value it is
+          );
+        DECLARE @objects TABLE --this contains all the properties with arrays and objects 
+          (
+          iteration INT,
+          SourceOrTarget CHAR(1),
+		  TheParent NVARCHAR(80),
+          ThePath NVARCHAR(80),
+          TheKey NVARCHAR(2000),
+          TheValue NVARCHAR(MAX),
+          TheType INT
+          );
+        DECLARE @depth INT = 1; --we start in shallow water
+        DECLARE @HowManyObjectsNext INT = 1, @SourceType INT, @TargetType INT;
+        SELECT --firstly, we try to work out if the source is an array or object
+          @SourceType = 
+            CASE IsNumeric((SELECT TOP 1 [key] FROM OpenJson(@SourceJSON))) 
+              WHEN 1 THEN 4 ELSE 5 END,
+          @TargetType= --and if the target is an array or object
+            CASE IsNumeric((SELECT TOP 1 [key] FROM OpenJson(@TargetJSON))) 
+              WHEN 1 THEN 4 ELSE 5 END
+        --now we insert the base objects or arrays into the object table      
+        INSERT INTO @objects 
+          (iteration, SourceOrTarget, TheParent, ThePath, TheKey, TheValue, TheType)
+          SELECT 0, 's' AS SourceOrTarget,'' AS parent, '$' AS path, '', @SourceJSON, @SourceType;
+        INSERT INTO @objects 
+          (iteration, SourceOrTarget,TheParent, ThePath, TheKey, TheValue, TheType)
+          SELECT 0, 't' AS SourceOrTarget, '' AS parent, '$' AS path,
+          '', @TargetJSON, @TargetType;
+        --we now set the depth and how many objects are in the next iteration
+        SELECT @depth = 0, @HowManyObjectsNext = 2; 
+        WHILE @HowManyObjectsNext > 0
+          BEGIN
+            INSERT INTO @map --get the scalar values into the @map table
+              (iteration, SourceOrTarget, TheParent, ThePath, TheKey, TheValue, TheType)
+              SELECT -- 
+                o.iteration + 1, SourceOrTarget,
+				ThePath,
+                ThePath+CASE Thetype WHEN 4 THEN '['+[Key]+']' ELSE '.'+[key] END, 
+                [key],[value],[type]
+                FROM @objects AS o
+                  CROSS APPLY OPENJSON(TheValue)
+                WHERE Type IN (1, 2, 3) AND o.iteration = @depth;
+			--now we do the same for the objects and arrays
+            INSERT INTO @objects (iteration, SourceOrTarget, TheParent, ThePath, TheKey,
+            TheValue, TheType)
+              SELECT o.iteration + 1, SourceOrTarget,ThePath,
+               ThePath + CASE TheType WHEN 4 THEN '['+[Key]+']' ELSE '.'+[Key] END,
+               [key],[value],[type]
+              FROM @objects o 
+			  CROSS APPLY OPENJSON(TheValue) 
+			  WHERE type IN (4,5) AND o.iteration=@depth    
+           SELECT @HowManyObjectsNext=@@RowCount --how many objects or arrays?
+           SELECT @depth=@depth+1 --and so to the next depth maybe
+         END
+--now we just do a full join on the columns we are comparing and work out the comparison
+         INSERT INTO @returntable
+          SELECT 
+		   --first we work out the side-indicator that summarises the comparison
+           CASE WHEN The_Source.TheValue=The_Target.TheValue THEN '=='
+             ELSE 
+             CASE  WHEN The_Source.ThePath IS NULL THEN '-' ELSE '<' END
+               + CASE WHEN The_Target.ThePath IS NULL THEN '-' ELSE '>' END 
+           END AS Sideindicator, 
+		   --these columns could be in either table
+		   COALESCE(The_source.TheParent, The_target.TheParent) AS TheParent,
+           COALESCE(The_source.ThePath, The_target.ThePath) AS TheactualPath,
+           COALESCE(The_source.TheKey, The_target.TheKey) AS TheKey,
+           The_source.TheValue, The_target.TheValue
+            FROM 
+               (SELECT TheParent, ThePath, TheKey, TheValue FROM @map WHERE SourceOrTarget = 's')
+			     AS The_source -- the source scalar literals
+              FULL OUTER JOIN 
+               (SELECT TheParent, ThePath, TheKey, TheValue FROM @map WHERE SourceOrTarget = 't')
+			     AS The_target --the target scalar literals
+                ON The_source.ThePath = The_target.ThePath
+            ORDER BY TheactualPath;
+      END;
+    RETURN;
+  END;
+GO
+/****** Object:  Table [dbo].[AttFile]    Script Date: 10/10/2026 9:33:50 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[AttFile](
+	[EAID] [int] IDENTITY(1,1) NOT FOR REPLICATION NOT NULL,
+	[NationalCode] [nvarchar](10) NULL,
+	[EncID] [int] NOT NULL,
+	[PageID] [int] NOT NULL,
+	[DepID] [int] NOT NULL,
+	[FileName] [nvarchar](2000) NULL,
+	[AttFileSize] [float] NOT NULL,
+	[AttFileType] [int] NOT NULL,
+	[AttFileContentType] [nvarchar](500) NULL,
+	[AttTag] [int] NOT NULL,
+	[AttFile] [varbinary](max) NULL,
+	[AttFileThumbnail] [varbinary](max) NULL,
+	[UserPersID] [int] NOT NULL,
+	[ActionDate] [nchar](16) NULL,
+	[Date] [nchar](16) NULL,
+	[Note] [nvarchar](max) NULL,
+	[CenterID] [int] NOT NULL,
+	[WEncID] [uniqueidentifier] NULL,
+	[ActionType] [tinyint] NULL,
+	[OutOfCenter] [bit] NOT NULL,
+	[PatientID] [int] NOT NULL,
+ CONSTRAINT [PK_AttDoc] PRIMARY KEY CLUSTERED 
+(
+	[EAID] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, FILLFACTOR = 80, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
+GO
+/****** Object:  View [dbo].[vAttFile]    Script Date: 10/10/2026 9:33:50 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE VIEW [dbo].[vAttFile]
+AS
+SELECT        at.EAID, at.NationalCode, at.PatientID, at.EncID, at.PageID, at.DepID, at.FileName, at.AttFileSize, at.AttFileType, AttFileType.Name AS AttFileTypeName, at.AttFileContentType, at.AttTag, at.Date, at.Note, 
+                         AttTag.Name AS AttTagName, AttTag.Name2 AS AttTagName2, at.UserPersID, at.ActionDate, AttTag.Val1 AS SFID, at.AttFileThumbnail, at.AttFile, at.ActionType, at.OutOfCenter
+FROM            dbo.AttFile AS at INNER JOIN
+                         SamanHIS.dbo.vADR AS AttFileType ON AttFileType.ID = at.AttFileType INNER JOIN
+                         SamanHIS.dbo.vADR AS AttTag ON AttTag.ID = at.AttTag
+WHERE        (1 = 1) AND (AttFileType.ADName = 'AttFileType') AND (AttTag.ADName = 'AttFileTag')
+GO
+/****** Object:  Table [dbo].[AttFileTmp]    Script Date: 10/10/2026 9:33:50 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[AttFileTmp](
+	[EAID] [uniqueidentifier] NOT NULL,
+	[CenterID] [int] NOT NULL,
+	[RecStatus] [tinyint] NOT NULL,
+	[NationalCode] [char](10) NULL,
+	[EncID] [int] NOT NULL,
+	[WEncID] [uniqueidentifier] NULL,
+	[PageID] [int] NOT NULL,
+	[DepID] [int] NOT NULL,
+	[FileName] [nvarchar](2000) NULL,
+	[AttFileSize] [float] NOT NULL,
+	[AttFileType] [int] NOT NULL,
+	[AttFileContentType] [nvarchar](500) NULL,
+	[AttTag] [int] NOT NULL,
+	[AttFile] [varbinary](max) NULL,
+	[AttFileThumbnail] [varbinary](max) NULL,
+	[UserPersID] [int] NOT NULL,
+	[ActionDate] [nchar](16) NULL,
+	[Date] [nchar](16) NULL,
+	[Note] [nvarchar](max) NULL,
+	[OutOfCenter] [bit] NOT NULL,
+ CONSTRAINT [PK_AttFileTmp] PRIMARY KEY CLUSTERED 
+(
+	[EAID] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
+GO
+/****** Object:  Table [dbo].[DocReport]    Script Date: 10/10/2026 9:33:50 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[DocReport](
+	[PageID] [int] NOT NULL,
+	[Doc] [varbinary](max) NULL,
+	[Rtf] [nvarchar](max) NULL,
+	[Txt] [nvarchar](max) NULL,
+	[Htm] [nvarchar](max) NULL,
+	[CenterID] [int] NOT NULL,
+ CONSTRAINT [PK_DocReport] PRIMARY KEY CLUSTERED 
+(
+	[PageID] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF, DATA_COMPRESSION = ROW) ON [PRIMARY]
+) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
+GO
+ALTER TABLE [dbo].[AttFile] ADD  CONSTRAINT [DF_AttDoc_EncID]  DEFAULT ((0)) FOR [EncID]
+GO
+ALTER TABLE [dbo].[AttFile] ADD  CONSTRAINT [DF_AttFile_DepID]  DEFAULT ((0)) FOR [DepID]
+GO
+ALTER TABLE [dbo].[AttFile] ADD  CONSTRAINT [DF_AttFile_AttFileSize]  DEFAULT ((0)) FOR [AttFileSize]
+GO
+ALTER TABLE [dbo].[AttFile] ADD  CONSTRAINT [DF_Table_1_AttachType]  DEFAULT ((0)) FOR [AttFileType]
+GO
+ALTER TABLE [dbo].[AttFile] ADD  CONSTRAINT [DF_AttFile_UserPersID]  DEFAULT ((0)) FOR [UserPersID]
+GO
+ALTER TABLE [dbo].[AttFile] ADD  CONSTRAINT [DF__AttFile__CenterI__7908F585]  DEFAULT ((1)) FOR [CenterID]
+GO
+ALTER TABLE [dbo].[AttFile] ADD  CONSTRAINT [DF_AttFile_ActionType]  DEFAULT ((0)) FOR [ActionType]
+GO
+ALTER TABLE [dbo].[AttFile] ADD  CONSTRAINT [DF_AttFile_OutOfCenter_1]  DEFAULT ((0)) FOR [OutOfCenter]
+GO
+ALTER TABLE [dbo].[AttFile] ADD  CONSTRAINT [DF_AttDoc_PatientID]  DEFAULT ((0)) FOR [PatientID]
+GO
+ALTER TABLE [dbo].[AttFileTmp] ADD  CONSTRAINT [DF_AttFileTmp_EAID]  DEFAULT (newid()) FOR [EAID]
+GO
+ALTER TABLE [dbo].[AttFileTmp] ADD  CONSTRAINT [DF_AttFileTmp_CenterID]  DEFAULT ((1)) FOR [CenterID]
+GO
+ALTER TABLE [dbo].[AttFileTmp] ADD  CONSTRAINT [DF_AttFileTmp_RecStatus]  DEFAULT ((0)) FOR [RecStatus]
+GO
+ALTER TABLE [dbo].[AttFileTmp] ADD  CONSTRAINT [DF_AttFileTmp_OutOfCenter]  DEFAULT ((0)) FOR [OutOfCenter]
+GO
+ALTER TABLE [dbo].[DocReport] ADD  CONSTRAINT [DF__DocReport__Cente__79FD19BE]  DEFAULT ((1)) FOR [CenterID]
+GO
+/****** Object:  StoredProcedure [dbo].[tools_CS_SPROC]    Script Date: 10/10/2026 9:33:50 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER OFF
+GO
+
+CREATE     PROCEDURE [dbo].[tools_CS_SPROC]
+(
+@objName NVARCHAR(100),
+@IsModel	BIT=0
+)
+AS
+/*
+___________________________________________________________________
+Name:  CS SPROC Builder
+Version: 1
+Date:  10/09/2004
+Author:  Paul McKenzie
+Description: Call this stored procedue passing the name of your 
+  database object that you wish to insert/update
+  from .NET (C#) and the code returns code to copy
+  and paste into your application.  This version is
+  for use with "Microsoft Data Application Block".
+  
+  
+*/
+SET NOCOUNT ON
+
+DECLARE @parameterCount int
+DECLARE @errMsg varchar(100)
+DECLARE @parameterAt varchar(1)
+DECLARE @connName varchar(100)
+--//Change the following variable to the name of your connection instance
+SET @connName='conn.Connection'
+SET @parameterAt=''
+  
+SELECT 
+ dbo.sysobjects.name AS ObjName, 
+ dbo.sysobjects.xtype AS ObjType,
+ dbo.syscolumns.name AS ColName, 
+ dbo.syscolumns.colorder AS ColOrder, 
+ dbo.syscolumns.length AS ColLen, 
+ dbo.syscolumns.colstat AS ColKey, 
+ dbo.systypes.xtype
+INTO #t_obj
+FROM         
+ dbo.syscolumns INNER JOIN
+ dbo.sysobjects ON dbo.syscolumns.id = dbo.sysobjects.id INNER JOIN
+ dbo.systypes ON dbo.syscolumns.xtype = dbo.systypes.xtype
+WHERE     
+ (dbo.sysobjects.name = @objName) 
+ AND 
+ (dbo.systypes.status <> 1) 
+ORDER BY 
+ dbo.sysobjects.name, 
+ dbo.syscolumns.colorder
+
+SET @parameterCount=(SELECT count(*) FROM #t_obj)
+
+IF(@parameterCount<1) SET @errMsg='No Parameters/Fields found for ' + @objName
+
+IF(@errMsg IS NULL)
+ BEGIN
+  --PRINT 'try'
+  --PRINT '   {'
+  --PRINT '   SqlParameter[] spParam = new SqlParameter[' + cast(@parameterCount as varchar) + '];'
+  --PRINT ''
+  
+  DECLARE @source_name nvarchar,@source_type varchar,
+    @col_name nvarchar(100),@col_order int,@col_type varchar(20),
+    @col_len int,@col_key int,@col_xtype int,@col_redef varchar(20)
+ 
+  DECLARE cur CURSOR FOR
+  SELECT * FROM #t_obj ORDER BY ColOrder
+  OPEN cur
+  -- Perform the first fetch.
+  FETCH NEXT FROM cur
+  INTO @source_name,@source_type,@col_name,@col_order,
+    @col_len,@col_key,@col_xtype
+ 
+  if(@source_type=N'U') SET @parameterAt='@'
+  -- Check @@FETCH_STATUS to see if there are any more rows to fetch.
+  WHILE @@FETCH_STATUS = 0
+  BEGIN
+   SET @col_redef=(SELECT 
+      CASE @col_xtype
+    WHEN 34 THEN 'Image'
+    WHEN 35 THEN 'Text'
+    WHEN 48 THEN 'TinyInt'
+    WHEN 52 THEN 'SmallInt'
+    WHEN 56 THEN 'Int'
+    WHEN 58 THEN 'SmallDateTime'
+    WHEN 59 THEN 'Real'
+    WHEN 60 THEN 'Money'
+    WHEN 61 THEN 'DateTime'
+    WHEN 62 THEN 'Float'
+    WHEN 99 THEN 'NText'
+    WHEN 104 THEN 'Bit'
+    WHEN 106 THEN 'Decimal'
+    WHEN 122 THEN 'SmallMoney'
+    WHEN 127 THEN 'BigInt'
+    WHEN 165 THEN 'VarBinary'
+    WHEN 167 THEN 'VarChar'
+    WHEN 173 THEN 'Binary'
+    WHEN 175 THEN 'Char'
+    WHEN 231 THEN 'NVarChar'
+    WHEN 239 THEN 'NChar'
+    ELSE '!MISSING'
+
+      END AS C) 
+   ------Write out the parameter
+   --PRINT '   spParam[' + cast(@col_order-1 as varchar) 
+   -- + '] = new SqlParameter("' + @parameterAt + @col_name
+   -- + '", SqlDbType.' + @col_redef
+   -- + ');'
+
+   IF(@IsModel =0)
+	 PRINT '   com.Parameters.AddWithValue("' + @parameterAt +@col_name + '", '+ @col_name + ');'
+
+   IF(@IsModel =1)
+	 PRINT '   com.Parameters.AddWithValue("' + @parameterAt +@col_name + '", '+ @objName + '.' + @col_name + ');'
+
+
+
+
+   ----If the type is a string then output the size declaration
+   --IF(@col_xtype=231)OR(@col_xtype=167)OR(@col_xtype=175)
+   -- OR(@col_xtype=99)OR(@col_xtype=35)
+   -- BEGIN
+   -- PRINT '   spParam[' + cast(@col_order-1 as varchar) 
+   --  + '].Size=' + cast(@col_len as varchar) + ';'
+   -- END
+   --PRINT '   spParam['+ cast(@col_order-1 as varchar) 
+   -- + '].Value = ' + @objName + '.' + @col_name +' ;'
+
+      -- This is executed as long as the previous fetch succeeds.
+      FETCH NEXT FROM cur
+   INTO @source_name,@source_type,@col_name,@col_order,
+     @col_len,@col_key,@col_xtype 
+  END
+  --PRINT ''
+  --PRINT '   SqlHelper.ExecuteNonQuery(' + @connName + 
+  --', CommandType.StoredProcedure,"' + @objName + '", paramsToStore);'
+  --PRINT '   }'
+  --PRINT 'catch(Exception excp)'
+  --PRINT '   {'
+  --PRINT '   }'
+  --PRINT 'finally'
+  --PRINT '   {'
+  --PRINT '   ' + @connName + '.Dispose();'
+  --PRINT '   ' + @connName + '.Close();'
+  --PRINT '   }'  
+  CLOSE cur
+  DEALLOCATE cur
+ END
+
+IF(LEN(@errMsg)>0) PRINT @errMsg
+DROP TABLE #t_obj
+SET NOCOUNT ON
+
+GO
+EXEC [SamanDC].sys.sp_addextendedproperty @name=N'Center', @value=N'PET' 
+GO
+EXEC sys.sp_addextendedproperty @name=N'MS_DiagramPane1', @value=N'[0E232FF0-B466-11cf-A24F-00AA00A3EFFF, 1.00]
+Begin DesignProperties = 
+   Begin PaneConfigurations = 
+      Begin PaneConfiguration = 0
+         NumPanes = 4
+         Configuration = "(H (1[41] 4[30] 2[1] 3) )"
+      End
+      Begin PaneConfiguration = 1
+         NumPanes = 3
+         Configuration = "(H (1 [50] 4 [25] 3))"
+      End
+      Begin PaneConfiguration = 2
+         NumPanes = 3
+         Configuration = "(H (1 [50] 2 [25] 3))"
+      End
+      Begin PaneConfiguration = 3
+         NumPanes = 3
+         Configuration = "(H (4 [30] 2 [40] 3))"
+      End
+      Begin PaneConfiguration = 4
+         NumPanes = 2
+         Configuration = "(H (1 [56] 3))"
+      End
+      Begin PaneConfiguration = 5
+         NumPanes = 2
+         Configuration = "(H (2 [66] 3))"
+      End
+      Begin PaneConfiguration = 6
+         NumPanes = 2
+         Configuration = "(H (4 [50] 3))"
+      End
+      Begin PaneConfiguration = 7
+         NumPanes = 1
+         Configuration = "(V (3))"
+      End
+      Begin PaneConfiguration = 8
+         NumPanes = 3
+         Configuration = "(H (1[56] 4[18] 2) )"
+      End
+      Begin PaneConfiguration = 9
+         NumPanes = 2
+         Configuration = "(H (1 [75] 4))"
+      End
+      Begin PaneConfiguration = 10
+         NumPanes = 2
+         Configuration = "(H (1[66] 2) )"
+      End
+      Begin PaneConfiguration = 11
+         NumPanes = 2
+         Configuration = "(H (4 [60] 2))"
+      End
+      Begin PaneConfiguration = 12
+         NumPanes = 1
+         Configuration = "(H (1) )"
+      End
+      Begin PaneConfiguration = 13
+         NumPanes = 1
+         Configuration = "(V (4))"
+      End
+      Begin PaneConfiguration = 14
+         NumPanes = 1
+         Configuration = "(V (2))"
+      End
+      ActivePaneConfig = 0
+   End
+   Begin DiagramPane = 
+      Begin Origin = 
+         Top = 0
+         Left = 0
+      End
+      Begin Tables = 
+         Begin Table = "at"
+            Begin Extent = 
+               Top = 7
+               Left = 48
+               Bottom = 170
+               Right = 270
+            End
+            DisplayFlags = 280
+            TopColumn = 1
+         End
+         Begin Table = "AttFileType"
+            Begin Extent = 
+               Top = 7
+               Left = 318
+               Bottom = 170
+               Right = 512
+            End
+            DisplayFlags = 280
+            TopColumn = 0
+         End
+         Begin Table = "AttTag"
+            Begin Extent = 
+               Top = 7
+               Left = 560
+               Bottom = 277
+               Right = 754
+            End
+            DisplayFlags = 280
+            TopColumn = 0
+         End
+      End
+   End
+   Begin SQLPane = 
+   End
+   Begin DataPane = 
+      Begin ParameterDefaults = ""
+      End
+      Begin ColumnWidths = 20
+         Width = 284
+         Width = 1200
+         Width = 1200
+         Width = 1200
+         Width = 1200
+         Width = 1200
+         Width = 1200
+         Width = 1200
+         Width = 1200
+         Width = 1500
+         Width = 1500
+         Width = 1500
+         Width = 1500
+         Width = 1500
+         Width = 1500
+         Width = 1500
+         Width = 1500
+         Width = 1500
+         Width = 1500
+         Width = 1500
+      End
+   End
+   Begin CriteriaPane = 
+      Begin ColumnWidths = 11
+         Column = 1440
+         Alias = 900
+         Table = 1170
+         Output = 720
+         Append = 1400
+         NewValue = 1170
+         SortType = 1350
+         SortOrder = 1410
+         GroupBy = 1350
+         Filter = 1350
+         Or = 1350
+         Or = 1350
+         Or = 1350
+      End
+   End
+End
+' , @level0type=N'SCHEMA',@level0name=N'dbo', @level1type=N'VIEW',@level1name=N'vAttFile'
+GO
+EXEC sys.sp_addextendedproperty @name=N'MS_DiagramPaneCount', @value=1 , @level0type=N'SCHEMA',@level0name=N'dbo', @level1type=N'VIEW',@level1name=N'vAttFile'
+GO
+USE [master]
+GO
+ALTER DATABASE [SamanDC] SET  READ_WRITE 
+GO
