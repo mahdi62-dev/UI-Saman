@@ -539,3 +539,17 @@ textarea {
 .dxbl-grid .dxbl-grid-empty-text {
     display: none !important;
 }
+
+/* The cash popup uses BodyTemplate, so its body owns the vertical scrolling. */
+.cash-page-popup-body {
+    min-width: 0;
+    max-width: 100%;
+    max-height: calc(100vh - 144px);
+    overflow-y: auto;
+}
+
+@supports (height: 100dvh) {
+    .cash-page-popup-body {
+        max-height: calc(100dvh - 144px);
+    }
+}

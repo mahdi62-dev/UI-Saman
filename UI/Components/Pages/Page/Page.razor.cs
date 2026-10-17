@@ -835,8 +835,7 @@ public partial class Page : ComponentBase
             _var1 = _page.PageID.ToString();
 
             _var2 = string.Join(", ", SelectedGridRows.OfType<BLL.Models.ServiceReg>().Select(x => x.SRID));
-            ;
-
+          
             _IsVarRaplace = true;
             _PopupReportDialogVisible = true;
         }

@@ -527,9 +527,12 @@
          HorizontalAlignment="HorizontalAlignment.Center"
          VerticalAlignment="VerticalAlignment.Center"
          AllowDrag="true"
-         CssClass="rtl"
+         CssClass="rtl cash-page-popup"
          Width="auto"
-         Height="auto">
+         Height="auto"
+         MaxWidth="calc(100vw - 16px)"
+         MaxHeight="calc(100dvh - 16px)"
+         BodyCssClass="cash-page-popup-body">
 
     <BodyTemplate>
         <UI.Components.Shared.UC.Cash.CashPagePopup DepID="_AppDataState.PageCur.DepID" PageCode="_AppDataState.PageCur.PageCode" OnLoad="@(e => DoPageListServiceRegListLoad())">

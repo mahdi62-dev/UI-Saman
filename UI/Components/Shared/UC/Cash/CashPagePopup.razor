@@ -103,7 +103,7 @@
                                     </TitleTemplate>
                                 </DxToolbar>
                             </div>
-                            <div class="row pt-2">
+                            <div class="row pt-2 cash-grid-scroll-container">
                                 <DxGrid @ref="@MyGrid"
                                         Data="@_CashList"
                                         PageSize="10"
@@ -114,13 +114,16 @@
                                         PageSizeSelectorVisible="true"
                                         PageSizeSelectorAllRowsItemVisible="false"
                                         PageSizeSelectorItems="@(new[] { 5, 10, 20 })"
-                                        CssClass="p-0"
+                                        CssClass="p-0 cash-page-grid"
                                         SizeMode="SizeMode.Small">
 
                                     <Columns>
                                         @if (CanEditReceipts)
                                         {
-                                            <DxGridDataColumn Caption="@(_isMobileCashLayout ? "ویرایش" : "ذخیره")" Width="@(_isMobileCashLayout ? "96px" : "7%")" TextAlignment="GridTextAlignment.Center">
+                                            <DxGridDataColumn Caption="@(_isMobileCashLayout ? "ویرایش" : "ذخیره")"
+                                                              Width="@(_isMobileCashLayout ? "96px" : "7%")"
+                                                              FixedPosition="@(_isMobileCashLayout ? GridColumnFixedPosition.Right : GridColumnFixedPosition.None)"
+                                                              TextAlignment="GridTextAlignment.Center">
                                                 <CellDisplayTemplate Context="saveCell">
                                                     @{
                                                         var row = (BLL.Models.Cash)saveCell.DataItem;
@@ -371,6 +374,20 @@
     .cash-mobile-edit-button {
         min-height: 38px;
         min-width: 72px;
+    }
+
+    .cash-grid-scroll-container,
+    .cash-page-grid {
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .cash-grid-scroll-container {
+        width: 100%;
+    }
+
+    .cash-page-grid {
+        width: 100%;
     }
 
     .cash-mobile-row-editor {
