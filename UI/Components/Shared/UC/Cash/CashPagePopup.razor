@@ -3,6 +3,7 @@
 
 
 <PageTitle>سامان سلامت - @PageTitle</PageTitle>
+<DxLayoutBreakpoint MaxWidth="767" @bind-IsActive="@_isMobileCashLayout" />
 <div class="container-fluid">
     <div class="row">
 
@@ -119,15 +120,25 @@
                                     <Columns>
                                         @if (CanEditReceipts)
                                         {
-                                            <DxGridDataColumn Caption="ذخیره" Width="7%" TextAlignment="GridTextAlignment.Center">
+                                            <DxGridDataColumn Caption="@(_isMobileCashLayout ? "ویرایش" : "ذخیره")" Width="@(_isMobileCashLayout ? "96px" : "7%")" TextAlignment="GridTextAlignment.Center">
                                                 <CellDisplayTemplate Context="saveCell">
                                                     @{
                                                         var row = (BLL.Models.Cash)saveCell.DataItem;
                                                     }
-                                                    <p class="tb-icon tb-icon-save text-primary cash-row-save-icon"
-                                                       role="button"
-                                                       title="ذخیره و محاسبه مجدد"
-                                                       @onclick="@(() => SaveCashRow(row))"></p>
+                                                    @if (_isMobileCashLayout)
+                                                    {
+                                                        <DxButton Text="ویرایش"
+                                                                  RenderStyle="ButtonRenderStyle.Primary"
+                                                                  CssClass="cash-mobile-edit-button"
+                                                                  Click="@(() => OpenCashRowEditor(row))" />
+                                                    }
+                                                    else
+                                                    {
+                                                        <p class="tb-icon tb-icon-save text-primary cash-row-save-icon"
+                                                           role="button"
+                                                           title="ذخیره و محاسبه مجدد"
+                                                           @onclick="@(() => SaveCashRow(row))"></p>
+                                                    }
                                                 </CellDisplayTemplate>
                                             </DxGridDataColumn>
                                         }
@@ -138,7 +149,7 @@
                                                 @{
                                                     var row = (BLL.Models.Cash)dateCell.DataItem;
                                                 }
-                                                @if (CanEditReceipts)
+                                                @if (CanEditReceipts && !_isMobileCashLayout)
                                                 {
                                                     <DxTextBox @bind-Text="row.CashDate" CssClass="cash-grid-editor ltr" />
                                                 }
@@ -153,7 +164,7 @@
                                                 @{
                                                     var row = (BLL.Models.Cash)payTypeCell.DataItem;
                                                 }
-                                                @if (CanEditReceipts)
+                                                @if (CanEditReceipts && !_isMobileCashLayout)
                                                 {
                                                     <DxComboBox Data="@AdrPayTypeList" @bind-Value="row.PayType" TextFieldName="Name" ValueFieldName="ID" ListRenderMode="ListRenderMode.Entire" FilteringMode="DataGridFilteringMode.Contains" />
                                                 }
@@ -168,7 +179,7 @@
                                                 @{
                                                     var row = (BLL.Models.Cash)payGroupCell.DataItem;
                                                 }
-                                                @if (CanEditReceipts)
+                                                @if (CanEditReceipts && !_isMobileCashLayout)
                                                 {
                                                     <DxComboBox Data="@AdrPayGroupList" @bind-Value="row.PayGroup" TextFieldName="Name" ValueFieldName="ID" ListRenderMode="ListRenderMode.Entire" FilteringMode="DataGridFilteringMode.Contains" />
                                                 }
@@ -183,7 +194,7 @@
                                                 @{
                                                     var row = (BLL.Models.Cash)bankCell.DataItem;
                                                 }
-                                                @if (CanEditReceipts)
+                                                @if (CanEditReceipts && !_isMobileCashLayout)
                                                 {
                                                     <DxComboBox Data="@AdrBankList" @bind-Value="row.Bank" TextFieldName="Name" ValueFieldName="ID" ListRenderMode="ListRenderMode.Entire" FilteringMode="DataGridFilteringMode.Contains" />
                                                 }
@@ -198,7 +209,7 @@
                                                 @{
                                                     var row = (BLL.Models.Cash)amountCell.DataItem;
                                                 }
-                                                @if (CanEditReceipts)
+                                                @if (CanEditReceipts && !_isMobileCashLayout)
                                                 {
                                                     <DxSpinEdit @bind-Value="row.PayAmount" CssClass="cash-grid-editor ltr" />
                                                 }
@@ -213,7 +224,7 @@
                                                 @{
                                                     var row = (BLL.Models.Cash)noteCell.DataItem;
                                                 }
-                                                @if (CanEditReceipts)
+                                                @if (CanEditReceipts && !_isMobileCashLayout)
                                                 {
                                                     <DxTextBox @bind-Text="row.Note" />
                                                 }
@@ -292,6 +303,59 @@
         </div>
     </div>
 </div>
+
+<DxPopup @bind-Visible="@_cashRowEditorVisible"
+         HeaderText="ویرایش قبض"
+         Width="min(560px, 96vw)"
+         ShowFooter="false"
+         CloseOnOutsideClick="false"
+         CssClass="rtl cash-mobile-row-popup">
+    <BodyContentTemplate>
+        @if (_cashRowEdit is not null)
+        {
+            <div class="cash-mobile-row-editor">
+                <div>
+                    <label class="control-label">تاریخ</label>
+                    <DxTextBox @bind-Text="@_cashRowEdit.CashDate" CssClass="ltr" />
+                </div>
+                <div>
+                    <label class="control-label">نحوه پرداخت</label>
+                    <DxComboBox Data="@AdrPayTypeList" @bind-Value="@_cashRowEdit.PayType"
+                                TextFieldName="Name" ValueFieldName="ID"
+                                ListRenderMode="ListRenderMode.Entire"
+                                FilteringMode="DataGridFilteringMode.Contains" />
+                </div>
+                <div>
+                    <label class="control-label">گروه</label>
+                    <DxComboBox Data="@AdrPayGroupList" @bind-Value="@_cashRowEdit.PayGroup"
+                                TextFieldName="Name" ValueFieldName="ID"
+                                ListRenderMode="ListRenderMode.Entire"
+                                FilteringMode="DataGridFilteringMode.Contains" />
+                </div>
+                <div>
+                    <label class="control-label">بانک</label>
+                    <DxComboBox Data="@AdrBankList" @bind-Value="@_cashRowEdit.Bank"
+                                TextFieldName="Name" ValueFieldName="ID"
+                                ListRenderMode="ListRenderMode.Entire"
+                                FilteringMode="DataGridFilteringMode.Contains" />
+                </div>
+                <div>
+                    <label class="control-label">مبلغ</label>
+                    <DxSpinEdit @bind-Value="@_cashRowEdit.PayAmount" CssClass="ltr" />
+                </div>
+                <div>
+                    <label class="control-label">توضیحات</label>
+                    <DxMemo @bind-Text="@_cashRowEdit.Note" Rows="3" />
+                </div>
+                <div class="cash-mobile-row-editor-actions">
+                    <DxButton Text="ذخیره" RenderStyle="ButtonRenderStyle.Primary" Click="@SaveMobileCashRow" />
+                    <DxButton Text="انصراف" RenderStyle="ButtonRenderStyle.Secondary" Click="@CloseCashRowEditor" />
+                </div>
+            </div>
+        }
+    </BodyContentTemplate>
+</DxPopup>
+
 <style>
     .cash-row-save-icon {
         margin: 0 auto;
@@ -302,5 +366,28 @@
     .cash-row-save-icon:hover {
         opacity: 1;
         transform: scale(1.08);
+    }
+
+    .cash-mobile-edit-button {
+        min-height: 38px;
+        min-width: 72px;
+    }
+
+    .cash-mobile-row-editor {
+        display: grid;
+        gap: .85rem;
+        padding: .25rem;
+    }
+
+    .cash-mobile-row-editor > div:not(.cash-mobile-row-editor-actions) {
+        display: grid;
+        gap: .35rem;
+    }
+
+    .cash-mobile-row-editor-actions {
+        display: flex;
+        justify-content: flex-start;
+        gap: .5rem;
+        padding-top: .25rem;
     }
 </style>

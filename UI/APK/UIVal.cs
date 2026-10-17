@@ -17,6 +17,7 @@ public class UIVal
         ["EncToolbarAccessSetting"] = typeof(EncToolbarAccessSetting),
         ["InpatientBedSetting"] = typeof(InpatientBedSetting),
         ["ServicePackageSetting"] = typeof(ServicePackageSetting),
+        ["ServiceAccessDepMatrix"] = typeof(ServiceAccessDepMatrix),
         ["EPrescriptionMappingSetting"] = typeof(EPrescriptionMappingSetting),
         ["CashReceiptTemplateSetting"] = typeof(CashReceiptTemplateSetting),
 

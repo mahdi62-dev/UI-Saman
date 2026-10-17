@@ -1,0 +1,137 @@
+@page "/ServiceAccessDepMatrix"
+@using BLL.Models
+@layout MainLayout
+
+<PageTitle>دسترسی سرویس‌ها به بخش‌ها</PageTitle>
+
+<div class="service-access-page rtl">
+    <div class="card shadow-sm service-access-shell">
+        <div class="card-body service-access-body">
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+                <div>
+                    <h5 class="mb-1">دسترسی سرویس‌ها به بخش‌ها</h5>
+                    <small class="text-muted">سرویس و بخش‌های موردنظر را انتخاب کنید؛ ترکیب‌های انتخابی در گرید زیر آمادهٔ ذخیره می‌شوند.</small>
+                </div>
+                <div class="d-flex gap-2">
+                    <DxButton Text="بازخوانی" RenderStyle="ButtonRenderStyle.Secondary" Click="@LoadMatrix" Enabled="@(!_isSaving && _changedServiceCount == 0)" />
+                    <DxButton Text="@($"ذخیره تغییرها ({_changedServiceCount})")" RenderStyle="ButtonRenderStyle.Primary" Click="@SaveChanges" Enabled="@(!_isSaving && _changedServiceCount > 0)" />
+                </div>
+            </div>
+
+            <div class="row g-2 align-items-end service-access-selectors">
+                <div class="col-lg-3 col-md-6">
+                    <label class="form-label">سرفصل‌ها (چند انتخابی)</label>
+                    <DxTagBox TData="ServiceAccessCategoryOption"
+                              TValue="int"
+                              Data="@_categoryOptions"
+                              Values="@_selectedCategoryIDs"
+                              ValuesChanged="@((IEnumerable<int> values) => CategoriesChanged(values))"
+                              TextFieldName="@nameof(ServiceAccessCategoryOption.Name)"
+                              ValueFieldName="@nameof(ServiceAccessCategoryOption.ID)"
+                              SearchMode="ListSearchMode.AutoSearch"
+                              SearchFilterCondition="ListSearchFilterCondition.Contains"
+                              HideSelectedItems="false"
+                              ClearButtonDisplayMode="DataEditorClearButtonDisplayMode.Auto"
+                              NullText="جست‌وجو و انتخاب سرفصل..."
+                              CssClass="w-100" />
+                </div>
+                <div class="col-lg-4 col-md-6">
+                    <label class="form-label">سرویس‌ها (چند انتخابی)</label>
+                    <DxTagBox TData="ServiceAccessServiceOption"
+                              TValue="int"
+                              Data="@FilteredServiceOptions"
+                              Values="@_selectedServiceIDs"
+                              ValuesChanged="@((IEnumerable<int> values) => _selectedServiceIDs = values)"
+                              TextFieldName="@nameof(ServiceAccessServiceOption.DisplayName)"
+                              ValueFieldName="@nameof(ServiceAccessServiceOption.ServiceID)"
+                              SearchMode="ListSearchMode.AutoSearch"
+                              SearchFilterCondition="ListSearchFilterCondition.Contains"
+                              HideSelectedItems="false"
+                              ClearButtonDisplayMode="DataEditorClearButtonDisplayMode.Auto"
+                              NullText="جست‌وجو و انتخاب سرویس..."
+                              CssClass="w-100" />
+                </div>
+                <div class="col-lg-3 col-md-6">
+                    <label class="form-label">بخش‌ها (چند انتخابی)</label>
+                    <DxTagBox TData="BLL.Models.Dep"
+                              TValue="int"
+                              Data="@_depList"
+                              Values="@_selectedDepIDs"
+                              ValuesChanged="@((IEnumerable<int> values) => _selectedDepIDs = values)"
+                              TextFieldName="@nameof(BLL.Models.Dep.Name)"
+                              ValueFieldName="@nameof(BLL.Models.Dep.DepID)"
+                              SearchMode="ListSearchMode.AutoSearch"
+                              SearchFilterCondition="ListSearchFilterCondition.Contains"
+                              HideSelectedItems="false"
+                              ClearButtonDisplayMode="DataEditorClearButtonDisplayMode.Auto"
+                              NullText="جست‌وجو و انتخاب بخش..."
+                              CssClass="w-100" />
+                </div>
+                <div class="col-lg-2 col-12">
+                    <DxButton Text="افزودن ترکیب‌ها به گرید"
+                              RenderStyle="ButtonRenderStyle.Primary"
+                              Click="@AddSelectedPairs"
+                              Enabled="@(!_isSaving && _selectedServiceIDs.Any() && _selectedDepIDs.Any())"
+                              CssClass="w-100" />
+                </div>
+            </div>
+
+            <div class="matrix-summary d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3 mb-2">
+                <span>@_serviceOptions.Count سرویس قابل انتخاب · @_depList.Count بخش · @_gridRows.Count رابطه در گرید</span>
+                <small class="text-muted">انتخاب چند سرویس و چند بخش، همهٔ ترکیب‌های سرویس × بخش را اضافه می‌کند.</small>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(_message))
+            {
+                <div class="alert @(_messageIsError ? "alert-danger" : "alert-success") py-2 mb-2">@_message</div>
+            }
+
+            @if (_isLoading)
+            {
+                <div class="matrix-loading">در حال بارگذاری دسترسی‌ها...</div>
+            }
+            else
+            {
+                <div class="service-access-grid-wrap">
+                    <DxGrid Data="@_gridRows"
+                            KeyFieldName="PairKey"
+                            ShowFilterRow="true"
+                            FilterMenuButtonDisplayMode="GridFilterMenuButtonDisplayMode.Default"
+                            PageSize="20"
+                            PageSizeSelectorVisible="true"
+                            PageSizeSelectorAllRowsItemVisible="false"
+                            PagerPosition="GridPagerPosition.Bottom"
+                            TextWrapEnabled="false"
+                            CssClass="service-access-grid">
+                        <Columns>
+                            <DxGridDataColumn FieldName="ServiceCode" Caption="کد سرویس" Width="9%" />
+                            <DxGridDataColumn FieldName="ServiceCategoryName" Caption="سرفصل" Width="14%" />
+                            <DxGridDataColumn FieldName="ServiceName" Caption="نام سرویس" Width="42%" />
+                            <DxGridDataColumn FieldName="DepartmentName" Caption="بخش" Width="17%" />
+                            <DxGridDataColumn FieldName="StatusText" Caption="وضعیت" Width="9%" />
+                            <DxGridDataColumn FieldName="PairKey" Caption="عملیات" Width="9%" FilterRowEditorVisible="false" SortOrder="GridColumnSortOrder.None">
+                                <CellDisplayTemplate Context="pairCell">
+                                    @{ var row = (ServiceAccessPairRow)pairCell.DataItem; }
+                                    <DxButton Text="@row.ActionText"
+                                              RenderStyle="@(row.IsPendingDelete ? ButtonRenderStyle.Secondary : ButtonRenderStyle.Danger)"
+                                              Click="@(() => TogglePair(row))" />
+                                </CellDisplayTemplate>
+                            </DxGridDataColumn>
+                        </Columns>
+                    </DxGrid>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<style>
+    .service-access-page { height: calc(100vh - 60px); padding: .75rem; overflow: hidden; background: #f8f9fa; }
+    .service-access-shell, .service-access-body { height: 100%; min-height: 0; }
+    .service-access-body { display: flex; flex-direction: column; overflow: hidden; }
+    .service-access-selectors { flex: 0 0 auto; }
+    .service-access-grid-wrap { flex: 1 1 auto; min-height: 0; width: 100%; overflow: auto; }
+    .service-access-grid { width: 100%; min-width: 100%; height: 100%; }
+    .matrix-loading { flex: 1; display: grid; place-items: center; color: #6c757d; }
+    .matrix-summary { flex: 0 0 auto; }
+</style>

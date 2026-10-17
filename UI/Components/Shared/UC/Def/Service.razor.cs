@@ -22,9 +22,14 @@ public partial class Service : ComponentBase
 
     protected bool _IsEnabled;
     protected bool _ServicePopupVisible;
+    protected bool _ServiceAccessPopupVisible;
+    protected string _ServiceAccessPopupHeader = string.Empty;
     protected string _ServicePopupHeader = "فرم تعریف خدمات";
     protected BLL.Models.Service _Ser = new();
     protected List<BLL.Models.Service> _ServiceList = new();
+    protected List<ServiceAccessDepRow> _ServiceAccessDepList = new();
+    protected string _ServiceAccessMessage = string.Empty;
+    protected bool _ServiceAccessMessageIsError;
 
     private List<BLL.Models.ADR> AdrServiceTypeList = new();
     private List<BLL.Models.ADR> AdrServiceCategoryList = new();
@@ -202,6 +207,76 @@ public partial class Service : ComponentBase
         _ServicePopupVisible = true;
     }
 
+
+    protected void DoEditServiceAccess()
+    {
+        if (_Ser.ServiceID <= 0) return;
+
+        try
+        {
+            var selectedDepIDs = _bllService
+                .GetServiceAccessDepList(_Ser.ServiceCode, _Ser.ServiceCategory)
+                .ToHashSet();
+
+            _ServiceAccessDepList = _bllDep.GetDepList()
+                .GroupBy(dep => dep.DepID)
+                .Select(group => group.First())
+                .OrderBy(dep => dep.Name)
+                .Select(dep => new ServiceAccessDepRow
+                {
+                    DepID = dep.DepID,
+                    Name = dep.Name,
+                    IsSelected = selectedDepIDs.Contains(dep.DepID)
+                })
+                .ToList();
+
+            _ServiceAccessPopupHeader = "دسترسی خدمت به بخش‌ها";
+            _ServiceAccessMessage = string.Empty;
+            _ServiceAccessMessageIsError = false;
+            _ServiceAccessPopupVisible = true;
+        }
+        catch (Exception ex)
+        {
+            _ServiceAccessPopupHeader = "دسترسی خدمت به بخش‌ها";
+            _ServiceAccessDepList = new();
+            _ServiceAccessMessageIsError = true;
+            _ServiceAccessMessage = "خطا در بارگذاری دسترسی بخش‌ها: " + ex.Message;
+            _ServiceAccessPopupVisible = true;
+        }
+    }
+
+    protected void SaveServiceAccess()
+    {
+        if (_Ser.ServiceID <= 0) return;
+
+        try
+        {
+            var depIDs = _ServiceAccessDepList
+                .Where(dep => dep.IsSelected)
+                .Select(dep => dep.DepID)
+                .ToList();
+
+            var centerID = _Ser.CenterID > 0
+                ? _Ser.CenterID
+                : (_AppDataState.Center.CenterID > 0 ? _AppDataState.Center.CenterID : 1);
+
+            _bllService.SaveServiceAccessDep(_Ser.ServiceCode, _Ser.ServiceCategory, centerID, depIDs);
+            _ServiceAccessMessageIsError = false;
+            _ServiceAccessMessage = "دسترسی بخش‌ها با موفقیت ذخیره شد.";
+        }
+        catch (Exception ex)
+        {
+            _ServiceAccessMessageIsError = true;
+            _ServiceAccessMessage = "خطا در ذخیره دسترسی بخش‌ها: " + ex.Message;
+        }
+    }
+
+    protected sealed class ServiceAccessDepRow
+    {
+        public int DepID { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public bool IsSelected { get; set; }
+    }
 
     protected void DoNewVersion()
     {

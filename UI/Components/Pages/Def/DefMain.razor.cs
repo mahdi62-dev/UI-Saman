@@ -37,6 +37,27 @@ public partial class DefMain : ComponentBase
     protected override void OnInitialized()
     {
         AdrDefineList = _bllADR.GetAdrList("DefineList", "ID>0");
+        AddServiceAccessMatrixEntry();
+    }
+
+    private void AddServiceAccessMatrixEntry()
+    {
+        var serviceEntry = AdrDefineList.FirstOrDefault(item =>
+            string.Equals(item.ValStr1, "Service", StringComparison.OrdinalIgnoreCase));
+        if (serviceEntry is null || AdrDefineList.Any(item =>
+                string.Equals(item.ValStr1, "ServiceAccessDepMatrix", StringComparison.OrdinalIgnoreCase)))
+            return;
+
+        AdrDefineList.Add(new ADR
+        {
+            ID = AdrDefineList.Count == 0 ? 1 : AdrDefineList.Max(item => item.ID) + 1,
+            ParentID = serviceEntry.ID,
+            ParentADID = serviceEntry.ParentADID,
+            ADName = "DefineList",
+            Name = "دسترسی سرویس‌ها به بخش‌ها",
+            ValStr1 = "ServiceAccessDepMatrix",
+            SortID = serviceEntry.SortID + 1
+        });
     }
 
     protected void Load()

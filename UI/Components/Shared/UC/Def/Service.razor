@@ -19,6 +19,7 @@
                                         <h6 class="title">لیست خدمات</h6>
                                     </TitleTemplate>
                                     <Items>
+                                        <DxToolbarItem IconCssClass="tb-icon tb-icon-user-access" Tooltip="دسترسی خدمت به بخش‌ها" Click="@DoEditServiceAccess" Enabled="@(_Ser.ServiceID > 0)"/>
                                         <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-edit" Tooltip="ویرایش خدمت انتخاب‌شده" Click="@DoEditSelected" Enabled="@(_Ser.ServiceID > 0)"/>
                                         <DxToolbarItem IconCssClass="tb-icon tb-icon-new" Tooltip="خدمت جدید" Click="@DoNew"/>
                                         <DxToolbarItem IconCssClass="tb-icon tb-icon-refresh" Tooltip="ایجاد نسخه جدید از خدمت انتخاب‌شده" Click="@DoNewVersion" Enabled="@(_Ser.ServiceID > 0)"/>
@@ -406,6 +407,68 @@
                 </BodyContentTemplate>
             </DxPopup>
 
+            <DxPopup @bind-Visible="@_ServiceAccessPopupVisible"
+                     HeaderText="@_ServiceAccessPopupHeader"
+                     Width="560px"
+                     Height="75vh"
+                     CloseOnOutsideClick="false"
+                     ShowFooter="false"
+                     Scrollable="false"
+                     BodyCssClass="service-access-popup-body"
+                     CssClass="service-access-popup">
+                <BodyContentTemplate>
+                    <div class="p-3 service-access-content">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <div>
+                                <strong>@_Ser.Name</strong>
+                                <div class="text-muted small">کد: @_Ser.ServiceCode | گروه: @_Ser.ServiceCategory</div>
+                            </div>
+                            <DxButton Text="ذخیره دسترسی‌ها"
+                                      RenderStyle="ButtonRenderStyle.Primary"
+                                      IconCssClass="tb-icon tb-icon-save"
+                                      Click="@SaveServiceAccess" />
+                        </div>
+
+                        <div class="alert alert-info py-2" role="note">
+                            این دسترسی برای همین کد و گروه خدمت در همهٔ نسخه‌های آن مشترک است.
+                        </div>
+
+                        @if (!string.IsNullOrWhiteSpace(_ServiceAccessMessage))
+                        {
+                            <div class="alert @(_ServiceAccessMessageIsError ? "alert-danger" : "alert-success") py-2" role="alert">
+                                @_ServiceAccessMessage
+                            </div>
+                        }
+
+                        <DxGrid Data="@_ServiceAccessDepList"
+                                KeyFieldName="DepID"
+                                Height="100%"
+                                PageSize="15"
+                                PageSizeSelectorVisible="true"
+                                PageSizeSelectorAllRowsItemVisible="false"
+                                PagerPosition="GridPagerPosition.Bottom"
+                                ShowFilterRow="true"
+                                FilterMenuButtonDisplayMode="GridFilterMenuButtonDisplayMode.Default"
+                                ColumnCaptionAlignment="GridTextAlignment.Right"
+                                TextWrapEnabled="false"
+                                CssClass="service-access-grid">
+                            <Columns>
+                                <DxGridDataColumn Caption="دسترسی" Width="100px" TextAlignment="GridTextAlignment.Center" FilterMenuButtonDisplayMode="GridFilterMenuButtonDisplayMode.Never">
+                                    <CellDisplayTemplate Context="serviceAccessCell">
+                                        @{
+                                            var dep = (ServiceAccessDepRow)serviceAccessCell.DataItem;
+                                        }
+                                        <DxCheckBox @bind-Checked="@dep.IsSelected" />
+                                    </CellDisplayTemplate>
+                                </DxGridDataColumn>
+                                <DxGridDataColumn Caption="کد بخش" FieldName="DepID" Width="100px" />
+                                <DxGridDataColumn Caption="نام بخش" FieldName="Name" />
+                            </Columns>
+                        </DxGrid>
+                    </div>
+                </BodyContentTemplate>
+            </DxPopup>
+
         </div>
     </div>
 </div>
@@ -483,6 +546,27 @@
     .service-popup .service-popup-row {
         height: 100%;
         margin: 0;
+    }
+
+    .service-access-popup .service-access-popup-body {
+        height: 100%;
+        min-height: 0;
+        overflow: hidden !important;
+    }
+
+    .service-access-content {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    .service-access-grid {
+        flex: 1 1 auto;
+        height: 100%;
+        min-height: 0;
+        overflow: hidden;
     }
 
     .service-def-page .service-active-row {

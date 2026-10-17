@@ -390,6 +390,8 @@ public partial class Page : ComponentBase
         _pageServiceUserChanged = true;
         _PageServiceName = dep.Name;
         _page.PageService = dep.DepID;
+        _page.DepID = dep.DepID;
+        _AppDataState.DS.DepID = _page.DepID;
         ServiceListLoad();
     }
 

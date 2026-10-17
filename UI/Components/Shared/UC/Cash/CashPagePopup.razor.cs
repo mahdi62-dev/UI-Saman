@@ -36,6 +36,9 @@ public partial class CashPagePopup : ComponentBase
     protected List<BLL.Models.ADR> AdrPayGroupList = new();
     protected List<BLL.Models.Cash> _CashList = new();
     protected bool CanEditReceipts => _AppDataState.HasPermission("Cash.PageReceipt.Edit");
+    protected bool _isMobileCashLayout;
+    protected bool _cashRowEditorVisible;
+    protected BLL.Models.Cash? _cashRowEdit;
 
 
     protected override void OnInitialized()
@@ -100,8 +103,47 @@ public partial class CashPagePopup : ComponentBase
 
     protected void SaveCashRow(BLL.Models.Cash row)
     {
-        if (!CanEditReceipts) return;
-        if (row == null || row.CashID <= 0) return;
+        SaveCashRowCore(row);
+    }
+
+    protected void OpenCashRowEditor(BLL.Models.Cash row)
+    {
+        if (!CanEditReceipts || !_isMobileCashLayout || row == null || row.CashID <= 0) return;
+
+        // Keep edits isolated until the user explicitly saves them.
+        _cashRowEdit = new BLL.Models.Cash
+        {
+            CashID = row.CashID,
+            PageID = row.PageID,
+            CashDate = row.CashDate,
+            PayType = row.PayType,
+            PayGroup = row.PayGroup,
+            Bank = row.Bank,
+            PayAmount = row.PayAmount,
+            Note = row.Note,
+            BankNumber = row.BankNumber,
+            BankDate = row.BankDate
+        };
+        _cashRowEditorVisible = true;
+    }
+
+    protected void CloseCashRowEditor()
+    {
+        _cashRowEditorVisible = false;
+        _cashRowEdit = null;
+    }
+
+    protected void SaveMobileCashRow()
+    {
+        if (!CanEditReceipts || _cashRowEdit == null) return;
+
+        if (SaveCashRowCore(_cashRowEdit))
+            CloseCashRowEditor();
+    }
+
+    private bool SaveCashRowCore(BLL.Models.Cash row)
+    {
+        if (!CanEditReceipts || row == null || row.CashID <= 0) return false;
 
         if (row.PayGroup <= 0 || row.PayType <= 0 || (row.Bank ?? 0) <= 0)
         {
@@ -110,7 +152,7 @@ public partial class CashPagePopup : ComponentBase
             _ButtonText1 = "تائید";
             _IsWarningMessage = true;
             _PopupDialogVisible = true;
-            return;
+            return false;
         }
 
         try
@@ -122,6 +164,7 @@ public partial class CashPagePopup : ComponentBase
             CashPageDataLoad();
             OnSaveLoad();
             MyGrid?.Reload();
+            return true;
         }
         catch (Exception ex)
         {
@@ -130,6 +173,7 @@ public partial class CashPagePopup : ComponentBase
             _ButtonText1 = "تائید";
             _IsWarningMessage = true;
             _PopupDialogVisible = true;
+            return false;
         }
     }
 
