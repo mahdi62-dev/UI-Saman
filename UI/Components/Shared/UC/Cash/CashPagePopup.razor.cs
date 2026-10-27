@@ -69,6 +69,7 @@ public partial class CashPagePopup : ComponentBase
 
         _Cash.PayAmount = _page.RemainAmount;
         _CashList = _bllCash.CashListCRUD(_Cash);
+        _bllCash.CashPageReceiptInfoLoad(_CashList);
     }
 
     protected void DoSave()

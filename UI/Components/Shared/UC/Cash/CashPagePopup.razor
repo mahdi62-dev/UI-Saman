@@ -3,7 +3,7 @@
 
 
 <PageTitle>سامان سلامت - @PageTitle</PageTitle>
-<DxLayoutBreakpoint MaxWidth="767" @bind-IsActive="@_isMobileCashLayout" />
+<DxLayoutBreakpoint MaxWidth="991" @bind-IsActive="@_isMobileCashLayout" />
 <div class="container-fluid">
     <div class="row">
 
@@ -30,7 +30,7 @@
                         <div class="row">
 
                             @*قابل دریافت*@
-                            <div class="col-lg-5ths col-md-2 col-sm-12 mt-2">
+                            <div class="col-12 col-sm-6 col-md-4 col-lg-5ths mt-2">
                                 <label class="control-label">قابل دریافت</label>
                                 <DxMaskedInput @bind-Value="@_Cash.PayAmount"
                                                Mask="n0">
@@ -38,7 +38,7 @@
                             </div>
 
                             @*گروه*@
-                            <div class="col-lg-5ths col-md-2 col-sm-12 mt-2">
+                            <div class="col-12 col-sm-6 col-md-4 col-lg-5ths mt-2">
                                 <label class="@CaptionPayGroupCss control-label">گروه</label>
                                 <DxComboBox Data="@AdrPayGroupList"
                                             ListRenderMode="ListRenderMode.Entire"
@@ -49,7 +49,7 @@
                             </div>
 
                             @*نحوه پرداخت*@
-                            <div class="col-lg-5ths col-md-2 col-sm-12 mt-2">
+                            <div class="col-12 col-sm-6 col-md-4 col-lg-5ths mt-2">
                                 <label class="@CaptionPayTypeCss control-label">نحوه پرداخت</label>
                                 <DxComboBox Data="@AdrPayTypeList"
                                             ListRenderMode="ListRenderMode.Entire"
@@ -60,7 +60,7 @@
                             </div>
 
                             @*بانک*@
-                            <div class="col-lg-5ths col-md-2 col-sm-12 mt-2">
+                            <div class="col-12 col-sm-6 col-md-4 col-lg-5ths mt-2">
                                 <label class="@CaptionBankCss control-label">بانک</label>
                                 <DxComboBox Data="@AdrBankList"
                                             ListRenderMode="ListRenderMode.Entire"
@@ -71,7 +71,7 @@
                             </div>
 
                             <!-- تاریخ -->
-                            <div class="col-lg-5ths col-md-2 col-sm-12 mt-2">
+                            <div class="col-12 col-sm-6 col-md-4 col-lg-5ths mt-2">
                                 <label class="control-label">تاریخ</label>
                                 <UI.Components.Shared.UC.UcDate @bind-SDateTime="@_Cash.CashDate"/>
                             </div>
@@ -146,7 +146,9 @@
                                             </DxGridDataColumn>
                                         }
                                         <DxGridDataColumn Caption="نوع" FieldName="CashTypeName" CaptionAlignment="GridTextAlignment.Right" TextAlignment="GridTextAlignment.Right" Width="9%"/>
-                                        <DxGridDataColumn Caption="شماره" FieldName="CashID" CaptionAlignment="GridTextAlignment.Right" TextAlignment="GridTextAlignment.Right" Width="8%"/>
+                                        <DxGridDataColumn Caption="کد قبض" FieldName="CashID" CaptionAlignment="GridTextAlignment.Right" TextAlignment="GridTextAlignment.Right" Width="88px"/>
+                                        <DxGridDataColumn Caption="کد مراجعه" FieldName="EncID" CaptionAlignment="GridTextAlignment.Right" TextAlignment="GridTextAlignment.Right" Width="88px"/>
+                                        <DxGridDataColumn Caption="بخش" FieldName="DepName" CaptionAlignment="GridTextAlignment.Right" TextAlignment="GridTextAlignment.Right" Width="13%"/>
                                         <DxGridDataColumn Caption="تاریخ" FieldName="CashDate" CaptionAlignment="GridTextAlignment.Right" TextAlignment="GridTextAlignment.Right" Width="12%">
                                             <CellDisplayTemplate Context="dateCell">
                                                 @{
@@ -257,7 +259,7 @@
                     <div class="card-body">
                         <div class="row">
 
-                            <div class="col d-flex flex-row align-items-start">
+                            <div class="col-6 col-md-3 col-xl cash-summary-item d-flex flex-row align-items-start">
                                 <p class="tb-icon-3 tb-icon-money text-white"></p>
                                 <div class="pe-3">
                                     <h7 class="text-white">جمع کل</h7>
@@ -265,37 +267,37 @@
                                 </div>
                             </div>
 
-                            <div class="col">
+                            <div class="col-6 col-md-3 col-xl cash-summary-item">
                                 <h7 class="text-white">سهم بیمه</h7>
                                 <h6 class="text-white">@_page.InsuranceAmount.ToString("n0")</h6>
                             </div>
 
-                            <div class="col">
+                            <div class="col-6 col-md-3 col-xl cash-summary-item">
                                 <h7 class="text-white">سهم بیمه تکمیلی</h7>
                                 <h6 class="text-white">@_page.InsuranceAmount2.ToString("n0")</h6>
                             </div>
 
-                            <div class="col">
+                            <div class="col-6 col-md-3 col-xl cash-summary-item">
                                 <h7 class="text-white">سهم بیمار</h7>
                                 <h6 class="text-white">@_page.PatientAmount.ToString("n0")</h6>
                             </div>
 
-                            <div class="col" style="color: red">
+                            <div class="col-6 col-md-3 col-xl cash-summary-item" style="color: red">
                                 <h7 class="text-white">تخفیف</h7>
                                 <h6 class="text-white">@_page.DiscountAmount.ToString("n0")</h6>
                             </div>
 
-                            <div class="col">
+                            <div class="col-6 col-md-3 col-xl cash-summary-item">
                                 <h7 class="text-white">قابل پرداخت</h7>
                                 <h6 class="text-white">@_page.ResultAmount.ToString("n0")</h6>
                             </div>
 
-                            <div class="col">
+                            <div class="col-6 col-md-3 col-xl cash-summary-item">
                                 <h7 class="text-white">پرداخت شده</h7>
                                 <h6 class="text-white">@_page.PayAmount.ToString("n0")</h6>
                             </div>
 
-                            <div class="col">
+                            <div class="col-6 col-md-3 col-xl cash-summary-item">
                                 <h7 class="text-white">مانده</h7>
                                 <h6 class="text-white">@_page.RemainAmount.ToString("n0")</h6>
                             </div>
@@ -310,9 +312,11 @@
 <DxPopup @bind-Visible="@_cashRowEditorVisible"
          HeaderText="ویرایش قبض"
          Width="min(560px, 96vw)"
+         MaxHeight="calc(100dvh - 16px)"
          ShowFooter="false"
          CloseOnOutsideClick="false"
-         CssClass="rtl cash-mobile-row-popup">
+         CssClass="rtl cash-mobile-row-popup"
+         BodyCssClass="cash-mobile-row-popup-body">
     <BodyContentTemplate>
         @if (_cashRowEdit is not null)
         {
@@ -384,10 +388,50 @@
 
     .cash-grid-scroll-container {
         width: 100%;
+        overflow-x: auto;
+        overflow-y: hidden;
+        overscroll-behavior-x: contain;
+        -webkit-overflow-scrolling: touch;
     }
 
     .cash-page-grid {
         width: 100%;
+    }
+
+    .cash-summary-item {
+        min-width: 0;
+        padding-bottom: .5rem;
+    }
+
+    .cash-summary-item h7 {
+        display: block;
+        line-height: 1.4;
+        font-size: .82rem;
+    }
+
+    .cash-summary-item h6 {
+        font-size: clamp(.85rem, 2vw, 1rem);
+        overflow-wrap: anywhere;
+    }
+
+    .cash-mobile-row-popup-body {
+        min-width: 0;
+        max-height: calc(100vh - 8rem);
+        overflow-y: auto;
+        overscroll-behavior-y: contain;
+    }
+
+    @@supports (height: 100dvh) {
+        .cash-mobile-row-popup-body {
+            max-height: calc(100dvh - 8rem);
+        }
+    }
+
+    @@media (max-width: 1199.98px) {
+        .cash-page-grid {
+            min-width: 900px;
+            max-width: none;
+        }
     }
 
     .cash-mobile-row-editor {

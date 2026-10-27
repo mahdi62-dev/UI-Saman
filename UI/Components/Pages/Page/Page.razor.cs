@@ -101,6 +101,8 @@ public partial class Page : ComponentBase
     protected bool ShowCashPagePopup { get; set; }
     protected string _HeaderCashText { get; set; } = "";
     protected string _PageServiceName { get; set; } = "";
+    private bool _pageSelectionRestored;
+    private int _departmentSyncedEncID;
 
     protected override void OnInitialized()
     {
@@ -115,11 +117,64 @@ public partial class Page : ComponentBase
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
-            if (_page.PageID > 0)
+        {
+            var cleanUri = NavigationManager.GetUriWithQueryParameter("pageId", (int?)null);
+            if (!string.Equals(cleanUri, NavigationManager.Uri, StringComparison.Ordinal))
+                NavigationManager.NavigateTo(cleanUri, new NavigationOptions { ReplaceHistoryEntry = true });
+        }
+
+        var selectionJustRestored = false;
+
+        if (!_pageSelectionRestored && _encSidebar != null &&
+            _AppDataState.Oper.OperID > 0 && _AppDataState.EncCur.EncID > 0)
+        {
+            SyncDepartmentFromCurrentEncounter();
+
+            var savedPageID = 0;
+            try
             {
-                _PageServiceEnabled = false;
-                StateHasChanged();
+                savedPageID = await JSRuntime.InvokeAsync<int>(
+                    "samanAppSession.getPageSelection",
+                    _AppDataState.Oper.OperID,
+                    _AppDataState.EncCur.EncID);
             }
+            catch
+            {
+                // اگر حافظه مرورگر در دسترس نبود، انتخاب پیش‌فرض خود EncSidebar باقی می‌ماند.
+            }
+
+            _AppDataState.PageCur = new BLL.Models.Page();
+            _page = new BLL.Models.Page();
+            _pageServiceUserChanged = false;
+            _encSidebar.PageList(0, savedPageID);
+
+            _pageSelectionRestored = true;
+            selectionJustRestored = true;
+            await PersistPageSelectionAsync();
+        }
+
+        if (selectionJustRestored && _page.PageID > 0)
+        {
+            _PageServiceEnabled = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task PersistPageSelectionAsync()
+    {
+        try
+        {
+            var encID = _AppDataState.EncCur.EncID;
+            var operID = _AppDataState.Oper.OperID;
+            if (operID <= 0 || encID <= 0) return;
+
+            var pageID = _AppDataState.PageCur?.PageID ?? 0;
+            await JSRuntime.InvokeVoidAsync("samanAppSession.setPageSelection", operID, encID, pageID);
+        }
+        catch
+        {
+            // نبودن حافظه مرورگر نباید روند انتخاب برگه را متوقف کند.
+        }
     }
 
     protected void Load()
@@ -137,10 +192,37 @@ public partial class Page : ComponentBase
 
     public void LoadDepStorage()
     {
-        _AppDataState.DS.DepCur.DepID = _AppDataState.DS.DepID;
+        var encDepID = _AppDataState.EncCur?.DepID ?? 0;
+        _AppDataState.DS.DepID = encDepID;
+
+        if (encDepID <= 0)
+        {
+            _AppDataState.DS.DepCur = new BLL.Models.Dep();
+            _AppDataState.InvStorage.StorageID = 0;
+            _AppDataState.InvStorage.StoragePeriodID = 0;
+            return;
+        }
+
+        _AppDataState.DS.DepCur.DepID = encDepID;
         _AppDataState.DS.DepCur = _bllDep.DepCRUD(_AppDataState.DS.DepCur);
         _AppDataState.InvStorage.StorageID = _AppDataState.DS.DepCur.StorageID;
         _AppDataState.InvStorage.StoragePeriodID = _AppDataState.DS.DepCur.StoragePeriodID;
+    }
+
+    private bool SyncDepartmentFromCurrentEncounter()
+    {
+        var encounter = _AppDataState.EncCur;
+        if (_AppDataState.Oper.OperID <= 0 || encounter.EncID <= 0 ||
+            _departmentSyncedEncID == encounter.EncID)
+            return false;
+
+        _departmentSyncedEncID = encounter.EncID;
+        LoadDepStorage();
+        PageDepListLoad();
+
+        // MainLayout مقدار اصلاح‌شده را در SamanAppContext و AppUserSession ذخیره می‌کند.
+        _AppDataState.NotifyStateChanged();
+        return true;
     }
 
 
@@ -261,7 +343,13 @@ public partial class Page : ComponentBase
             return 0;
         }
 
-        return _AppDataState.DS.DepID;
+        var encounter = _AppDataState.EncCur;
+        if (encounter.EncID <= 0 || encounter.DepID <= 0)
+            return 0;
+
+        return _departmentSyncedEncID == encounter.EncID && _AppDataState.DS.DepID > 0
+            ? _AppDataState.DS.DepID
+            : encounter.DepID;
     }
 
     public void ServiceListLoad()
@@ -608,7 +696,8 @@ public partial class Page : ComponentBase
         _page.EncID = _AppDataState.EncCur.EncID;
 
         _page.ModID = _AppDataState.DS.ModID;
-        _page.DepID = _AppDataState.DS.DepID;
+        if (_page.PageID <= 0 || _page.DepID <= 0)
+            _page.DepID = _AppDataState.DS.DepID;
         _page.StorageID = _AppDataState.InvStorage.StorageID;
         _page.StoragePeriodID = _AppDataState.InvStorage.StoragePeriodID;
         _page.UserPersID = _AppDataState.Oper.OperPersID;
@@ -621,7 +710,7 @@ public partial class Page : ComponentBase
         // تا EncBill و EncBillSummary از SPهای عملیاتی خود سیستم به‌روز شوند؛ برای سرپایی دست نمی‌زنیم.
         if (_AppDataState.EncCur.EncType is 1 or 2 || _AppDataState.DS.ModID is 1 or 7 or 3)
             _bllCash.RecalculateEncBillSummary(_page.EncID, _AppDataState.Oper.OperPersID);
-        _encSidebar.PageList(_page.PageCode);
+        _encSidebar.PageList(_page.PageCode, _page.PageID);
 
         _ServiceRegList = _bllServiceReg.ServiceRegLoadList(1, _page.PageID);
 
@@ -689,8 +778,19 @@ public partial class Page : ComponentBase
 
     private void OnPageChanged()
     {
+        var encounterChanged = _AppDataState.EncCur.EncID > 0 &&
+                               _departmentSyncedEncID != _AppDataState.EncCur.EncID;
+
         if (_AppDataState.PageCur != null && _AppDataState.PageCur.PageID > 0)
             _page = _AppDataState.PageCur;
+        else if (encounterChanged)
+        {
+            _page = new BLL.Models.Page();
+            _pageServiceUserChanged = false;
+        }
+
+        if (encounterChanged)
+            SyncDepartmentFromCurrentEncounter();
 
         if (IsOutpatientServicePage && _page.PageID <= 0 && !_pageServiceUserChanged)
             ApplyDefaultPageDepFromAdmission(force: true);
@@ -700,6 +800,9 @@ public partial class Page : ComponentBase
         ServiceRegLoad(_page.PageID);
         ServiceListLoad();
         DoChechIsEnableRepList();
+
+        if (_pageSelectionRestored)
+            _ = PersistPageSelectionAsync();
     }
 
     private void ServiceRegLoad(int pageID)
@@ -749,7 +852,7 @@ public partial class Page : ComponentBase
 
     private void DoPageListServiceRegListLoad()
     {
-        _encSidebar.PageList(_page.PageCode);
+        _encSidebar.PageList(_page.PageCode, _page.PageID);
         _ServiceRegList = _bllServiceReg.ServiceRegLoadList(1, _page.PageID);
 
         if (_ServiceRegList.Count == 0)

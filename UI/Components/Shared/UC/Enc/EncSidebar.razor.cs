@@ -32,6 +32,8 @@ public partial class EncSidebar : ComponentBase
 
     [Parameter] public bool IsEncCur { get; set; }
 
+    [Parameter] public bool LoadAllEncounterPages { get; set; }
+
     [Parameter] public BLL.Models.Enc Enc { get; set; }
 
     [Parameter] public EventCallback<BLL.Models.Enc> EncChanged { get; set; }
@@ -336,21 +338,34 @@ public partial class EncSidebar : ComponentBase
             .ToList();
     }
 
-    public void PageList(int PageCode)
+    public void PageList(int PageCode, int pageID = 0)
     {
+        var pageIDToSelect = LoadAllEncounterPages
+            ? (pageID > 0 ? pageID : _AppDataState.PageCur.PageID)
+            : 0;
+
         SetCurrentPage(new BLL.Models.Page());
 
         _AppDataState.PageCur.EncID = _AppDataState.EncCur.EncID;
 
         _AppDataState.PageCur.ModID = _AppDataState.DS.ModID;
-        _AppDataState.PageCur.DepID = _AppDataState.DS.DepID;
+        _AppDataState.PageCur.DepID = LoadAllEncounterPages ? 0 : _AppDataState.DS.DepID;
 
         _pageList = _bllPage.PageList(_AppDataState.PageCur);
         SortPageList();
 
         if (_pageList.Count > 0)
         {
-            if (PageCode == 0)
+            var pageByID = pageIDToSelect > 0
+                ? _pageList.FirstOrDefault(page => page.PageID == pageIDToSelect)
+                : null;
+
+            if (pageByID != null)
+            {
+                SetCurrentPage(pageByID);
+                _pageRecNo = _pageList.FindIndex(page => page.PageID == pageByID.PageID);
+            }
+            else if (PageCode == 0)
             {
                 _pageRecNo = _pageList.Count - 1;
                 PageNavigate(100); // PageLast
