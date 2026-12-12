@@ -11,15 +11,14 @@ public class UIVal
         ["Service"] = typeof(Service),
         ["FormSetting"] = typeof(FormSetting),
         ["UserPermission"] = typeof(UserPermission),
-        ["ReportPermission"] = typeof(ReportPermission),
         ["LabReferenceSetting"] = typeof(LabReferenceSetting),
         ["ERPSettings"] = typeof(ERPSettings),
         ["EncToolbarAccessSetting"] = typeof(EncToolbarAccessSetting),
         ["InpatientBedSetting"] = typeof(InpatientBedSetting),
         ["ServicePackageSetting"] = typeof(ServicePackageSetting),
-        ["ServiceAccessDepMatrix"] = typeof(ServiceAccessDepMatrix),
         ["EPrescriptionMappingSetting"] = typeof(EPrescriptionMappingSetting),
-        ["CashReceiptTemplateSetting"] = typeof(CashReceiptTemplateSetting),
+        ["CenterPrice"] = typeof(CenterPrice),
+        ["CenterPriceSetting"] = typeof(CenterPrice),
 
         // Alias های صفحه تنظیمات ERP برای جلوگیری از خطای DefMain
         ["ErpCenterSetting"] = typeof(ERPSettings),

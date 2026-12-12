@@ -1,0 +1,322 @@
+@page "/CenterPrice"
+@using APP
+
+@layout MainLayout
+
+<PageTitle>سامان نوین/فرم تعرفه مرکز</PageTitle>
+<div class="row overflow-auto h-99 centerprice-def-page">
+    <div class="col-12 stretch-card">
+        <div class="centerprice-page-shell">
+
+            <div class="row centerprice-list-row">
+                <div class="col-lg-12 col-md-12 col-sm-12 stretch-card centerprice-list-col">
+                    <div class="card shadow centerprice-card centerprice-list-card">
+                        <div class="card-body centerprice-card-body">
+
+                            <div class="border-bottom mt-2">
+                                <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain" Title="سامان سلامت">
+                                    <TitleTemplate>
+                                        <h6 class="title">لیست تعرفه‌های مرکز (CenterPrice)</h6>
+                                    </TitleTemplate>
+                                    <Items>
+                                        <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-edit" Tooltip="ویرایش رکورد انتخاب‌شده" Click="@DoEditSelected" Enabled="@(_Item.PriceId > 0)"/>
+                                        <DxToolbarItem IconCssClass="tb-icon tb-icon-new" Tooltip="رکورد جدید" Click="@DoNew"/>
+                                        <DxToolbarItem IconCssClass="tb-icon tb-icon-refresh" Tooltip="ایجاد نسخه جدید از رکورد انتخاب‌شده" Click="@DoNewVersion" Enabled="@(_Item.PriceId > 0)"/>
+                                    </Items>
+                                </DxToolbar>
+                            </div>
+
+                            <div class="row centerprice-grid-wrap">
+                                <DxGrid @ref="@MyGrid"
+                                        Data="@_List"
+                                        KeyFieldName="PriceId"
+                                        ShowFilterRow="true"
+                                        PageSizeSelectorAllRowsItemVisible="true"
+                                        SizeMode="SizeMode.Small"
+                                        ShowGroupPanel="true"
+                                        CssClass="grid-size p-0"
+                                        ColumnCaptionAlignment="GridTextAlignment.Right"
+                                        SelectionMode="GridSelectionMode.Single"
+                                        AllowSelectRowByClick="true"
+                                        RowClick="OnRowClick"
+                                        VirtualScrollingEnabled="false"
+                                        FocusedRowEnabled="true"
+                                        PageSize="@_GridPageSize"
+                                        PagerPosition="GridPagerPosition.Bottom"
+                                        PageSizeSelectorVisible="true"
+                                        TextWrapEnabled="false"
+                                        CustomizeElement="Grid_CustomizeElement"
+                                        FilterMenuButtonDisplayMode="GridFilterMenuButtonDisplayMode.Always">
+
+                                    <ToolbarTemplate>
+                                        <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain">
+                                            <DxToolbarItem Text="انتخاب ستون" BeginGroup="true" Click="ColumnChooserButton_Click" IconCssClass="grid-toolbar-column-chooser"/>
+                                            <DxToolbarItem Text="خروجی" IconCssClass="grid-toolbar-export">
+                                                <Items>
+                                                    <DxToolbarItem Text="To XLSX" Click="ExportXlsxItem_Click"/>
+                                                </Items>
+                                            </DxToolbarItem>
+                                        </DxToolbar>
+                                    </ToolbarTemplate>
+
+                                    <Columns>
+                                        <DxGridDataColumn Caption="وضعیت" FieldName="IsActive" Width="90px" TextAlignment="GridTextAlignment.Center" FilterRowValue="true" FilterMenuButtonDisplayMode="GridFilterMenuButtonDisplayMode.Never">
+                                            <CellDisplayTemplate>
+                                                @{
+                                                    var item = (BLL.Models.CenterPrice)context.DataItem;
+                                                }
+                                                <span class="badge @(item.IsActive ? "bg-success-subtle text-success" : "bg-secondary-subtle text-secondary")">
+                                                    @(item.IsActive ? "فعال" : "بسته")
+                                                </span>
+                                            </CellDisplayTemplate>
+                                        </DxGridDataColumn>
+                                        <DxGridDataColumn Caption="شناسه" FieldName="PriceId" Width="90px" TextAlignment="GridTextAlignment.Right"/>
+                                        <DxGridDataColumn Caption="کد مرکز" FieldName="CenterID" Width="90px" TextAlignment="GridTextAlignment.Right"/>
+                                        <DxGridDataColumn Caption="نوع مرکز" FieldName="CenterType" Width="100px" TextAlignment="GridTextAlignment.Right"/>
+                                        <DxGridDataColumn Caption="نوع قیمت" FieldName="PriceType" Width="100px" TextAlignment="GridTextAlignment.Right"/>
+                                        <DxGridDataColumn Caption="نام نوع قیمت" FieldName="PriceTypeName" Width="28%" TextAlignment="GridTextAlignment.Right"/>
+                                        <DxGridDataColumn Caption="مبلغ پایه" FieldName="BasePrice" Width="140px" TextAlignment="GridTextAlignment.Right"/>
+                                        <DxGridDataColumn Caption="تاریخ شروع" FieldName="StartDate" Width="140px" TextAlignment="GridTextAlignment.Right"/>
+                                        <DxGridDataColumn Caption="تاریخ پایان" FieldName="EndDate" Width="140px" TextAlignment="GridTextAlignment.Right"/>
+                                        <DxGridDataColumn Caption="تاریخ عملیات" FieldName="ActionDate" Width="140px" TextAlignment="GridTextAlignment.Right"/>
+                                    </Columns>
+
+                                    <TotalSummary>
+                                        <DxGridSummaryItem SummaryType="GridSummaryItemType.Count" FieldName="PriceId"/>
+                                    </TotalSummary>
+                                </DxGrid>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <DxPopup @bind-Visible="@_PopupVisible"
+                     HeaderText="@_PopupHeader"
+                     Width="70vw"
+                     Height="70vh"
+                     CloseOnOutsideClick="false"
+                     ShowFooter="false"
+                     Scrollable="true"
+                     BodyCssClass="centerprice-popup-body"
+                     CssClass="centerprice-popup">
+                <BodyContentTemplate>
+                    <div class="row centerprice-popup-row">
+                        <div class="col-lg-12 col-md-12 col-sm-12 stretch-card">
+                            <div class="card shadow centerprice-card h-100">
+                                <div class="card-body centerprice-card-body">
+                                    <div class="border-bottom mt-2">
+                                        <DxToolbar ItemRenderStyleMode="ToolbarRenderStyleMode.Plain" Title="سامان سلامت">
+                                            <TitleTemplate Context="popupTitleContext">
+                                                <h6 class="title">فرم تعرفه مرکز</h6>
+                                            </TitleTemplate>
+
+                                            <Items>
+                                                <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-save" Tooltip="ذخیره" Click="@DoSave" Enabled="_IsEnabled" />
+                                            </Items>
+                                        </DxToolbar>
+                                    </div>
+
+                                    @if (!string.IsNullOrWhiteSpace(_Message))
+                                    {
+                                        <div class="alert @(_MessageIsError ? "alert-danger" : "alert-success") py-2 mt-2 mb-2" role="alert">
+                                            @_Message
+                                        </div>
+                                    }
+
+                                    <div class="centerprice-version-hint mt-2 mb-1">
+                                        <span class="badge bg-info-subtle text-info">نکته نسخه‌بندی</span>
+                                        <small class="text-muted pe-2">برای نسخه‌بندی، ابتدا رکورد را از لیست انتخاب کنید و دکمه «ایجاد نسخه جدید» را بزنید؛ رکورد قبلی با تاریخ پایان اکنون بسته می‌شود و یک رکورد جدید با همان مشخصات و تاریخ شروع اکنون ایجاد می‌گردد. سپس تغییرات را روی رکورد جدید انجام دهید و ذخیره کنید.</small>
+                                    </div>
+
+                                    <div class="row centerprice-form-row">
+
+                                        <div class="col-lg-2 col-md-4 col-sm-12 mt-2">
+                                            <label class="control-label">شناسه</label>
+                                            <DxMaskedInput @bind-Value="@_Item.PriceId"
+                                                           Mask="@MaskValid.MaskNum"
+                                                           MaskMode="@MaskMode.RegEx"
+                                                           Enabled="false">
+                                                <DxRegExMaskProperties PlaceholdersVisible="false" />
+                                            </DxMaskedInput>
+                                        </div>
+
+                                        <div class="col-lg-2 col-md-4 col-sm-12 mt-2">
+                                            <label class="control-label">کد مرکز</label>
+                                            <DxMaskedInput @bind-Value="@_Item.CenterID"
+                                                           Mask="@MaskValid.MaskNum"
+                                                           MaskMode="@MaskMode.RegEx"
+                                                           Enabled="@_IsEnabled">
+                                                <DxRegExMaskProperties PlaceholdersVisible="false" />
+                                            </DxMaskedInput>
+                                        </div>
+
+                                        <div class="col-lg-2 col-md-4 col-sm-12 mt-2">
+                                            <label class="control-label">نوع مرکز (CenterType)</label>
+                                            <DxMaskedInput @bind-Value="@_Item.CenterType"
+                                                           Mask="@MaskValid.MaskNum"
+                                                           MaskMode="@MaskMode.RegEx"
+                                                           Enabled="@_IsEnabled">
+                                                <DxRegExMaskProperties PlaceholdersVisible="false" />
+                                            </DxMaskedInput>
+                                        </div>
+
+                                        <div class="col-lg-2 col-md-4 col-sm-12 mt-2">
+                                            <label class="control-label">نوع قیمت (PriceType)</label>
+                                            <DxMaskedInput @bind-Value="@_Item.PriceType"
+                                                           Mask="@MaskValid.MaskNum"
+                                                           MaskMode="@MaskMode.RegEx"
+                                                           Enabled="@_IsEnabled">
+                                                <DxRegExMaskProperties PlaceholdersVisible="false" />
+                                            </DxMaskedInput>
+                                        </div>
+
+                                        <div class="col-lg-4 col-md-8 col-sm-12 mt-2">
+                                            <label class="control-label">نام نوع قیمت</label>
+                                            <DxTextBox @bind-Text="@_Item.PriceTypeName"
+                                                       Enabled="@_IsEnabled">
+                                            </DxTextBox>
+                                        </div>
+
+                                        <div class="col-lg-3 col-md-4 col-sm-12 mt-2">
+                                            <label class="control-label">مبلغ پایه (BasePrice)</label>
+                                            <DxMaskedInput @bind-Value="@_Item.BasePrice"
+                                                           Mask="@MaskValid.MaskNum"
+                                                           MaskMode="@MaskMode.RegEx"
+                                                           Enabled="@_IsEnabled">
+                                                <DxRegExMaskProperties PlaceholdersVisible="false" />
+                                            </DxMaskedInput>
+                                        </div>
+
+                                        <div class="col-lg-3 col-md-4 col-sm-12 mt-2">
+                                            <label class="control-label">تاریخ شروع</label>
+                                            <UI.Components.Shared.UC.UcDateTime @bind-SDateTime="@_Item.StartDate" Enabled="@_IsEnabled" />
+                                        </div>
+
+                                        <div class="col-lg-3 col-md-4 col-sm-12 mt-2">
+                                            <label class="control-label">تاریخ پایان</label>
+                                            <UI.Components.Shared.UC.UcDateTime @bind-SDateTime="@_Item.EndDate" Enabled="@_IsEnabled" />
+                                        </div>
+
+                                        <div class="col-lg-3 col-md-4 col-sm-12 mt-2">
+                                            <label class="control-label">تاریخ عملیات</label>
+                                            <UI.Components.Shared.UC.UcDateTime @bind-SDateTime="@_Item.ActionDate" Enabled="@_IsEnabled" />
+                                        </div>
+
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </BodyContentTemplate>
+            </DxPopup>
+
+        </div>
+    </div>
+</div>
+
+
+<style>
+    .centerprice-def-page {
+        height: 100%;
+        max-height: 100%;
+        min-height: 0;
+        overflow: hidden;
+        margin: 0 !important;
+    }
+
+    .centerprice-def-page > .col-12 {
+        height: 100%;
+        min-height: 0;
+        overflow: hidden;
+        padding: 0 !important;
+    }
+
+    .centerprice-def-page .centerprice-card {
+        border: var(--bs-card-border-width) solid var(--bs-card-border-color);
+        border-radius: var(--bs-card-border-radius);
+        background: #fff;
+        overflow: hidden;
+    }
+
+    .centerprice-def-page .centerprice-card-body {
+        padding: 1rem;
+        height: 100%;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    .centerprice-def-page .centerprice-page-shell,
+    .centerprice-def-page .centerprice-list-row,
+    .centerprice-def-page .centerprice-list-col,
+    .centerprice-def-page .centerprice-list-card {
+        height: 100%;
+        min-height: 0;
+    }
+
+    .centerprice-def-page .centerprice-list-row {
+        margin: 0;
+    }
+
+    .centerprice-def-page .centerprice-list-col {
+        padding: 0;
+    }
+
+    .centerprice-def-page .centerprice-grid-wrap {
+        flex: 1;
+        height: 100%;
+        min-height: 0;
+        margin: 0;
+        overflow: hidden;
+    }
+
+    .centerprice-def-page .grid-size {
+        height: 100%;
+        max-height: 100%;
+        min-height: 0;
+        border-radius: 10px;
+        overflow: hidden;
+    }
+
+    .centerprice-popup .centerprice-popup-body {
+        height: 100%;
+        overflow: auto;
+    }
+
+    .centerprice-popup .centerprice-popup-row {
+        height: 100%;
+        margin: 0;
+    }
+
+    .centerprice-def-page .centerprice-active-row {
+        background: rgba(25, 135, 84, 0.06) !important;
+    }
+
+    .centerprice-def-page .centerprice-closed-row {
+        background: rgba(108, 117, 125, 0.06) !important;
+        color: #64748b;
+    }
+
+    .centerprice-def-page .centerprice-form-row {
+        background: #fff;
+        border: 1px solid #edf2f7;
+        border-radius: 12px;
+        padding: 0.25rem 0.5rem 0.75rem;
+        margin-top: 0.25rem;
+    }
+
+    .centerprice-def-page .centerprice-version-hint {
+        background: #f8fafc;
+        border: 1px dashed #cbd5e1;
+        border-radius: 10px;
+        padding: 0.5rem 0.75rem;
+    }
+
+    .centerprice-def-page .control-label {
+        font-size: 0.82rem;
+        color: #475569;
+        margin-bottom: 0.25rem;
+    }
+</style>
