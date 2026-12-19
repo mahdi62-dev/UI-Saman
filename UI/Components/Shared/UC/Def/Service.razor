@@ -1,4 +1,4 @@
-﻿@page "/Service"
+@page "/Service"
 @using APP
 
 @layout MainLayout
@@ -19,7 +19,6 @@
                                         <h6 class="title">لیست خدمات</h6>
                                     </TitleTemplate>
                                     <Items>
-                                        <DxToolbarItem IconCssClass="tb-icon tb-icon-user-access" Tooltip="دسترسی خدمت به بخش‌ها" Click="@DoEditServiceAccess" Enabled="@(_Ser.ServiceID > 0)"/>
                                         <DxToolbarItem Alignment="ToolbarItemAlignment.Right" BeginGroup="true" IconCssClass="tb-icon tb-icon-edit" Tooltip="ویرایش خدمت انتخاب‌شده" Click="@DoEditSelected" Enabled="@(_Ser.ServiceID > 0)"/>
                                         <DxToolbarItem IconCssClass="tb-icon tb-icon-new" Tooltip="خدمت جدید" Click="@DoNew"/>
                                         <DxToolbarItem IconCssClass="tb-icon tb-icon-refresh" Tooltip="ایجاد نسخه جدید از خدمت انتخاب‌شده" Click="@DoNewVersion" Enabled="@(_Ser.ServiceID > 0)"/>
@@ -62,11 +61,11 @@
                                     </ToolbarTemplate>
 
                                     <Columns>
-                                        <DxGridDataColumn Caption="وضعیت" FieldName="EndDate" Width="90px" TextAlignment="GridTextAlignment.Center" FilterMenuButtonDisplayMode="GridFilterMenuButtonDisplayMode.Never">
+                                        <DxGridDataColumn Caption="وضعیت" FieldName="IsActive" Width="90px" TextAlignment="GridTextAlignment.Center" FilterRowValue="true" FilterMenuButtonDisplayMode="GridFilterMenuButtonDisplayMode.Never">
                                             <CellDisplayTemplate>
                                                 @{
                                                     var service = (BLL.Models.Service)context.DataItem;
-                                                    var isActive = string.IsNullOrWhiteSpace(service.EndDate);
+                                                    var isActive = service.IsActive;
                                                 }
                                                 <span class="badge @(isActive ? "bg-success-subtle text-success" : "bg-secondary-subtle text-secondary")">
                                                     @(isActive ? "فعال" : "بسته")
@@ -104,6 +103,36 @@
                 </div>
             </div>
 
+            <DxPopup @bind-Visible="@_VersionDatePopupVisible"
+                     HeaderText="تعیین تاریخ نسخه‌بندی خدمت"
+                     Width="min(560px, 94vw)"
+                     ShowFooter="false"
+                     CloseOnOutsideClick="false">
+                <BodyContentTemplate>
+                    <div class="p-3" dir="rtl">
+                        <p class="text-muted mb-3">خدمت انتخاب‌شده: <strong>@_VersionServiceName</strong><br />تاریخ‌ها به‌صورت خودکار روی زمان فعلی تنظیم شده‌اند؛ در صورت نیاز هرکدام را تغییر دهید. با تأیید، نسخهٔ قبلی بسته و نسخهٔ جدید ساخته می‌شود.</p>
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <label class="control-label">تاریخ پایان سرویس قبلی</label>
+                                <UI.Components.Shared.UC.UcDateTime @bind-SDateTime="@_VersionOldEndDate" Enabled="true" />
+                            </div>
+                            <div class="col-12">
+                                <label class="control-label">تاریخ شروع سرویس جدید</label>
+                                <UI.Components.Shared.UC.UcDateTime @bind-SDateTime="@_VersionNewStartDate" Enabled="true" />
+                            </div>
+                        </div>
+                        @if (_ServiceMessageIsError && !string.IsNullOrWhiteSpace(_ServiceMessage))
+                        {
+                            <div class="alert alert-danger py-2 mt-3 mb-0" role="alert">@_ServiceMessage</div>
+                        }
+                        <div class="d-flex gap-2 justify-content-start mt-3">
+                            <DxButton Text="ایجاد نسخه جدید" RenderStyle="ButtonRenderStyle.Primary" Click="@ConfirmNewVersion" />
+                            <DxButton Text="انصراف" RenderStyle="ButtonRenderStyle.Secondary" Click="@CancelNewVersion" />
+                        </div>
+                    </div>
+                </BodyContentTemplate>
+            </DxPopup>
+
             <DxPopup @bind-Visible="@_ServicePopupVisible"
                      HeaderText="@_ServicePopupHeader"
                      Width="92vw"
@@ -139,7 +168,7 @@
 
                                     <div class="service-version-hint mt-2 mb-1">
                                         <span class="badge bg-info-subtle text-info">نکته نسخه‌بندی</span>
-                                        <small class="text-muted pe-2">برای نسخه‌بندی خدمت، ابتدا خدمت را از لیست انتخاب کنید و دکمه «ایجاد نسخه جدید» را بزنید؛ رکورد قبلی با تاریخ پایان اکنون بسته می‌شود و یک رکورد جدید با همان مشخصات و تاریخ شروع اکنون ایجاد می‌گردد. سپس تغییرات را روی رکورد جدید انجام دهید و ذخیره کنید.</small>
+                                        <small class="text-muted pe-2">برای نسخه‌بندی خدمت، ابتدا خدمت را از لیست انتخاب کنید و «ایجاد نسخه جدید» را بزنید؛ تاریخ پایان نسخهٔ قبلی و شروع نسخهٔ جدید ابتدا به‌صورت خودکار روی زمان فعلی قرار می‌گیرند و قبل از ثبت می‌توانید هرکدام را دستی تغییر دهید.</small>
                                     </div>
 
                                     <div class="row service-form-row">
@@ -407,68 +436,6 @@
                 </BodyContentTemplate>
             </DxPopup>
 
-            <DxPopup @bind-Visible="@_ServiceAccessPopupVisible"
-                     HeaderText="@_ServiceAccessPopupHeader"
-                     Width="560px"
-                     Height="75vh"
-                     CloseOnOutsideClick="false"
-                     ShowFooter="false"
-                     Scrollable="false"
-                     BodyCssClass="service-access-popup-body"
-                     CssClass="service-access-popup">
-                <BodyContentTemplate>
-                    <div class="p-3 service-access-content">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <div>
-                                <strong>@_Ser.Name</strong>
-                                <div class="text-muted small">کد: @_Ser.ServiceCode | گروه: @_Ser.ServiceCategory</div>
-                            </div>
-                            <DxButton Text="ذخیره دسترسی‌ها"
-                                      RenderStyle="ButtonRenderStyle.Primary"
-                                      IconCssClass="tb-icon tb-icon-save"
-                                      Click="@SaveServiceAccess" />
-                        </div>
-
-                        <div class="alert alert-info py-2" role="note">
-                            این دسترسی برای همین کد و گروه خدمت در همهٔ نسخه‌های آن مشترک است.
-                        </div>
-
-                        @if (!string.IsNullOrWhiteSpace(_ServiceAccessMessage))
-                        {
-                            <div class="alert @(_ServiceAccessMessageIsError ? "alert-danger" : "alert-success") py-2" role="alert">
-                                @_ServiceAccessMessage
-                            </div>
-                        }
-
-                        <DxGrid Data="@_ServiceAccessDepList"
-                                KeyFieldName="DepID"
-                                Height="100%"
-                                PageSize="15"
-                                PageSizeSelectorVisible="true"
-                                PageSizeSelectorAllRowsItemVisible="false"
-                                PagerPosition="GridPagerPosition.Bottom"
-                                ShowFilterRow="true"
-                                FilterMenuButtonDisplayMode="GridFilterMenuButtonDisplayMode.Default"
-                                ColumnCaptionAlignment="GridTextAlignment.Right"
-                                TextWrapEnabled="false"
-                                CssClass="service-access-grid">
-                            <Columns>
-                                <DxGridDataColumn Caption="دسترسی" Width="100px" TextAlignment="GridTextAlignment.Center" FilterMenuButtonDisplayMode="GridFilterMenuButtonDisplayMode.Never">
-                                    <CellDisplayTemplate Context="serviceAccessCell">
-                                        @{
-                                            var dep = (ServiceAccessDepRow)serviceAccessCell.DataItem;
-                                        }
-                                        <DxCheckBox @bind-Checked="@dep.IsSelected" />
-                                    </CellDisplayTemplate>
-                                </DxGridDataColumn>
-                                <DxGridDataColumn Caption="کد بخش" FieldName="DepID" Width="100px" />
-                                <DxGridDataColumn Caption="نام بخش" FieldName="Name" />
-                            </Columns>
-                        </DxGrid>
-                    </div>
-                </BodyContentTemplate>
-            </DxPopup>
-
         </div>
     </div>
 </div>
@@ -546,27 +513,6 @@
     .service-popup .service-popup-row {
         height: 100%;
         margin: 0;
-    }
-
-    .service-access-popup .service-access-popup-body {
-        height: 100%;
-        min-height: 0;
-        overflow: hidden !important;
-    }
-
-    .service-access-content {
-        display: flex;
-        flex-direction: column;
-        height: 100%;
-        min-height: 0;
-        overflow: hidden;
-    }
-
-    .service-access-grid {
-        flex: 1 1 auto;
-        height: 100%;
-        min-height: 0;
-        overflow: hidden;
     }
 
     .service-def-page .service-active-row {

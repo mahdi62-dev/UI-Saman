@@ -19,6 +19,10 @@ public partial class CenterPrice : ComponentBase
 
     protected bool _IsEnabled;
     protected bool _PopupVisible;
+    protected bool _VersionDatePopupVisible;
+    protected string? _VersionOldEndDate;
+    protected string? _VersionNewStartDate;
+    protected string _VersionItemName = "";
     protected string _PopupHeader = "تعرفه مرکز";
     protected BLL.Models.CenterPrice _Item = new();
     protected List<BLL.Models.CenterPrice> _List = new();
@@ -175,15 +179,42 @@ public partial class CenterPrice : ComponentBase
             return;
         }
 
+        _VersionItemName = !string.IsNullOrWhiteSpace(_Item.PriceTypeName)
+            ? _Item.PriceTypeName
+            : $"نوع قیمت {_Item.PriceType} / نوع مرکز {_Item.CenterType}";
+        var now = DateTime.Now;
+        var nowText = new SDate().ShamsiDate() + " " + now.ToString("HH:mm");
+        _VersionOldEndDate = nowText;
+        _VersionNewStartDate = nowText;
+        _VersionDatePopupVisible = true;
+    }
+
+    protected void CancelNewVersion() => _VersionDatePopupVisible = false;
+
+    protected void ConfirmNewVersion()
+    {
+        if (string.IsNullOrWhiteSpace(_VersionOldEndDate) || string.IsNullOrWhiteSpace(_VersionNewStartDate))
+        {
+            _MessageIsError = true;
+            _Message = "تاریخ پایان نسخهٔ قبلی و تاریخ شروع نسخهٔ جدید را وارد کنید.";
+            return;
+        }
+
+        _VersionDatePopupVisible = false;
+        CreateNewVersionWithDates();
+    }
+
+    private void CreateNewVersionWithDates()
+    {
         try
         {
             var oldPriceId = _Item.PriceId;
             var oldCenterType = _Item.CenterType;
             var oldPriceType = _Item.PriceType;
             var oldCenterID = _Item.CenterID;
-            var oldPriceTypeName = _Item.PriceTypeName;
-            var oldBasePrice = _Item.BasePrice;
 
+            _Item.EndDate = _VersionOldEndDate;
+            _Item.StartDate = _VersionNewStartDate;
             _List = _bllCenterPrice.CenterPriceCreateNewVersion(_Item);
 
             var newItem = _List
@@ -202,7 +233,7 @@ public partial class CenterPrice : ComponentBase
             _PopupHeader = "ایجاد نسخه جدید تعرفه مرکز";
             _PopupVisible = true;
             _MessageIsError = false;
-            _Message = "نسخه جدید ایجاد شد. اکنون تغییرات مورد نظر را روی همین رکورد انجام دهید و دکمه ذخیره را بزنید.";
+            _Message = "نسخه جدید با تاریخ‌های تعیین‌شده ایجاد شد. تغییرات را روی همین رکورد انجام دهید و ذخیره کنید.";
             RefreshGrid();
         }
         catch (Exception ex)

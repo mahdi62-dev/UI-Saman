@@ -91,6 +91,36 @@
                 </div>
             </div>
 
+            <DxPopup @bind-Visible="@_VersionDatePopupVisible"
+                     HeaderText="تعیین تاریخ نسخه‌بندی تعرفه"
+                     Width="min(560px, 94vw)"
+                     ShowFooter="false"
+                     CloseOnOutsideClick="false">
+                <BodyContentTemplate>
+                    <div class="p-3" dir="rtl">
+                        <p class="text-muted mb-3">تعرفهٔ انتخاب‌شده: <strong>@_VersionItemName</strong><br />تاریخ‌ها به‌صورت خودکار روی زمان فعلی تنظیم شده‌اند؛ در صورت نیاز هرکدام را دستی تغییر دهید. با تأیید، نسخهٔ قبلی بسته و نسخهٔ جدید ثبت می‌شود.</p>
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <label class="control-label">تاریخ پایان تعرفهٔ قبلی</label>
+                                <UI.Components.Shared.UC.UcDateTime @bind-SDateTime="@_VersionOldEndDate" Enabled="true" />
+                            </div>
+                            <div class="col-12">
+                                <label class="control-label">تاریخ شروع تعرفهٔ جدید</label>
+                                <UI.Components.Shared.UC.UcDateTime @bind-SDateTime="@_VersionNewStartDate" Enabled="true" />
+                            </div>
+                        </div>
+                        @if (_MessageIsError && !string.IsNullOrWhiteSpace(_Message))
+                        {
+                            <div class="alert alert-danger py-2 mt-3 mb-0" role="alert">@_Message</div>
+                        }
+                        <div class="d-flex gap-2 justify-content-start mt-3">
+                            <DxButton Text="ایجاد نسخه جدید" RenderStyle="ButtonRenderStyle.Primary" Click="@ConfirmNewVersion" />
+                            <DxButton Text="انصراف" RenderStyle="ButtonRenderStyle.Secondary" Click="@CancelNewVersion" />
+                        </div>
+                    </div>
+                </BodyContentTemplate>
+            </DxPopup>
+
             <DxPopup @bind-Visible="@_PopupVisible"
                      HeaderText="@_PopupHeader"
                      Width="70vw"
@@ -126,7 +156,7 @@
 
                                     <div class="centerprice-version-hint mt-2 mb-1">
                                         <span class="badge bg-info-subtle text-info">نکته نسخه‌بندی</span>
-                                        <small class="text-muted pe-2">برای نسخه‌بندی، ابتدا رکورد را از لیست انتخاب کنید و دکمه «ایجاد نسخه جدید» را بزنید؛ رکورد قبلی با تاریخ پایان اکنون بسته می‌شود و یک رکورد جدید با همان مشخصات و تاریخ شروع اکنون ایجاد می‌گردد. سپس تغییرات را روی رکورد جدید انجام دهید و ذخیره کنید.</small>
+                                        <small class="text-muted pe-2">برای نسخه‌بندی، رکورد را انتخاب کنید و «ایجاد نسخه جدید» را بزنید؛ تاریخ پایان نسخهٔ قبلی و شروع نسخهٔ جدید ابتدا زمان فعلی است و پیش از ثبت می‌توانید هرکدام را دستی تغییر دهید.</small>
                                     </div>
 
                                     <div class="row centerprice-form-row">
