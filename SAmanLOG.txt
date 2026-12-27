@@ -1,0 +1,337 @@
+USE [master]
+GO
+/****** Object:  Database [SamanLog]    Script Date: 10/10/2026 9:34:46 AM ******/
+CREATE DATABASE [SamanLog]
+ CONTAINMENT = NONE
+ ON  PRIMARY 
+( NAME = N'SamanLog', FILENAME = N'C:\Program Files\Microsoft SQL Server\MSSQL16.MSSQLSERVER\MSSQL\DATA\SamanLog.mdf' , SIZE = 1244096KB , MAXSIZE = UNLIMITED, FILEGROWTH = 1048576KB )
+ LOG ON 
+( NAME = N'SamanLog_log', FILENAME = N'C:\Program Files\Microsoft SQL Server\MSSQL16.MSSQLSERVER\MSSQL\DATA\SamanLog_log.ldf' , SIZE = 262024KB , MAXSIZE = 2048GB , FILEGROWTH = 524288KB )
+ WITH CATALOG_COLLATION = DATABASE_DEFAULT, LEDGER = OFF
+GO
+ALTER DATABASE [SamanLog] SET COMPATIBILITY_LEVEL = 150
+GO
+IF (1 = FULLTEXTSERVICEPROPERTY('IsFullTextInstalled'))
+begin
+EXEC [SamanLog].[dbo].[sp_fulltext_database] @action = 'enable'
+end
+GO
+ALTER DATABASE [SamanLog] SET ANSI_NULL_DEFAULT OFF 
+GO
+ALTER DATABASE [SamanLog] SET ANSI_NULLS OFF 
+GO
+ALTER DATABASE [SamanLog] SET ANSI_PADDING OFF 
+GO
+ALTER DATABASE [SamanLog] SET ANSI_WARNINGS OFF 
+GO
+ALTER DATABASE [SamanLog] SET ARITHABORT OFF 
+GO
+ALTER DATABASE [SamanLog] SET AUTO_CLOSE OFF 
+GO
+ALTER DATABASE [SamanLog] SET AUTO_SHRINK OFF 
+GO
+ALTER DATABASE [SamanLog] SET AUTO_UPDATE_STATISTICS ON 
+GO
+ALTER DATABASE [SamanLog] SET CURSOR_CLOSE_ON_COMMIT OFF 
+GO
+ALTER DATABASE [SamanLog] SET CURSOR_DEFAULT  GLOBAL 
+GO
+ALTER DATABASE [SamanLog] SET CONCAT_NULL_YIELDS_NULL OFF 
+GO
+ALTER DATABASE [SamanLog] SET NUMERIC_ROUNDABORT OFF 
+GO
+ALTER DATABASE [SamanLog] SET QUOTED_IDENTIFIER OFF 
+GO
+ALTER DATABASE [SamanLog] SET RECURSIVE_TRIGGERS OFF 
+GO
+ALTER DATABASE [SamanLog] SET  DISABLE_BROKER 
+GO
+ALTER DATABASE [SamanLog] SET AUTO_UPDATE_STATISTICS_ASYNC OFF 
+GO
+ALTER DATABASE [SamanLog] SET DATE_CORRELATION_OPTIMIZATION OFF 
+GO
+ALTER DATABASE [SamanLog] SET TRUSTWORTHY OFF 
+GO
+ALTER DATABASE [SamanLog] SET ALLOW_SNAPSHOT_ISOLATION OFF 
+GO
+ALTER DATABASE [SamanLog] SET PARAMETERIZATION SIMPLE 
+GO
+ALTER DATABASE [SamanLog] SET READ_COMMITTED_SNAPSHOT OFF 
+GO
+ALTER DATABASE [SamanLog] SET HONOR_BROKER_PRIORITY OFF 
+GO
+ALTER DATABASE [SamanLog] SET RECOVERY FULL 
+GO
+ALTER DATABASE [SamanLog] SET  MULTI_USER 
+GO
+ALTER DATABASE [SamanLog] SET PAGE_VERIFY CHECKSUM  
+GO
+ALTER DATABASE [SamanLog] SET DB_CHAINING OFF 
+GO
+ALTER DATABASE [SamanLog] SET FILESTREAM( NON_TRANSACTED_ACCESS = OFF ) 
+GO
+ALTER DATABASE [SamanLog] SET TARGET_RECOVERY_TIME = 60 SECONDS 
+GO
+ALTER DATABASE [SamanLog] SET DELAYED_DURABILITY = DISABLED 
+GO
+ALTER DATABASE [SamanLog] SET ACCELERATED_DATABASE_RECOVERY = OFF  
+GO
+EXEC sys.sp_db_vardecimal_storage_format N'SamanLog', N'ON'
+GO
+ALTER DATABASE [SamanLog] SET QUERY_STORE = ON
+GO
+ALTER DATABASE [SamanLog] SET QUERY_STORE (OPERATION_MODE = READ_WRITE, CLEANUP_POLICY = (STALE_QUERY_THRESHOLD_DAYS = 30), DATA_FLUSH_INTERVAL_SECONDS = 900, INTERVAL_LENGTH_MINUTES = 60, MAX_STORAGE_SIZE_MB = 1000, QUERY_CAPTURE_MODE = AUTO, SIZE_BASED_CLEANUP_MODE = AUTO, MAX_PLANS_PER_QUERY = 200, WAIT_STATS_CAPTURE_MODE = ON)
+GO
+USE [SamanLog]
+GO
+/****** Object:  UserDefinedFunction [dbo].[fnt_JSONCompare]    Script Date: 10/10/2026 9:34:49 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+
+CREATE   FUNCTION [dbo].[fnt_JSONCompare] (@SourceJSON NVARCHAR(MAX), @TargetJSON NVARCHAR(MAX))
+/**
+Summary: >
+  This function 'diffs' a source JSON document with a target JSON document and produces an
+  analysis of which properties are missing in either the source or target, or the values
+  of these properties that are different. It reports on the properties and values for 
+  both source and target as well as the path that references that scalar value. The 
+  path reference to the object's parent is exposed in the result to enable a query to
+  reference the value of any other object in the parent that is needed. 
+Author: Phil Factor
+Date: 06/07/2020
+Revised:
+	- mod: Added the parent reference to the difference report
+	- Date: 09/07/2020
+Database: PhilsRoutines
+Examples:
+   - SELECT * FROM dbo.Compare_JsonObject(@TheSourceJSON, @TheTargetJSON)
+       WHERE SideIndicator <> '==';
+   - SELECT *, Json_Value(@TheSourceJSON,TheParent+'.name')
+       FROM dbo.Compare_JsonObject(@TheSourceJSON, @TheTargetJSON)
+       WHERE SideIndicator <> '==';
+Returns: >
+  SideIndicator:  ( == equal, <- not in target, ->  not in source, <> not equal
+  ThePath:   the JSON path used by the SQL JSON functions 
+  TheKey:  the key field without the path
+  TheSourceValue: the value IN the SOURCE JSON document
+  TheTargetValue: the value IN the TARGET JSON document
+ 
+**/
+RETURNS @returntable TABLE
+  (
+  SideIndicator CHAR(2), -- == means equal, <- means not in target, -> means not in source, <> means not equal
+  TheParent  NVARCHAR(2000), --the parent object
+  ThePath NVARCHAR(2000), -- the JSON path used by the SQL JSON functions 
+  TheKey NVARCHAR(200), --the key field without the path
+  TheSourceValue NVARCHAR(200), -- the value IN the SOURCE JSON document
+  TheTargetValue NVARCHAR(200) -- the value IN the TARGET JSON document
+  )
+AS
+  BEGIN
+    IF (ISJSON(@SourceJSON) = 1 AND ISJSON(@TargetJSON) = 1) --don't try anything if either json is invalid
+      BEGIN
+        DECLARE @map TABLE --these contain all properties or array elements with scalar values
+          (
+          iteration INT, --the number of times that more arrays or objects were found
+          SourceOrTarget CHAR(1), --is this the source 's' OR the target 't'
+ 		  TheParent NVARCHAR(80), --the parent object
+		  ThePath NVARCHAR(80), -- the JSON path to the key/value pair or array element
+          TheKey NVARCHAR(2000), --the key to the property
+          TheValue NVARCHAR(MAX),-- the value
+          TheType INT --the type of value it is
+          );
+        DECLARE @objects TABLE --this contains all the properties with arrays and objects 
+          (
+          iteration INT,
+          SourceOrTarget CHAR(1),
+		  TheParent NVARCHAR(80),
+          ThePath NVARCHAR(80),
+          TheKey NVARCHAR(2000),
+          TheValue NVARCHAR(MAX),
+          TheType INT
+          );
+        DECLARE @depth INT = 1; --we start in shallow water
+        DECLARE @HowManyObjectsNext INT = 1, @SourceType INT, @TargetType INT;
+        SELECT --firstly, we try to work out if the source is an array or object
+          @SourceType = 
+            CASE IsNumeric((SELECT TOP 1 [key] FROM OpenJson(@SourceJSON))) 
+              WHEN 1 THEN 4 ELSE 5 END,
+          @TargetType= --and if the target is an array or object
+            CASE IsNumeric((SELECT TOP 1 [key] FROM OpenJson(@TargetJSON))) 
+              WHEN 1 THEN 4 ELSE 5 END
+        --now we insert the base objects or arrays into the object table      
+        INSERT INTO @objects 
+          (iteration, SourceOrTarget, TheParent, ThePath, TheKey, TheValue, TheType)
+          SELECT 0, 's' AS SourceOrTarget,'' AS parent, '$' AS path, '', @SourceJSON, @SourceType;
+        INSERT INTO @objects 
+          (iteration, SourceOrTarget,TheParent, ThePath, TheKey, TheValue, TheType)
+          SELECT 0, 't' AS SourceOrTarget, '' AS parent, '$' AS path,
+          '', @TargetJSON, @TargetType;
+        --we now set the depth and how many objects are in the next iteration
+        SELECT @depth = 0, @HowManyObjectsNext = 2; 
+        WHILE @HowManyObjectsNext > 0
+          BEGIN
+            INSERT INTO @map --get the scalar values into the @map table
+              (iteration, SourceOrTarget, TheParent, ThePath, TheKey, TheValue, TheType)
+              SELECT -- 
+                o.iteration + 1, SourceOrTarget,
+				ThePath,
+                ThePath+CASE Thetype WHEN 4 THEN '['+[Key]+']' ELSE '.'+[key] END, 
+                [key],[value],[type]
+                FROM @objects AS o
+                  CROSS APPLY OPENJSON(TheValue)
+                WHERE Type IN (1, 2, 3) AND o.iteration = @depth;
+			--now we do the same for the objects and arrays
+            INSERT INTO @objects (iteration, SourceOrTarget, TheParent, ThePath, TheKey,
+            TheValue, TheType)
+              SELECT o.iteration + 1, SourceOrTarget,ThePath,
+               ThePath + CASE TheType WHEN 4 THEN '['+[Key]+']' ELSE '.'+[Key] END,
+               [key],[value],[type]
+              FROM @objects o 
+			  CROSS APPLY OPENJSON(TheValue) 
+			  WHERE type IN (4,5) AND o.iteration=@depth    
+           SELECT @HowManyObjectsNext=@@RowCount --how many objects or arrays?
+           SELECT @depth=@depth+1 --and so to the next depth maybe
+         END
+--now we just do a full join on the columns we are comparing and work out the comparison
+         INSERT INTO @returntable
+          SELECT 
+		   --first we work out the side-indicator that summarises the comparison
+           CASE WHEN The_Source.TheValue=The_Target.TheValue THEN '=='
+             ELSE 
+             CASE  WHEN The_Source.ThePath IS NULL THEN '-' ELSE '<' END
+               + CASE WHEN The_Target.ThePath IS NULL THEN '-' ELSE '>' END 
+           END AS Sideindicator, 
+		   --these columns could be in either table
+		   COALESCE(The_source.TheParent, The_target.TheParent) AS TheParent,
+           COALESCE(The_source.ThePath, The_target.ThePath) AS TheactualPath,
+           COALESCE(The_source.TheKey, The_target.TheKey) AS TheKey,
+           The_source.TheValue, The_target.TheValue
+            FROM 
+               (SELECT TheParent, ThePath, TheKey, TheValue FROM @map WHERE SourceOrTarget = 's')
+			     AS The_source -- the source scalar literals
+              FULL OUTER JOIN 
+               (SELECT TheParent, ThePath, TheKey, TheValue FROM @map WHERE SourceOrTarget = 't')
+			     AS The_target --the target scalar literals
+                ON The_source.ThePath = The_target.ThePath
+            ORDER BY TheactualPath;
+      END;
+    RETURN;
+  END;
+GO
+/****** Object:  Table [dbo].[LogEvents]    Script Date: 10/10/2026 9:34:49 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[LogEvents](
+	[Id] [int] IDENTITY(1,1) NOT NULL,
+	[Message] [nvarchar](max) NULL,
+	[MessageTemplate] [nvarchar](max) NULL,
+	[Level] [nvarchar](max) NULL,
+	[TimeStamp] [datetime] NULL,
+	[Exception] [nvarchar](max) NULL,
+	[Properties] [nvarchar](max) NULL,
+ CONSTRAINT [PK_LogEvents] PRIMARY KEY CLUSTERED 
+(
+	[Id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, FILLFACTOR = 80, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF, DATA_COMPRESSION = PAGE) ON [PRIMARY]
+) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
+GO
+/****** Object:  Table [dbo].[Logs]    Script Date: 10/10/2026 9:34:50 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[Logs](
+	[LogID] [bigint] IDENTITY(1,1) NOT NULL,
+	[EncID] [int] NULL,
+	[NationalCode] [nchar](10) NULL,
+	[LogType] [int] NOT NULL,
+	[L1] [nvarchar](max) NULL,
+	[L2] [nvarchar](max) NULL,
+	[UserPersID] [int] NULL,
+	[ActionDate] [nchar](16) NOT NULL,
+ CONSTRAINT [PK_Logs] PRIMARY KEY CLUSTERED 
+(
+	[LogID] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF, DATA_COMPRESSION = PAGE) ON [PRIMARY]
+) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
+GO
+/****** Object:  Table [dbo].[LogType]    Script Date: 10/10/2026 9:34:50 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[LogType](
+	[ID] [int] NULL,
+	[Name] [nvarchar](500) NULL
+) ON [PRIMARY]
+WITH
+(
+DATA_COMPRESSION = PAGE
+)
+GO
+/****** Object:  Table [dbo].[MyJSON]    Script Date: 10/10/2026 9:34:50 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[MyJSON](
+	[ID] [int] NOT NULL,
+	[F1] [nvarchar](max) NULL
+) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
+WITH
+(
+DATA_COMPRESSION = PAGE
+)
+GO
+SET ANSI_PADDING ON
+GO
+/****** Object:  Index [IX_Logs_EncID_NationalCode_]    Script Date: 10/10/2026 9:34:50 AM ******/
+CREATE NONCLUSTERED INDEX [IX_Logs_EncID_NationalCode_] ON [dbo].[Logs]
+(
+	[EncID] ASC,
+	[NationalCode] ASC,
+	[LogType] ASC,
+	[ActionDate] ASC,
+	[UserPersID] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF, DATA_COMPRESSION = PAGE) ON [PRIMARY]
+GO
+ALTER TABLE [dbo].[Logs] ADD  CONSTRAINT [DF_Logs_LogType]  DEFAULT ((0)) FOR [LogType]
+GO
+/****** Object:  StoredProcedure [dbo].[spLogs]    Script Date: 10/10/2026 9:34:50 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE PROC [dbo].[spLogs]
+@EncID				INT=NULL 
+,@NationalCode		CHAR(10)=NULL
+,@LogType			INT=0
+,@L1				NVARCHAR(MAX)=null
+,@L2				NVARCHAR(MAX)=null
+,@UserPersID		INT=0
+
+AS 
+
+DECLARE @ActionDate CHAR(16)
+SELECT @ActionDate = SamanERP.dbo.SCurDateTime()
+
+  INSERT INTO [SamanLog].[dbo].[Logs]
+  ([EncID]
+      ,[NationalCode]
+      ,[LogType]
+      ,[L1]
+      ,[L2]
+	  ,UserPersID
+	  ,ActionDate
+	  )
+	  SELECT @EncID, @NationalCode, @LogType, @L1, @L2, @UserPersID, @ActionDate
+GO
+USE [master]
+GO
+ALTER DATABASE [SamanLog] SET  READ_WRITE 
+GO

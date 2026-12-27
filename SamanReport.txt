@@ -1,0 +1,1510 @@
+USE [master]
+GO
+/****** Object:  Database [SamanReport]    Script Date: 10/10/2026 9:36:35 AM ******/
+CREATE DATABASE [SamanReport]
+ CONTAINMENT = NONE
+ ON  PRIMARY 
+( NAME = N'SamanReport', FILENAME = N'C:\Program Files\Microsoft SQL Server\MSSQL16.MSSQLSERVER\MSSQL\DATA\SamanReport.mdf' , SIZE = 29888KB , MAXSIZE = UNLIMITED, FILEGROWTH = 65536KB )
+ LOG ON 
+( NAME = N'SamanReport_log', FILENAME = N'C:\Program Files\Microsoft SQL Server\MSSQL16.MSSQLSERVER\MSSQL\DATA\SamanReport_log.ldf' , SIZE = 69568KB , MAXSIZE = 2048GB , FILEGROWTH = 65536KB )
+ WITH CATALOG_COLLATION = DATABASE_DEFAULT, LEDGER = OFF
+GO
+ALTER DATABASE [SamanReport] SET COMPATIBILITY_LEVEL = 150
+GO
+IF (1 = FULLTEXTSERVICEPROPERTY('IsFullTextInstalled'))
+begin
+EXEC [SamanReport].[dbo].[sp_fulltext_database] @action = 'enable'
+end
+GO
+ALTER DATABASE [SamanReport] SET ANSI_NULL_DEFAULT OFF 
+GO
+ALTER DATABASE [SamanReport] SET ANSI_NULLS OFF 
+GO
+ALTER DATABASE [SamanReport] SET ANSI_PADDING OFF 
+GO
+ALTER DATABASE [SamanReport] SET ANSI_WARNINGS OFF 
+GO
+ALTER DATABASE [SamanReport] SET ARITHABORT OFF 
+GO
+ALTER DATABASE [SamanReport] SET AUTO_CLOSE OFF 
+GO
+ALTER DATABASE [SamanReport] SET AUTO_SHRINK OFF 
+GO
+ALTER DATABASE [SamanReport] SET AUTO_UPDATE_STATISTICS ON 
+GO
+ALTER DATABASE [SamanReport] SET CURSOR_CLOSE_ON_COMMIT OFF 
+GO
+ALTER DATABASE [SamanReport] SET CURSOR_DEFAULT  GLOBAL 
+GO
+ALTER DATABASE [SamanReport] SET CONCAT_NULL_YIELDS_NULL OFF 
+GO
+ALTER DATABASE [SamanReport] SET NUMERIC_ROUNDABORT OFF 
+GO
+ALTER DATABASE [SamanReport] SET QUOTED_IDENTIFIER OFF 
+GO
+ALTER DATABASE [SamanReport] SET RECURSIVE_TRIGGERS OFF 
+GO
+ALTER DATABASE [SamanReport] SET  DISABLE_BROKER 
+GO
+ALTER DATABASE [SamanReport] SET AUTO_UPDATE_STATISTICS_ASYNC OFF 
+GO
+ALTER DATABASE [SamanReport] SET DATE_CORRELATION_OPTIMIZATION OFF 
+GO
+ALTER DATABASE [SamanReport] SET TRUSTWORTHY OFF 
+GO
+ALTER DATABASE [SamanReport] SET ALLOW_SNAPSHOT_ISOLATION OFF 
+GO
+ALTER DATABASE [SamanReport] SET PARAMETERIZATION SIMPLE 
+GO
+ALTER DATABASE [SamanReport] SET READ_COMMITTED_SNAPSHOT OFF 
+GO
+ALTER DATABASE [SamanReport] SET HONOR_BROKER_PRIORITY OFF 
+GO
+ALTER DATABASE [SamanReport] SET RECOVERY FULL 
+GO
+ALTER DATABASE [SamanReport] SET  MULTI_USER 
+GO
+ALTER DATABASE [SamanReport] SET PAGE_VERIFY CHECKSUM  
+GO
+ALTER DATABASE [SamanReport] SET DB_CHAINING OFF 
+GO
+ALTER DATABASE [SamanReport] SET FILESTREAM( NON_TRANSACTED_ACCESS = OFF ) 
+GO
+ALTER DATABASE [SamanReport] SET TARGET_RECOVERY_TIME = 60 SECONDS 
+GO
+ALTER DATABASE [SamanReport] SET DELAYED_DURABILITY = DISABLED 
+GO
+ALTER DATABASE [SamanReport] SET ACCELERATED_DATABASE_RECOVERY = OFF  
+GO
+EXEC sys.sp_db_vardecimal_storage_format N'SamanReport', N'ON'
+GO
+ALTER DATABASE [SamanReport] SET QUERY_STORE = ON
+GO
+ALTER DATABASE [SamanReport] SET QUERY_STORE (OPERATION_MODE = READ_WRITE, CLEANUP_POLICY = (STALE_QUERY_THRESHOLD_DAYS = 30), DATA_FLUSH_INTERVAL_SECONDS = 900, INTERVAL_LENGTH_MINUTES = 60, MAX_STORAGE_SIZE_MB = 1000, QUERY_CAPTURE_MODE = AUTO, SIZE_BASED_CLEANUP_MODE = AUTO, MAX_PLANS_PER_QUERY = 200, WAIT_STATS_CAPTURE_MODE = ON)
+GO
+USE [SamanReport]
+GO
+/****** Object:  UserDefinedFunction [dbo].[DocSearchParagraph]    Script Date: 10/10/2026 9:36:35 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+
+
+CREATE FUNCTION [dbo].[DocSearchParagraph] (@PageID INT, @SearchText NVARCHAR(MAX), @SearchTitle NVARCHAR(MAX) )
+RETURNS BIT
+AS  
+BEGIN
+DECLARE @HasText BIT=0 
+
+
+DECLARE @Txt nvarchar(MAX)
+SELECT @Txt=txt
+
+FROM [SamanDC].[dbo].[DocReport]
+WHERE PageID=@PageID
+
+DECLARE @TitleIndex INT=0
+SELECT @TitleIndex =PATINDEX('%' + @SearchTitle + '%', @Txt) 
+SELECT @TitleIndex = @TitleIndex + LEN(@SearchTitle)
+
+SELECT @Txt = SUBSTRING(@Txt, @TitleIndex, 8000 )
+
+DECLARE @CharPos INT=0
+SELECT @CharPos = PATINDEX('%:%', @Txt)
+
+SET @Txt = SUBSTRING(@Txt, 0, @CharPos)
+
+DECLARE @TextFind	INT=0
+SET @TextFind = PATINDEX('%' + @SearchText + '%', @Txt) 
+
+SET @HasText = CASE WHEN @TextFind>0 THEN 1 ELSE 0 END 
+
+RETURN @HasText
+END
+GO
+/****** Object:  Table [dbo].[DicFile]    Script Date: 10/10/2026 9:36:35 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[DicFile](
+	[DicID] [int] NOT NULL,
+	[Dic] [varbinary](max) NULL,
+	[Name] [nvarchar](2000) NULL,
+	[UserPersID] [int] NOT NULL,
+	[ActionDate] [nchar](32) NULL,
+ CONSTRAINT [PK_DicFile] PRIMARY KEY CLUSTERED 
+(
+	[DicID] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, FILLFACTOR = 80, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF, DATA_COMPRESSION = PAGE) ON [PRIMARY]
+) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
+GO
+/****** Object:  View [dbo].[vDicFile]    Script Date: 10/10/2026 9:36:35 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE VIEW [dbo].[vDicFile]
+AS
+SELECT     DicID AS ID, Dic AS Doc, Name, UserPersID, ActionDate
+FROM        dbo.DicFile
+GO
+/****** Object:  View [dbo].[vADR]    Script Date: 10/10/2026 9:36:35 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE VIEW [dbo].[vADR]
+AS
+SELECT SamanHIS.dbo.ADR.ADID, SamanHIS.dbo.AD.Name AS ADName, SamanHIS.dbo.ADR.ID, SamanHIS.dbo.ADR.Name, SamanHIS.dbo.ADR.Explain, SamanHIS.dbo.ADR.isDisable, SamanHIS.dbo.ADR.Name2, SamanHIS.dbo.ADR.Name3, 
+                  SamanHIS.dbo.ADR.ParentADID, SamanHIS.dbo.ADR.ParentID, SamanHIS.dbo.ADR.GroupName, SamanHIS.dbo.ADR.GroupA, SamanHIS.dbo.ADR.SortID, SamanHIS.dbo.ADR.MapIDA
+FROM     SamanHIS.dbo.AD INNER JOIN
+                  SamanHIS.dbo.ADR ON SamanHIS.dbo.AD.ID = SamanHIS.dbo.ADR.ADID
+GO
+/****** Object:  View [dbo].[vReportFilterType]    Script Date: 10/10/2026 9:36:35 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE VIEW [dbo].[vReportFilterType]
+AS
+SELECT ID AS FilterID, Name AS FilterName, Name2 AS ControlName, ADID
+FROM     dbo.vADR
+WHERE  (ADName = 'ReportFilterType')
+GO
+/****** Object:  Table [dbo].[DocTemplate]    Script Date: 10/10/2026 9:36:35 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[DocTemplate](
+	[TemplateID] [int] NOT NULL,
+	[Doc] [varbinary](max) NULL,
+	[Name] [nvarchar](2000) NULL,
+	[UserPersID] [int] NOT NULL,
+	[ActionDate] [nchar](32) NULL,
+ CONSTRAINT [PK_DocTemplate] PRIMARY KEY CLUSTERED 
+(
+	[TemplateID] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, FILLFACTOR = 80, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF, DATA_COMPRESSION = PAGE) ON [PRIMARY]
+) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
+GO
+/****** Object:  View [dbo].[vDocTemplate]    Script Date: 10/10/2026 9:36:35 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE VIEW [dbo].[vDocTemplate]
+AS
+SELECT     TemplateID AS ID, Doc, Name, UserPersID, ActionDate
+FROM        dbo.DocTemplate
+GO
+/****** Object:  Table [dbo].[Report]    Script Date: 10/10/2026 9:36:35 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[Report](
+	[RepID] [int] NOT NULL,
+	[RepType] [tinyint] NOT NULL,
+	[Name] [nvarchar](4000) NULL,
+	[TSQL] [nvarchar](4000) NULL,
+	[PaperSize] [nvarchar](100) NULL,
+	[IsLandscape] [bit] NOT NULL,
+	[ParentID] [int] NOT NULL,
+	[RepCode] [nvarchar](10) NULL,
+	[IsRep] [bit] NOT NULL,
+ CONSTRAINT [PK_Report] PRIMARY KEY CLUSTERED 
+(
+	[RepID] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, FILLFACTOR = 80, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF, DATA_COMPRESSION = PAGE) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+/****** Object:  Table [dbo].[ReportFile]    Script Date: 10/10/2026 9:36:35 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[ReportFile](
+	[RepID] [int] NOT NULL,
+	[RptFile] [varbinary](max) NULL,
+	[FileName] [nvarchar](1000) NULL,
+	[UserPersID] [int] NOT NULL,
+	[ActionDate] [nchar](16) NULL,
+ CONSTRAINT [PK_ReportFile] PRIMARY KEY CLUSTERED 
+(
+	[RepID] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF, DATA_COMPRESSION = PAGE) ON [PRIMARY]
+) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
+GO
+/****** Object:  View [dbo].[vReport]    Script Date: 10/10/2026 9:36:35 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE VIEW [dbo].[vReport]
+AS
+SELECT        rep.RepID, rep.RepCode, rep.IsRep, rep.RepType,
+                             (SELECT        CenterName
+                                FROM            SamanERP.dbo.Setting) AS CenterName, rep.Name, rep.Name + ISNULL(N'-' + rep.RepCode, N'') AS FullName, rep.TSQL, rep.PaperSize, rep.IsLandscape, rep.ParentID, dbo.ReportFile.FileName, 
+                         dbo.ReportFile.RptFile
+FROM            dbo.Report AS rep LEFT OUTER JOIN
+                         dbo.ReportFile ON rep.RepID = dbo.ReportFile.RepID
+WHERE        (rep.ParentID >= 0)
+GO
+/****** Object:  Table [dbo].[ReportFilter]    Script Date: 10/10/2026 9:36:35 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[ReportFilter](
+	[RepID] [int] NOT NULL,
+	[RepFilterType] [int] NOT NULL,
+	[FilterOrder] [int] NOT NULL,
+ CONSTRAINT [PK_ReportFilter] PRIMARY KEY CLUSTERED 
+(
+	[RepID] ASC,
+	[RepFilterType] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF, DATA_COMPRESSION = PAGE) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+/****** Object:  View [dbo].[vReportFilter]    Script Date: 10/10/2026 9:36:35 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE VIEW [dbo].[vReportFilter]
+AS
+SELECT f.RepID, f.RepFilterType, f.FilterOrder, ' AND ' + FilterList.Explain AS RepFilter, FilterList.ParentID AS ControlType, FilterList.Name AS FilterName, FilterList.ID AS FilterID, FilterList.Name2 AS ControlName
+FROM     dbo.ReportFilter AS f INNER JOIN
+                  dbo.vADR AS FilterList ON FilterList.ID = f.RepFilterType
+WHERE  (FilterList.ADName = 'ReportFilterType')
+GO
+/****** Object:  Table [dbo].[AutoCorrect]    Script Date: 10/10/2026 9:36:35 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[AutoCorrect](
+	[ID] [int] IDENTITY(1,1) NOT FOR REPLICATION NOT NULL,
+	[ModID] [int] NOT NULL,
+	[BeforeText] [nvarchar](4000) NULL,
+	[AfterText] [nvarchar](4000) NULL,
+	[En] [int] NOT NULL,
+ CONSTRAINT [PK_1] PRIMARY KEY CLUSTERED 
+(
+	[ID] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, FILLFACTOR = 80, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF, DATA_COMPRESSION = PAGE) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+/****** Object:  Table [dbo].[DocFiles]    Script Date: 10/10/2026 9:36:35 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[DocFiles](
+	[ID] [int] IDENTITY(1,1) NOT FOR REPLICATION NOT NULL,
+	[Name] [nvarchar](50) NULL,
+	[ContentType] [nvarchar](50) NULL,
+	[Data] [nvarchar](max) NULL,
+	[DataText] [nvarchar](max) NULL,
+	[DataBinery] [varbinary](max) NULL,
+	[InsertDate] [nchar](16) NULL,
+ CONSTRAINT [PK_DocFiles] PRIMARY KEY CLUSTERED 
+(
+	[ID] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, FILLFACTOR = 80, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF, DATA_COMPRESSION = PAGE) ON [PRIMARY]
+) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
+GO
+/****** Object:  Table [dbo].[DocTemplateAccess]    Script Date: 10/10/2026 9:36:35 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[DocTemplateAccess](
+	[TemplateID] [int] NOT NULL,
+	[DepID] [int] NOT NULL,
+ CONSTRAINT [PK_DocTemplateAccess] PRIMARY KEY CLUSTERED 
+(
+	[TemplateID] ASC,
+	[DepID] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, FILLFACTOR = 80, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF, DATA_COMPRESSION = PAGE) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+/****** Object:  Table [dbo].[ReportApp]    Script Date: 10/10/2026 9:36:35 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[ReportApp](
+	[ModID] [int] NOT NULL,
+	[DepID] [int] NOT NULL,
+	[SortID] [int] NOT NULL,
+	[RepID] [int] NOT NULL,
+	[Name] [nvarchar](2000) NULL,
+	[IsDisable] [bit] NOT NULL,
+ CONSTRAINT [PK_ReportApp] PRIMARY KEY CLUSTERED 
+(
+	[ModID] ASC,
+	[DepID] ASC,
+	[SortID] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF, DATA_COMPRESSION = PAGE) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+/****** Object:  Table [dbo].[ReportQuery]    Script Date: 10/10/2026 9:36:35 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[ReportQuery](
+	[RepID] [int] NOT NULL,
+	[TableName] [nvarchar](200) NOT NULL,
+	[TSQL] [nvarchar](max) NULL,
+ CONSTRAINT [PK_ReportQuery] PRIMARY KEY CLUSTERED 
+(
+	[RepID] ASC,
+	[TableName] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF, DATA_COMPRESSION = PAGE) ON [PRIMARY]
+) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
+GO
+ALTER TABLE [dbo].[AutoCorrect] ADD  CONSTRAINT [DF_1_ModID]  DEFAULT ((0)) FOR [ModID]
+GO
+ALTER TABLE [dbo].[AutoCorrect] ADD  CONSTRAINT [DF_AutoCorrect_En]  DEFAULT ((1)) FOR [En]
+GO
+ALTER TABLE [dbo].[DicFile] ADD  CONSTRAINT [DF_DicFile_UserPersID]  DEFAULT ((0)) FOR [UserPersID]
+GO
+ALTER TABLE [dbo].[DocTemplate] ADD  CONSTRAINT [DF_DocTemplate_TemplateID]  DEFAULT ((0)) FOR [TemplateID]
+GO
+ALTER TABLE [dbo].[DocTemplate] ADD  CONSTRAINT [DF_DocTemplate_UserPersID]  DEFAULT ((0)) FOR [UserPersID]
+GO
+ALTER TABLE [dbo].[Report] ADD  CONSTRAINT [DF_Report_RepID]  DEFAULT ((0)) FOR [RepID]
+GO
+ALTER TABLE [dbo].[Report] ADD  CONSTRAINT [DF_Report_RepType]  DEFAULT ((0)) FOR [RepType]
+GO
+ALTER TABLE [dbo].[Report] ADD  CONSTRAINT [DF_Report_IsLandscape]  DEFAULT ((0)) FOR [IsLandscape]
+GO
+ALTER TABLE [dbo].[Report] ADD  CONSTRAINT [DF_Report_ParentID]  DEFAULT ((0)) FOR [ParentID]
+GO
+ALTER TABLE [dbo].[Report] ADD  CONSTRAINT [DF_Report_IsRep]  DEFAULT ((0)) FOR [IsRep]
+GO
+ALTER TABLE [dbo].[ReportApp] ADD  CONSTRAINT [DF_ReportApp_ModID]  DEFAULT ((0)) FOR [ModID]
+GO
+ALTER TABLE [dbo].[ReportApp] ADD  CONSTRAINT [DF_ReportApp_DepID]  DEFAULT ((0)) FOR [DepID]
+GO
+ALTER TABLE [dbo].[ReportApp] ADD  CONSTRAINT [DF_ReportApp_SortID]  DEFAULT ((0)) FOR [SortID]
+GO
+ALTER TABLE [dbo].[ReportApp] ADD  CONSTRAINT [DF_ReportApp_RepID]  DEFAULT ((0)) FOR [RepID]
+GO
+ALTER TABLE [dbo].[ReportApp] ADD  CONSTRAINT [DF_ReportApp_IsDisable]  DEFAULT ((0)) FOR [IsDisable]
+GO
+ALTER TABLE [dbo].[ReportFile] ADD  CONSTRAINT [DF_ReportFile_Id]  DEFAULT ((0)) FOR [RepID]
+GO
+ALTER TABLE [dbo].[ReportFile] ADD  CONSTRAINT [DF_ReportFile_UserPersID]  DEFAULT ((0)) FOR [UserPersID]
+GO
+ALTER TABLE [dbo].[ReportFilter] ADD  CONSTRAINT [DF_ReportFilter_RepID]  DEFAULT ((0)) FOR [RepID]
+GO
+ALTER TABLE [dbo].[ReportFilter] ADD  CONSTRAINT [DF_ReportFilter_RepFilterType]  DEFAULT ((0)) FOR [RepFilterType]
+GO
+ALTER TABLE [dbo].[ReportFilter] ADD  CONSTRAINT [DF_ReportFilter_FilterOrder]  DEFAULT ((0)) FOR [FilterOrder]
+GO
+ALTER TABLE [dbo].[ReportQuery] ADD  CONSTRAINT [DF_ReportQuery_RepID]  DEFAULT ((0)) FOR [RepID]
+GO
+/****** Object:  StoredProcedure [dbo].[spAutoCorrect]    Script Date: 10/10/2026 9:36:35 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+
+CREATE PROC [dbo].[spAutoCorrect]
+@CRUD			 INT,
+@ID				 INT=0,
+@CurrentLanguage INT=0,
+@ModID			 INT=0,
+@Replace		 NVARCHAR(MAX)=NULL,
+@With 		     NVARCHAR(MAX)=NULL
+
+AS 
+SET NOCOUNT ON 
+SET XACT_ABORT ON  
+
+BEGIN TRAN
+
+
+DECLARE @SCurdatetime nchar(16)
+SELECT @SCurdatetime=SamanHIS.dbo.SCurdatetime()
+
+
+IF(@CRUD = 1)
+BEGIN
+	SELECT * FROM SamanReport.dbo.AutoCorrect 
+	WHERE En = @CurrentLanguage
+END
+
+--Insert
+IF(@CRUD = 0) 
+BEGIN
+	INSERT INTO SamanReport.dbo.AutoCorrect 
+	(  ModID, En, BeforeText, AfterText) 
+	SELECT 
+	  @ModID, @CurrentLanguage, @Replace, @With 	 
+ENd
+
+--Edit
+IF(@CRUD = 2) 
+BEGIN
+	UPDATE SamanReport.dbo.AutoCorrect
+	SET BeforeText=@Replace, AfterText=@With
+	WHERE ID=@ID
+END
+
+
+--Del
+IF(@CRUD = 3) 
+BEGIN
+	DELETE FROM SamanReport.dbo.AutoCorrect WHERE ID=@ID
+END
+
+COMMIT
+GO
+/****** Object:  StoredProcedure [dbo].[spDocExpertSearch]    Script Date: 10/10/2026 9:36:35 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+
+CREATE PROC [dbo].[spDocExpertSearch]
+@StartDate			NCHAR(16)=NULL,
+@EndDate			NCHAR(16)=NULL,
+@DepID				INT=NULL,
+@SearchText			NVARCHAR(MAX)=NULL,
+@IsCaseSensitive	BIT=0,
+@SearchTitle		NVARCHAR(MAX)=NULL,
+@EncID				nvarchar(20)=NULL ,
+@FirstName			NVARCHAR(MAX)=NULL ,
+@LastName			NVARCHAR(MAX)=NULL ,
+@NationalCode		NCHAR(10)=NULL,
+@DrID				INT = NULL,
+@EncService			INT=NULL,
+@ChiefComplaint		INT=NULL,
+@Question			INT=NULL
+
+AS 
+
+SET NOCOUNT ON 
+SET XACT_ABORT ON  
+
+SELECT
+@SearchText=REPLACE(@SearchText,' ' , ''),
+@SearchTitle=REPLACE(@SearchTitle,' ' , ''),
+@NationalCode=REPLACE(@NationalCode,' ' , ''),
+@EncID=REPLACE(@EncID,' ' , ''),
+@DrID=REPLACE(@DrID,' ' , ''),
+@EncService=REPLACE(@EncService,' ' , ''),
+@ChiefComplaint=REPLACE(@ChiefComplaint,' ' , ''),
+@Question=REPLACE(@Question,' ' , '')
+
+SELECT 
+@SearchText=CASE WHEN LEN(@SearchText)=0 THEN NULL ELSE @SearchText END,
+@SearchTitle=CASE WHEN LEN(@SearchTitle)=0 THEN NULL ELSE @SearchTitle END,
+@NationalCode=CASE WHEN LEN(@NationalCode)=0 THEN NULL ELSE @NationalCode END,
+@EncID=CASE WHEN LEN(@EncID)=0 THEN NULL ELSE @EncID END,
+@DrID=CASE WHEN @DrID=0 THEN NULL ELSE @DrID END,
+@EncService=CASE WHEN @EncService=0 THEN NULL ELSE @EncService END,
+@ChiefComplaint=CASE WHEN @ChiefComplaint=0 THEN NULL ELSE @ChiefComplaint END,
+@Question=CASE WHEN @Question=0 THEN NULL ELSE @Question END
+
+
+
+
+DECLARE @TPage	TABLE (RowNum INT, PageID INT, HasResult BIT DEFAULT(1))
+INSERT INTO @TPage (RowNum,PageID)
+SELECT 
+ROW_NUMBER() OVER (ORDER BY (SELECT NULL)) RowNum, 
+p.PageID
+FROM SamanHIS.dbo.vEncFullName e
+INNER JOIN SamanHIS.dbo.Page p ON p.EncID=e.EncID
+INNER JOIN SamanHIS.dbo.FormPet f ON f.PageID = p.PageID
+
+
+WHERE 1=1
+AND p.DepID=@DepID
+AND p.Date BETWEEN @StartDate AND @EndDate
+
+AND (e.EncID = @EncID OR @EncID IS NULL)
+AND (e.FirstName LIKE '%' + @FirstName + '%'  OR @FirstName IS NULL)
+AND (e.LastName LIKE '%' + @LastName + '%'  OR @LastName IS NULL)
+AND (e.NationalCode LIKE '%' + @NationalCode + '%'  OR @NationalCode IS NULL)
+AND (e.DrID = @DrID OR @DrID IS NULL)
+AND (e.EncService = @EncService OR @EncService IS NULL)
+AND (e.ChiefComplaint = @ChiefComplaint OR @ChiefComplaint IS NULL)
+AND (f.Question = @Question OR @Question IS NULL)
+
+--OPTION (RECOMPILE)
+
+
+IF(@SearchText IS NOT NULL)
+BEGIN
+	DELETE FROM @TPage
+	WHERE PageID NOT in
+	(
+	SELECT tp.PageID
+	FROM @TPage tp
+	INNER JOIN SamanDC.dbo.DocReport doc ON doc.PageID=tp.PageID
+	WHERE 1=1
+	AND Txt LIKE '%' + @SearchText + '%'
+	)
+END
+
+
+IF(@SearchTitle IS NOT NULL)
+BEGIN
+	DECLARE @CursorPageID INT
+ 
+	DECLARE CUR_PAGE CURSOR FAST_FORWARD FOR
+		SELECT PageID
+		FROM   @TPage
+		ORDER BY PageID
+ 
+	OPEN CUR_PAGE
+	FETCH NEXT FROM CUR_PAGE INTO @CursorPageID
+ 
+	WHILE @@FETCH_STATUS = 0
+	BEGIN
+	   UPDATE @TPage
+	   SET HasResult = SamanReport.dbo.DocSearchParagraph(@CursorPageID, @SearchText, @SearchTitle)
+	   WHERE PageID = @CursorPageID;
+
+	   FETCH NEXT FROM CUR_PAGE INTO @CursorPageID
+	END
+	CLOSE CUR_PAGE
+	DEALLOCATE CUR_PAGE
+
+END
+
+DELETE  FROM @TPage WHERE HasResult=0
+
+SELECT e.EncID,
+       e.FullName,
+       e.StartDate,
+       e.EndDate,
+       e.DepName,
+       e.DrName,
+       e.RefDrName,
+       e.ChiefComplaintName,
+       e.EncServiceName,
+       e.IsEmerg,
+       e.Age,
+       e.GenderName,
+       p.PageID,
+       p.PageCode,
+       p.ModID,
+       p.DepID,
+       p.WardID,
+       p.Date,
+       p.Dr2ID,
+	   f.QuestionName
+FROM SamanHIS.dbo.vEncFullName e
+INNER JOIN SamanHIS.dbo.Page p ON p.EncID=e.EncID
+INNER JOIN SamanHIS.dbo.vFormPet f ON f.EncID=e.EncID
+INNER JOIN 
+	(SELECT PageID FROM SamanDC.dbo.DocReport
+	) doc ON doc.PageID=p.PageID
+INNER JOIN @TPage tp ON tp.PageID= p.PageID
+GO
+/****** Object:  StoredProcedure [dbo].[spReport]    Script Date: 10/10/2026 9:36:35 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+
+
+CREATE  PROC [dbo].[spReport] 
+@CRUD				INT=0,
+@FuncType			INT=0,
+
+@RepID				INT=0,
+@PersID			INT=0
+
+AS 
+
+SET NOCOUNT OFF;
+
+DECLARE @SCurdatetime NCHAR(16);
+SELECT @SCurdatetime=SamanERP.dbo.SCurdatetime();
+
+
+--FuncType = 1----سوابق مراجعه
+IF(@CRUD = 1 AND @FuncType = 1)
+BEGIN
+
+	SELECT [RepID]
+		,[TableName]
+		,[TSQL]
+	FROM [SamanReport].[dbo].[ReportQuery]
+	WHERE RepID = @RepID
+
+END
+--END--FuncType = 1----
+
+--FuncType = 2----لیست گزارشات
+IF(@CRUD = 1 AND @FuncType = 2)
+BEGIN
+
+	SELECT r.*
+    FROM SamanReport.dbo.vReport r
+    inner JOIN SamanHIS.dbo.SACUserPermissionReport sacr ON sacr.RepID= r.RepID
+    inner JOIN 
+
+    (	
+
+    SELECT sacr.PersID, r.RepID
+	        FROM SamanReport.dbo.vReport r
+	    inner JOIN SamanHIS.dbo.SACUserPermissionReport sacr ON sacr.RepID= r.RepID
+    GROUP BY sacr.PersID, r.RepID
+    UNION ALL
+    SELECT @PersID,0
+
+    ) p ON p.RepID=r.ParentID AND p.PersID=sacr.PersID
+    WHERE sacr.PersID=@PersID
+
+END
+--END--FuncType = 2----
+
+--FuncType = 3----لود فیلتر گزارش
+IF(@CRUD = 1 AND @FuncType = 3 AND @RepID>0)
+BEGIN
+
+  SELECT *
+    FROM SamanReport.dbo.vReportFilter
+    WHERE 1=1
+    --AND IsRep=1
+    AND RepID=@RepID
+END
+--END--FuncType = 3----
+
+--FuncType = 4----لود فایل گزارش 
+IF(@CRUD = 1 AND @FuncType = 4)
+BEGIN
+
+  SELECT  RepID
+		 ,RptFile
+		 ,FileName
+		 ,UserPersID
+		 ,ActionDate
+  FROM SamanReport.dbo.ReportFile
+END
+--END--FuncType = 4----
+
+--FuncType = 5----لود لیست گزارشات 
+IF(@CRUD = 1 AND @FuncType = 5)
+BEGIN
+
+SELECT *
+	FROM SamanReport.dbo.vReport
+	WHERE 1=1
+	AND IsRep=1
+	AND RepID>0
+	END
+
+--END--FuncType = 5----
+GO
+/****** Object:  StoredProcedure [dbo].[spRunTSQL]    Script Date: 10/10/2026 9:36:35 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+
+CREATE PROCEDURE [dbo].[spRunTSQL]
+@RepType		INT=0,
+@Date1			CHAR(16)=NULL,
+@Date2			CHAR(16)=NULL,
+@Year           INT = NULL,
+@Mon			INT = NULL,
+
+@TSQL			NVARCHAR(MAX)
+
+AS
+
+SELECT @TSQL = REPLACE(@TSQL, '@Date1','''' + @Date1 + '''')
+SELECT @TSQL = REPLACE(@TSQL, '@Date2','''' + @Date2 + '''')
+
+SELECT @TSQL = REPLACE(@TSQL, '@Year', + @Year )
+SELECT @TSQL = REPLACE(@TSQL, '@Mon', + @Mon)
+
+
+IF(@RepType = 1)
+BEGIN
+	SET @TSQL = REPLACE(@TSQL,'','''')
+	EXEC(@TSQL)
+END
+
+IF(@RepType = 3)
+BEGIN
+	SET @TSQL = REPLACE(@TSQL,'','''')
+	EXEC(@TSQL)
+END
+GO
+EXEC [SamanReport].sys.sp_addextendedproperty @name=N'Center', @value=N'Dev' 
+GO
+EXEC sys.sp_addextendedproperty @name=N'MS_DiagramPane1', @value=N'[0E232FF0-B466-11cf-A24F-00AA00A3EFFF, 1.00]
+Begin DesignProperties = 
+   Begin PaneConfigurations = 
+      Begin PaneConfiguration = 0
+         NumPanes = 4
+         Configuration = "(H (1[40] 4[20] 2[20] 3) )"
+      End
+      Begin PaneConfiguration = 1
+         NumPanes = 3
+         Configuration = "(H (1 [50] 4 [25] 3))"
+      End
+      Begin PaneConfiguration = 2
+         NumPanes = 3
+         Configuration = "(H (1 [50] 2 [25] 3))"
+      End
+      Begin PaneConfiguration = 3
+         NumPanes = 3
+         Configuration = "(H (4 [30] 2 [40] 3))"
+      End
+      Begin PaneConfiguration = 4
+         NumPanes = 2
+         Configuration = "(H (1 [56] 3))"
+      End
+      Begin PaneConfiguration = 5
+         NumPanes = 2
+         Configuration = "(H (2 [66] 3))"
+      End
+      Begin PaneConfiguration = 6
+         NumPanes = 2
+         Configuration = "(H (4 [50] 3))"
+      End
+      Begin PaneConfiguration = 7
+         NumPanes = 1
+         Configuration = "(V (3))"
+      End
+      Begin PaneConfiguration = 8
+         NumPanes = 3
+         Configuration = "(H (1[56] 4[18] 2) )"
+      End
+      Begin PaneConfiguration = 9
+         NumPanes = 2
+         Configuration = "(H (1 [75] 4))"
+      End
+      Begin PaneConfiguration = 10
+         NumPanes = 2
+         Configuration = "(H (1[66] 2) )"
+      End
+      Begin PaneConfiguration = 11
+         NumPanes = 2
+         Configuration = "(H (4 [60] 2))"
+      End
+      Begin PaneConfiguration = 12
+         NumPanes = 1
+         Configuration = "(H (1) )"
+      End
+      Begin PaneConfiguration = 13
+         NumPanes = 1
+         Configuration = "(V (4))"
+      End
+      Begin PaneConfiguration = 14
+         NumPanes = 1
+         Configuration = "(V (2))"
+      End
+      ActivePaneConfig = 0
+   End
+   Begin DiagramPane = 
+      Begin Origin = 
+         Top = 0
+         Left = 0
+      End
+      Begin Tables = 
+         Begin Table = "AD (SamanHIS.dbo)"
+            Begin Extent = 
+               Top = 7
+               Left = 48
+               Bottom = 170
+               Right = 243
+            End
+            DisplayFlags = 280
+            TopColumn = 0
+         End
+         Begin Table = "ADR (SamanHIS.dbo)"
+            Begin Extent = 
+               Top = 7
+               Left = 291
+               Bottom = 170
+               Right = 485
+            End
+            DisplayFlags = 280
+            TopColumn = 0
+         End
+      End
+   End
+   Begin SQLPane = 
+   End
+   Begin DataPane = 
+      Begin ParameterDefaults = ""
+      End
+      Begin ColumnWidths = 9
+         Width = 284
+         Width = 1200
+         Width = 1200
+         Width = 1200
+         Width = 1200
+         Width = 1200
+         Width = 1200
+         Width = 1200
+         Width = 1200
+      End
+   End
+   Begin CriteriaPane = 
+      Begin ColumnWidths = 11
+         Column = 1440
+         Alias = 900
+         Table = 1170
+         Output = 720
+         Append = 1400
+         NewValue = 1170
+         SortType = 1350
+         SortOrder = 1410
+         GroupBy = 1350
+         Filter = 1350
+         Or = 1350
+         Or = 1350
+         Or = 1350
+      End
+   End
+End
+' , @level0type=N'SCHEMA',@level0name=N'dbo', @level1type=N'VIEW',@level1name=N'vADR'
+GO
+EXEC sys.sp_addextendedproperty @name=N'MS_DiagramPaneCount', @value=1 , @level0type=N'SCHEMA',@level0name=N'dbo', @level1type=N'VIEW',@level1name=N'vADR'
+GO
+EXEC sys.sp_addextendedproperty @name=N'MS_DiagramPane1', @value=N'[0E232FF0-B466-11cf-A24F-00AA00A3EFFF, 1.00]
+Begin DesignProperties = 
+   Begin PaneConfigurations = 
+      Begin PaneConfiguration = 0
+         NumPanes = 4
+         Configuration = "(H (1[40] 4[20] 2[20] 3) )"
+      End
+      Begin PaneConfiguration = 1
+         NumPanes = 3
+         Configuration = "(H (1 [50] 4 [25] 3))"
+      End
+      Begin PaneConfiguration = 2
+         NumPanes = 3
+         Configuration = "(H (1 [50] 2 [25] 3))"
+      End
+      Begin PaneConfiguration = 3
+         NumPanes = 3
+         Configuration = "(H (4 [30] 2 [40] 3))"
+      End
+      Begin PaneConfiguration = 4
+         NumPanes = 2
+         Configuration = "(H (1 [56] 3))"
+      End
+      Begin PaneConfiguration = 5
+         NumPanes = 2
+         Configuration = "(H (2 [66] 3))"
+      End
+      Begin PaneConfiguration = 6
+         NumPanes = 2
+         Configuration = "(H (4 [50] 3))"
+      End
+      Begin PaneConfiguration = 7
+         NumPanes = 1
+         Configuration = "(V (3))"
+      End
+      Begin PaneConfiguration = 8
+         NumPanes = 3
+         Configuration = "(H (1[56] 4[18] 2) )"
+      End
+      Begin PaneConfiguration = 9
+         NumPanes = 2
+         Configuration = "(H (1 [75] 4))"
+      End
+      Begin PaneConfiguration = 10
+         NumPanes = 2
+         Configuration = "(H (1[66] 2) )"
+      End
+      Begin PaneConfiguration = 11
+         NumPanes = 2
+         Configuration = "(H (4 [60] 2))"
+      End
+      Begin PaneConfiguration = 12
+         NumPanes = 1
+         Configuration = "(H (1) )"
+      End
+      Begin PaneConfiguration = 13
+         NumPanes = 1
+         Configuration = "(V (4))"
+      End
+      Begin PaneConfiguration = 14
+         NumPanes = 1
+         Configuration = "(V (2))"
+      End
+      ActivePaneConfig = 0
+   End
+   Begin DiagramPane = 
+      Begin Origin = 
+         Top = 0
+         Left = 0
+      End
+      Begin Tables = 
+         Begin Table = "DicFile"
+            Begin Extent = 
+               Top = 22
+               Left = 76
+               Bottom = 290
+               Right = 270
+            End
+            DisplayFlags = 280
+            TopColumn = 0
+         End
+      End
+   End
+   Begin SQLPane = 
+   End
+   Begin DataPane = 
+      Begin ParameterDefaults = ""
+      End
+      Begin ColumnWidths = 9
+         Width = 284
+         Width = 1200
+         Width = 1200
+         Width = 1200
+         Width = 1200
+         Width = 1200
+         Width = 1200
+         Width = 1200
+         Width = 1200
+      End
+   End
+   Begin CriteriaPane = 
+      Begin ColumnWidths = 11
+         Column = 1440
+         Alias = 900
+         Table = 1176
+         Output = 720
+         Append = 1400
+         NewValue = 1170
+         SortType = 1356
+         SortOrder = 1416
+         GroupBy = 1350
+         Filter = 1356
+         Or = 1350
+         Or = 1350
+         Or = 1350
+      End
+   End
+End
+' , @level0type=N'SCHEMA',@level0name=N'dbo', @level1type=N'VIEW',@level1name=N'vDicFile'
+GO
+EXEC sys.sp_addextendedproperty @name=N'MS_DiagramPaneCount', @value=1 , @level0type=N'SCHEMA',@level0name=N'dbo', @level1type=N'VIEW',@level1name=N'vDicFile'
+GO
+EXEC sys.sp_addextendedproperty @name=N'MS_DiagramPane1', @value=N'[0E232FF0-B466-11cf-A24F-00AA00A3EFFF, 1.00]
+Begin DesignProperties = 
+   Begin PaneConfigurations = 
+      Begin PaneConfiguration = 0
+         NumPanes = 4
+         Configuration = "(H (1[40] 4[20] 2[20] 3) )"
+      End
+      Begin PaneConfiguration = 1
+         NumPanes = 3
+         Configuration = "(H (1 [50] 4 [25] 3))"
+      End
+      Begin PaneConfiguration = 2
+         NumPanes = 3
+         Configuration = "(H (1 [50] 2 [25] 3))"
+      End
+      Begin PaneConfiguration = 3
+         NumPanes = 3
+         Configuration = "(H (4 [30] 2 [40] 3))"
+      End
+      Begin PaneConfiguration = 4
+         NumPanes = 2
+         Configuration = "(H (1 [56] 3))"
+      End
+      Begin PaneConfiguration = 5
+         NumPanes = 2
+         Configuration = "(H (2 [66] 3))"
+      End
+      Begin PaneConfiguration = 6
+         NumPanes = 2
+         Configuration = "(H (4 [50] 3))"
+      End
+      Begin PaneConfiguration = 7
+         NumPanes = 1
+         Configuration = "(V (3))"
+      End
+      Begin PaneConfiguration = 8
+         NumPanes = 3
+         Configuration = "(H (1[56] 4[18] 2) )"
+      End
+      Begin PaneConfiguration = 9
+         NumPanes = 2
+         Configuration = "(H (1 [75] 4))"
+      End
+      Begin PaneConfiguration = 10
+         NumPanes = 2
+         Configuration = "(H (1[66] 2) )"
+      End
+      Begin PaneConfiguration = 11
+         NumPanes = 2
+         Configuration = "(H (4 [60] 2))"
+      End
+      Begin PaneConfiguration = 12
+         NumPanes = 1
+         Configuration = "(H (1) )"
+      End
+      Begin PaneConfiguration = 13
+         NumPanes = 1
+         Configuration = "(V (4))"
+      End
+      Begin PaneConfiguration = 14
+         NumPanes = 1
+         Configuration = "(V (2))"
+      End
+      ActivePaneConfig = 0
+   End
+   Begin DiagramPane = 
+      Begin Origin = 
+         Top = 0
+         Left = 0
+      End
+      Begin Tables = 
+         Begin Table = "DocTemplate"
+            Begin Extent = 
+               Top = 7
+               Left = 48
+               Bottom = 310
+               Right = 242
+            End
+            DisplayFlags = 280
+            TopColumn = 0
+         End
+      End
+   End
+   Begin SQLPane = 
+   End
+   Begin DataPane = 
+      Begin ParameterDefaults = ""
+      End
+   End
+   Begin CriteriaPane = 
+      Begin ColumnWidths = 11
+         Column = 1440
+         Alias = 900
+         Table = 1176
+         Output = 720
+         Append = 1400
+         NewValue = 1170
+         SortType = 1356
+         SortOrder = 1416
+         GroupBy = 1350
+         Filter = 1356
+         Or = 1350
+         Or = 1350
+         Or = 1350
+      End
+   End
+End
+' , @level0type=N'SCHEMA',@level0name=N'dbo', @level1type=N'VIEW',@level1name=N'vDocTemplate'
+GO
+EXEC sys.sp_addextendedproperty @name=N'MS_DiagramPaneCount', @value=1 , @level0type=N'SCHEMA',@level0name=N'dbo', @level1type=N'VIEW',@level1name=N'vDocTemplate'
+GO
+EXEC sys.sp_addextendedproperty @name=N'MS_DiagramPane1', @value=N'[0E232FF0-B466-11cf-A24F-00AA00A3EFFF, 1.00]
+Begin DesignProperties = 
+   Begin PaneConfigurations = 
+      Begin PaneConfiguration = 0
+         NumPanes = 4
+         Configuration = "(H (1[43] 4[24] 2[12] 3) )"
+      End
+      Begin PaneConfiguration = 1
+         NumPanes = 3
+         Configuration = "(H (1 [50] 4 [25] 3))"
+      End
+      Begin PaneConfiguration = 2
+         NumPanes = 3
+         Configuration = "(H (1 [50] 2 [25] 3))"
+      End
+      Begin PaneConfiguration = 3
+         NumPanes = 3
+         Configuration = "(H (4 [30] 2 [40] 3))"
+      End
+      Begin PaneConfiguration = 4
+         NumPanes = 2
+         Configuration = "(H (1 [56] 3))"
+      End
+      Begin PaneConfiguration = 5
+         NumPanes = 2
+         Configuration = "(H (2 [66] 3))"
+      End
+      Begin PaneConfiguration = 6
+         NumPanes = 2
+         Configuration = "(H (4 [50] 3))"
+      End
+      Begin PaneConfiguration = 7
+         NumPanes = 1
+         Configuration = "(V (3))"
+      End
+      Begin PaneConfiguration = 8
+         NumPanes = 3
+         Configuration = "(H (1[56] 4[18] 2) )"
+      End
+      Begin PaneConfiguration = 9
+         NumPanes = 2
+         Configuration = "(H (1 [75] 4))"
+      End
+      Begin PaneConfiguration = 10
+         NumPanes = 2
+         Configuration = "(H (1[66] 2) )"
+      End
+      Begin PaneConfiguration = 11
+         NumPanes = 2
+         Configuration = "(H (4 [60] 2))"
+      End
+      Begin PaneConfiguration = 12
+         NumPanes = 1
+         Configuration = "(H (1) )"
+      End
+      Begin PaneConfiguration = 13
+         NumPanes = 1
+         Configuration = "(V (4))"
+      End
+      Begin PaneConfiguration = 14
+         NumPanes = 1
+         Configuration = "(V (2))"
+      End
+      ActivePaneConfig = 0
+   End
+   Begin DiagramPane = 
+      Begin Origin = 
+         Top = 0
+         Left = 0
+      End
+      Begin Tables = 
+         Begin Table = "rep"
+            Begin Extent = 
+               Top = 7
+               Left = 48
+               Bottom = 295
+               Right = 242
+            End
+            DisplayFlags = 280
+            TopColumn = 1
+         End
+         Begin Table = "ReportFile"
+            Begin Extent = 
+               Top = 6
+               Left = 280
+               Bottom = 287
+               Right = 450
+            End
+            DisplayFlags = 280
+            TopColumn = 0
+         End
+      End
+   End
+   Begin SQLPane = 
+   End
+   Begin DataPane = 
+      Begin ParameterDefaults = ""
+      End
+      Begin ColumnWidths = 15
+         Width = 284
+         Width = 1200
+         Width = 1200
+         Width = 1200
+         Width = 1200
+         Width = 2310
+         Width = 2250
+         Width = 3120
+         Width = 1200
+         Width = 1200
+         Width = 1200
+         Width = 1200
+         Width = 1500
+         Width = 1500
+         Width = 1500
+      End
+   End
+   Begin CriteriaPane = 
+      Begin ColumnWidths = 11
+         Column = 3435
+         Alias = 1905
+         Table = 1170
+         Output = 720
+         Append = 1400
+         NewValue = 1170
+         SortType = 1350
+         SortOrder = 1410
+         GroupBy = 1350
+         Filter = 1350
+         Or = 1350
+         Or = 1350
+         Or = 1350
+      End
+   End
+End
+' , @level0type=N'SCHEMA',@level0name=N'dbo', @level1type=N'VIEW',@level1name=N'vReport'
+GO
+EXEC sys.sp_addextendedproperty @name=N'MS_DiagramPaneCount', @value=1 , @level0type=N'SCHEMA',@level0name=N'dbo', @level1type=N'VIEW',@level1name=N'vReport'
+GO
+EXEC sys.sp_addextendedproperty @name=N'MS_DiagramPane1', @value=N'[0E232FF0-B466-11cf-A24F-00AA00A3EFFF, 1.00]
+Begin DesignProperties = 
+   Begin PaneConfigurations = 
+      Begin PaneConfiguration = 0
+         NumPanes = 4
+         Configuration = "(H (1[40] 4[20] 2[20] 3) )"
+      End
+      Begin PaneConfiguration = 1
+         NumPanes = 3
+         Configuration = "(H (1 [50] 4 [25] 3))"
+      End
+      Begin PaneConfiguration = 2
+         NumPanes = 3
+         Configuration = "(H (1 [50] 2 [25] 3))"
+      End
+      Begin PaneConfiguration = 3
+         NumPanes = 3
+         Configuration = "(H (4 [30] 2 [40] 3))"
+      End
+      Begin PaneConfiguration = 4
+         NumPanes = 2
+         Configuration = "(H (1 [56] 3))"
+      End
+      Begin PaneConfiguration = 5
+         NumPanes = 2
+         Configuration = "(H (2 [66] 3))"
+      End
+      Begin PaneConfiguration = 6
+         NumPanes = 2
+         Configuration = "(H (4 [50] 3))"
+      End
+      Begin PaneConfiguration = 7
+         NumPanes = 1
+         Configuration = "(V (3))"
+      End
+      Begin PaneConfiguration = 8
+         NumPanes = 3
+         Configuration = "(H (1[56] 4[18] 2) )"
+      End
+      Begin PaneConfiguration = 9
+         NumPanes = 2
+         Configuration = "(H (1 [75] 4))"
+      End
+      Begin PaneConfiguration = 10
+         NumPanes = 2
+         Configuration = "(H (1[66] 2) )"
+      End
+      Begin PaneConfiguration = 11
+         NumPanes = 2
+         Configuration = "(H (4 [60] 2))"
+      End
+      Begin PaneConfiguration = 12
+         NumPanes = 1
+         Configuration = "(H (1) )"
+      End
+      Begin PaneConfiguration = 13
+         NumPanes = 1
+         Configuration = "(V (4))"
+      End
+      Begin PaneConfiguration = 14
+         NumPanes = 1
+         Configuration = "(V (2))"
+      End
+      ActivePaneConfig = 0
+   End
+   Begin DiagramPane = 
+      Begin Origin = 
+         Top = 0
+         Left = 0
+      End
+      Begin Tables = 
+         Begin Table = "f"
+            Begin Extent = 
+               Top = 7
+               Left = 48
+               Bottom = 148
+               Right = 242
+            End
+            DisplayFlags = 280
+            TopColumn = 0
+         End
+         Begin Table = "FilterList"
+            Begin Extent = 
+               Top = 7
+               Left = 290
+               Bottom = 309
+               Right = 484
+            End
+            DisplayFlags = 280
+            TopColumn = 2
+         End
+      End
+   End
+   Begin SQLPane = 
+   End
+   Begin DataPane = 
+      Begin ParameterDefaults = ""
+      End
+      Begin ColumnWidths = 9
+         Width = 284
+         Width = 1200
+         Width = 1200
+         Width = 1200
+         Width = 1200
+         Width = 1200
+         Width = 1200
+         Width = 1200
+         Width = 1200
+      End
+   End
+   Begin CriteriaPane = 
+      Begin ColumnWidths = 11
+         Column = 3708
+         Alias = 2892
+         Table = 1176
+         Output = 720
+         Append = 1400
+         NewValue = 1170
+         SortType = 1356
+         SortOrder = 1416
+         GroupBy = 1350
+         Filter = 1356
+         Or = 1350
+         Or = 1350
+         Or = 1350
+      End
+   End
+End
+' , @level0type=N'SCHEMA',@level0name=N'dbo', @level1type=N'VIEW',@level1name=N'vReportFilter'
+GO
+EXEC sys.sp_addextendedproperty @name=N'MS_DiagramPaneCount', @value=1 , @level0type=N'SCHEMA',@level0name=N'dbo', @level1type=N'VIEW',@level1name=N'vReportFilter'
+GO
+EXEC sys.sp_addextendedproperty @name=N'MS_DiagramPane1', @value=N'[0E232FF0-B466-11cf-A24F-00AA00A3EFFF, 1.00]
+Begin DesignProperties = 
+   Begin PaneConfigurations = 
+      Begin PaneConfiguration = 0
+         NumPanes = 4
+         Configuration = "(H (1[40] 4[20] 2[20] 3) )"
+      End
+      Begin PaneConfiguration = 1
+         NumPanes = 3
+         Configuration = "(H (1 [50] 4 [25] 3))"
+      End
+      Begin PaneConfiguration = 2
+         NumPanes = 3
+         Configuration = "(H (1 [50] 2 [25] 3))"
+      End
+      Begin PaneConfiguration = 3
+         NumPanes = 3
+         Configuration = "(H (4 [30] 2 [40] 3))"
+      End
+      Begin PaneConfiguration = 4
+         NumPanes = 2
+         Configuration = "(H (1 [56] 3))"
+      End
+      Begin PaneConfiguration = 5
+         NumPanes = 2
+         Configuration = "(H (2 [66] 3))"
+      End
+      Begin PaneConfiguration = 6
+         NumPanes = 2
+         Configuration = "(H (4 [50] 3))"
+      End
+      Begin PaneConfiguration = 7
+         NumPanes = 1
+         Configuration = "(V (3))"
+      End
+      Begin PaneConfiguration = 8
+         NumPanes = 3
+         Configuration = "(H (1[56] 4[18] 2) )"
+      End
+      Begin PaneConfiguration = 9
+         NumPanes = 2
+         Configuration = "(H (1 [75] 4))"
+      End
+      Begin PaneConfiguration = 10
+         NumPanes = 2
+         Configuration = "(H (1[66] 2) )"
+      End
+      Begin PaneConfiguration = 11
+         NumPanes = 2
+         Configuration = "(H (4 [60] 2))"
+      End
+      Begin PaneConfiguration = 12
+         NumPanes = 1
+         Configuration = "(H (1) )"
+      End
+      Begin PaneConfiguration = 13
+         NumPanes = 1
+         Configuration = "(V (4))"
+      End
+      Begin PaneConfiguration = 14
+         NumPanes = 1
+         Configuration = "(V (2))"
+      End
+      ActivePaneConfig = 0
+   End
+   Begin DiagramPane = 
+      Begin Origin = 
+         Top = 0
+         Left = 0
+      End
+      Begin Tables = 
+         Begin Table = "vADR"
+            Begin Extent = 
+               Top = 6
+               Left = 38
+               Bottom = 136
+               Right = 208
+            End
+            DisplayFlags = 280
+            TopColumn = 0
+         End
+      End
+   End
+   Begin SQLPane = 
+   End
+   Begin DataPane = 
+      Begin ParameterDefaults = ""
+      End
+      Begin ColumnWidths = 9
+         Width = 284
+         Width = 1500
+         Width = 1500
+         Width = 1500
+         Width = 1500
+         Width = 1500
+         Width = 1500
+         Width = 1500
+         Width = 1500
+      End
+   End
+   Begin CriteriaPane = 
+      Begin ColumnWidths = 11
+         Column = 1440
+         Alias = 900
+         Table = 1176
+         Output = 720
+         Append = 1400
+         NewValue = 1170
+         SortType = 1356
+         SortOrder = 1416
+         GroupBy = 1350
+         Filter = 1356
+         Or = 1350
+         Or = 1350
+         Or = 1350
+      End
+   End
+End
+' , @level0type=N'SCHEMA',@level0name=N'dbo', @level1type=N'VIEW',@level1name=N'vReportFilterType'
+GO
+EXEC sys.sp_addextendedproperty @name=N'MS_DiagramPaneCount', @value=1 , @level0type=N'SCHEMA',@level0name=N'dbo', @level1type=N'VIEW',@level1name=N'vReportFilterType'
+GO
+USE [master]
+GO
+ALTER DATABASE [SamanReport] SET  READ_WRITE 
+GO
