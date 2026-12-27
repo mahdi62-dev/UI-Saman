@@ -1,0 +1,282 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<div class="d-flex flex-wrap align-items-center gap-2 mt-2 mb-2" dir="rtl">
+    @if (!_IsRecording)
+    {
+        <DxButton Text="🎙 فارسی" RenderStyle="ButtonRenderStyle.Secondary" Click="StartPersianRecordingAsync" Enabled="@(!_IsProcessing)" />
+        <DxButton Text="🎙 English" RenderStyle="ButtonRenderStyle.Secondary" Click="StartEnglishRecordingAsync" Enabled="@(!_IsProcessing)" />
+    }
+    else
+    {
+        <DxButton Text="پایان ضبط و تشخیص" RenderStyle="ButtonRenderStyle.Warning" Click="StopRecordingAsync" />
+        <span class="badge bg-danger">در حال ضبط روی دستگاه</span>
+    }
+
+    @if (_IsProcessing)
+    {
+        <span class="text-muted">در حال تشخیص گفتار محلی…</span>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_Message))
+    {
+        <small class="@(_IsError ? "text-danger" : "text-success")">@_Message</small>
+    }
+</div>
+
+@if (!string.IsNullOrWhiteSpace(_Transcript))
+{
+    <div class="alert alert-light border py-2 px-3 mt-1" dir="rtl">
+        <small>متن تشخیص‌داده‌شده: @_Transcript</small>
+    </div>
+}
+
+@code {
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+    [Parameter] public EventCallback OnSaveRequested { get; set; }
+
+    private IJSObjectReference? _Module;
+    private DotNetObjectReference<LocalLvefVoiceInput>? _DotNetRef;
+    private bool _IsRecording;
+    private bool _IsProcessing;
+    private bool _IsError;
+    private string _Message = "";
+    private string _Transcript = "";
+    private Task StartPersianRecordingAsync() => StartRecordingAsync("fa");
+    private Task StartEnglishRecordingAsync() => StartRecordingAsync("en");
+
+    private async Task StartRecordingAsync(string language)
+    {
+        try
+        {
+            _Message = "";
+            _Transcript = "";
+            _IsError = false;
+            _Module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/localLvefVoice.js");
+            _DotNetRef ??= DotNetObjectReference.Create(this);
+            await _Module.InvokeVoidAsync("startRecording", _DotNetRef, language);
+            _IsRecording = true;
+            _Message = language == "en"
+                ? "Say: “LVEF forty five percent, save”."
+                : "بگویید: «کسر جهشی چهل و پنج درصد، ذخیره».";
+        }
+        catch (Exception ex)
+        {
+            _IsError = true;
+            _Message = "میکروفون آماده نشد؛ مجوز مرورگر و HTTPS را بررسی کنید. " + ex.Message;
+        }
+    }
+
+    private async Task StopRecordingAsync()
+    {
+        if (_Module is null) return;
+        _IsRecording = false;
+        _IsProcessing = true;
+        _Message = "مرحله ۱/۴: ضبط پایان یافت؛ در حال آماده‌سازی صدا برای ارسال.";
+        try
+        {
+            await _Module.InvokeVoidAsync("stopRecording");
+        }
+        catch (Exception ex)
+        {
+            _IsProcessing = false;
+            _IsError = true;
+            _Message = "پایان ضبط ناموفق بود: " + ex.Message;
+        }
+    }
+
+    [JSInvokable]
+    public async Task OnVoiceStageChanged(string stage)
+    {
+        _IsProcessing = true;
+        _IsError = false;
+        _Message = stage;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    [JSInvokable]
+    public async Task OnVoiceTextReceived(string transcript)
+    {
+        _IsProcessing = false;
+        _Transcript = transcript?.Trim() ?? "";
+        if (IsRepeatedHallucination(_Transcript))
+        {
+            _IsError = true;
+            _Message = "گفتار به‌درستی تشخیص داده نشد؛ خروجی تکراری و نامعتبر بود، بنابراین فرم تغییر نکرد. دوباره دکمهٔ English را بزنید و کوتاه بگویید: “LVEF forty five percent”. مطمئن شوید ضبط پس از شروع صحبت انجام می‌شود و صدای میکروفون در مرورگر فعال است.";
+            await InvokeAsync(StateHasChanged);
+            return;
+        }
+
+        if (!TryParseLvef(_Transcript, out var value, out var error))
+        {
+            _IsError = true;
+            _Message = error;
+            await InvokeAsync(StateHasChanged);
+            return;
+        }
+
+        await ValueChanged.InvokeAsync(value.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        _IsError = false;
+        _Message = $"مقدار تشخیص‌داده‌شده: {value}%";
+
+        if (HasSaveCommand(_Transcript))
+        {
+            _Message += " — فرمان ذخیره دریافت شد.";
+            await InvokeAsync(StateHasChanged);
+            await OnSaveRequested.InvokeAsync();
+            return;
+        }
+
+        _Message += " — برای ثبت در دیتابیس، دکمهٔ ذخیرهٔ فرم را بزنید یا در ضبط بعدی بگویید «ذخیره».";
+        await InvokeAsync(StateHasChanged);
+    }
+
+    [JSInvokable]
+    public async Task OnVoiceError(string message)
+    {
+        _IsRecording = false;
+        _IsProcessing = false;
+        _IsError = true;
+        _Message = message;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private static bool IsRepeatedHallucination(string text)
+    {
+        var words = System.Text.RegularExpressions.Regex.Matches(text.ToLowerInvariant(), @"[\p{L}\p{N}%]+");
+        var tokens = new string[words.Count];
+        for (var i = 0; i < words.Count; i++) tokens[i] = words[i].Value;
+        // Reject a short word/phrase repeated four or more times (common no-speech Whisper hallucination).
+        for (var phraseLength = 1; phraseLength <= 4; phraseLength++)
+        {
+            for (var start = 0; start + phraseLength * 4 <= tokens.Length; start++)
+            {
+                var repeated = true;
+                for (var repeat = 1; repeat < 4 && repeated; repeat++)
+                    for (var offset = 0; offset < phraseLength; offset++)
+                        if (tokens[start + offset] != tokens[start + repeat * phraseLength + offset])
+                        {
+                            repeated = false;
+                            break;
+                        }
+                if (repeated) return true;
+            }
+        }
+        return false;
+    }
+
+    private static bool HasSaveCommand(string text) =>
+        System.Text.RegularExpressions.Regex.IsMatch(
+            text.Trim(),
+            @"(?:^|\s)(?:ذخیره(?:\s+کن)?|ثبت(?:\s+کن)?|پایان(?:\s+فرم)?|save|submit)[\s.!؟?،]*$", 
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+    private static bool TryParseLvef(string raw, out decimal value, out string error)
+    {
+        value = 0;
+        error = "عبارت LVEF شناخته نشد. نمونه: «کسر جهشی چهل و پنج درصد». فرم تغییری نکرد.";
+        var text = NormalizeDigits(raw ?? "");
+        var hasField = text.Contains("lvef", StringComparison.OrdinalIgnoreCase)
+                       || text.Contains("lv ef", StringComparison.OrdinalIgnoreCase)
+                       || text.Contains("ef", StringComparison.OrdinalIgnoreCase)
+                       || text.Contains("کسر جهشی", StringComparison.OrdinalIgnoreCase)
+                       || text.Contains("کسر جهشي", StringComparison.OrdinalIgnoreCase)
+                       || text.Contains("ای اف", StringComparison.OrdinalIgnoreCase)
+                       || text.Contains("ئی اف", StringComparison.OrdinalIgnoreCase)
+                       || text.Contains("ال وی ای اف", StringComparison.OrdinalIgnoreCase)
+                       || text.Contains("الوی ال", StringComparison.OrdinalIgnoreCase)
+                       || text.Contains("ال وی", StringComparison.OrdinalIgnoreCase)
+                       || text.Contains("الوی", StringComparison.OrdinalIgnoreCase)
+                       || text.Contains("ejection fraction", StringComparison.OrdinalIgnoreCase);
+        if (!hasField)
+        {
+            error = "نام فیلد تشخیص داده نشد؛ بگویید «کسر جهشی» یا «LVEF» و سپس مقدار را اعلام کنید.";
+            return false;
+        }
+
+        var numeric = System.Text.RegularExpressions.Regex.Match(text, @"(?<!\d)(?<n>\d{1,3}(?:[\.,]\d+)?)\s*(?:%|درصد|percent)?", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        if (numeric.Success && decimal.TryParse(numeric.Groups["n"].Value.Replace(',', '.'), System.Globalization.NumberStyles.AllowDecimalPoint, System.Globalization.CultureInfo.InvariantCulture, out value))
+            return ValidateLvef(value, out error);
+
+        var words = text.Replace("کسر جهشی", " ").Replace("کسر جهشي", " ")
+            .Replace("ال وی ای اف", " ").Replace("lvef", " ", StringComparison.OrdinalIgnoreCase)
+            .Replace("lv ef", " ", StringComparison.OrdinalIgnoreCase).Replace("ef", " ", StringComparison.OrdinalIgnoreCase)
+            .Replace("درصد", " ").Replace("percent", " ", StringComparison.OrdinalIgnoreCase)
+            .Replace("ejection fraction", " ", StringComparison.OrdinalIgnoreCase)
+            .Replace("ذخیره", " ").Replace("ثبت", " ").Replace("پایان", " ")
+            .Replace("save", " ", StringComparison.OrdinalIgnoreCase).Replace("submit", " ", StringComparison.OrdinalIgnoreCase);
+        var numberWords = words.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var total = 0;
+        var found = false;
+        foreach (var word in numberWords)
+        {
+            if (word == "و") continue;
+            if (PersianNumbers.TryGetValue(word, out var part))
+            {
+                total += part;
+                found = true;
+            }
+        }
+
+        if (found)
+        {
+            value = total;
+            return ValidateLvef(value, out error);
+        }
+
+        error = "عدد LVEF از گفتار تشخیص داده نشد؛ بگویید مثلاً «کسر جهشی چهل و پنج درصد». فرم تغییری نکرد.";
+        return false;
+    }
+
+    private static bool ValidateLvef(decimal candidate, out string error)
+    {
+        if (candidate < 0 || candidate > 100)
+        {
+            error = "مقدار LVEF باید بین صفر تا صد باشد. فرم تغییری نکرد.";
+            return false;
+        }
+        error = "";
+        return true;
+    }
+
+    private static string NormalizeDigits(string input)
+    {
+        const string persian = "۰۱۲۳۴۵۶۷۸۹";
+        const string arabic = "٠١٢٣٤٥٦٧٨٩";
+        for (var i = 0; i < 10; i++)
+        {
+            input = input.Replace(persian[i], (char)('0' + i)).Replace(arabic[i], (char)('0' + i));
+        }
+        return input;
+    }
+
+    private static readonly System.Collections.Generic.Dictionary<string, int> PersianNumbers = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["صفر"] = 0, ["یک"] = 1, ["يهک"] = 1, ["دو"] = 2, ["سه"] = 3, ["چهار"] = 4,
+        ["پنج"] = 5, ["شش"] = 6, ["هفت"] = 7, ["هشت"] = 8, ["نه"] = 9,
+        ["ده"] = 10, ["یازده"] = 11, ["دوازده"] = 12, ["سیزده"] = 13, ["چهارده"] = 14,
+        ["پانزده"] = 15, ["شانزده"] = 16, ["هفده"] = 17, ["هجده"] = 18, ["نوزده"] = 19,
+        ["بیست"] = 20, ["سی"] = 30, ["چهل"] = 40, ["پنجاه"] = 50, ["شصت"] = 60,
+        ["هفتاد"] = 70, ["هشتاد"] = 80, ["نود"] = 90, ["صد"] = 100,
+        ["zero"] = 0, ["one"] = 1, ["two"] = 2, ["three"] = 3, ["four"] = 4,
+        ["five"] = 5, ["six"] = 6, ["seven"] = 7, ["eight"] = 8, ["nine"] = 9,
+        ["ten"] = 10, ["eleven"] = 11, ["twelve"] = 12, ["thirteen"] = 13,
+        ["fourteen"] = 14, ["fifteen"] = 15, ["sixteen"] = 16, ["seventeen"] = 17,
+        ["eighteen"] = 18, ["nineteen"] = 19, ["twenty"] = 20, ["thirty"] = 30,
+        ["forty"] = 40, ["fifty"] = 50, ["sixty"] = 60, ["seventy"] = 70,
+        ["eighty"] = 80, ["ninety"] = 90, ["hundred"] = 100,
+        ["and"] = 0, ["percent"] = 0, ["lvef"] = 0, ["ef"] = 0,
+        ["save"] = 0, ["submit"] = 0
+    };
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_Module is not null) await _Module.DisposeAsync();
+        }
+        catch { }
+        _DotNetRef?.Dispose();
+    }
+}

@@ -1,0 +1,184 @@
+@using Microsoft.AspNetCore.Components
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<style>
+    [data-voice-field].voice-field--changed { background: #edf8f1; outline: 1px solid #8ac9a0; border-radius: 4px; }
+    [data-voice-field].voice-field--changed, [data-voice-field].voice-field--changed * { color: #146c43 !important; }
+    [data-voice-field].voice-field--ambiguous { background: #fff8dc; outline: 1px solid #e0b84f; border-radius: 4px; }
+    [data-voice-field].voice-field--ambiguous, [data-voice-field].voice-field--ambiguous * { color: #8a6500 !important; }
+</style>
+
+<div class="border rounded p-3 mb-3 bg-light" dir="rtl">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        @if (!_IsRecording)
+        {
+            <DxButton Text="🎙️ ضبط گزارش انگلیسی" RenderStyle="ButtonRenderStyle.Primary"
+                      Click="StartRecordingAsync" Enabled="@(!_IsProcessing)" />
+        }
+        else
+        {
+            <DxButton Text="⏹ پایان ضبط و تشخیص" RenderStyle="ButtonRenderStyle.Warning"
+                      Click="StopRecordingAsync" />
+        }
+        @if (!_IsProcessing && !_IsRecording)
+        {
+            <label for="EchoReportAudioUpload" class="btn btn-outline-secondary mb-0" style="cursor:pointer">
+                📁 بارگذاری فایل صوتی انگلیسی
+            </label>
+            <input id="EchoReportAudioUpload" type="file" accept="audio/*,.wav,.mp3,.m4a,.mp4,.webm,.ogg"
+                   style="display:none" @ref="_FileInput" @onchange="UploadChangedAsync" />
+        }
+        @if (_IsRecording)
+        {
+            <span class="badge bg-danger">در حال ضبط</span>
+        }
+        @if (_IsProcessing)
+        {
+            <span class="text-muted">@_Message</span>
+        }
+    </div>
+
+    @if (!_IsRecording && !_IsProcessing && !string.IsNullOrWhiteSpace(_Message))
+    {
+        <div class="small mt-2 @(_IsError ? "text-danger" : "text-muted")">@_Message</div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_Transcript))
+    {
+        <div class="alert alert-light border mt-3 mb-0" dir="ltr">
+            <strong>Recognized report — review the changed fields before saving:</strong>
+            <div class="mt-1" style="white-space:pre-wrap">@_Transcript</div>
+            @if (!string.IsNullOrWhiteSpace(ApplySummary))
+            {
+                <div class="mt-2 fw-bold">@ApplySummary</div>
+            }
+        </div>
+    }
+    <div class="small text-muted mt-2" dir="ltr">
+        Speak in English, pause briefly between fields, and say the section plus field name when labels repeat (for example, “Aortic regurgitation severity: moderate”).
+        For dropdowns, use the exact option shown in the list, for example: “LV function: moderately reduced.” For checkboxes, state status explicitly: “IAS intact; ASD absent; PFO present.”
+        Green means a field/value matched and was applied—not clinically verified. Yellow means the named field had an unclear or invalid value and was not changed. Nothing is saved automatically; review the form before using Save.
+    </div>
+</div>
+
+@code {
+    [Parameter] public EventCallback<string> OnTranscriptReady { get; set; }
+    [Parameter] public string? ApplySummary { get; set; }
+
+    private IJSObjectReference? _Module;
+    private ElementReference _FileInput;
+    private DotNetObjectReference<EchoVoiceDraftInput>? _DotNetRef;
+    private bool _IsRecording;
+    private bool _IsProcessing;
+    private bool _IsError;
+    private string _Message = "";
+    private string _Transcript = "";
+
+    private async Task EnsureModuleAsync()
+    {
+        _Module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/localLvefVoice.js");
+        _DotNetRef ??= DotNetObjectReference.Create(this);
+    }
+
+    private async Task StartRecordingAsync()
+    {
+        try
+        {
+            _Message = "";
+            _Transcript = "";
+            _IsError = false;
+            await EnsureModuleAsync();
+            await _Module!.InvokeVoidAsync("clearEchoVoiceHighlights");
+            await _Module.InvokeVoidAsync("startRecording", _DotNetRef, "en");
+            _IsRecording = true;
+            _Message = "Say the field name, then its value. You can pause briefly between sections.";
+        }
+        catch (Exception ex)
+        {
+            _IsError = true;
+            _Message = "Microphone could not start. Check browser permission and HTTPS. " + ex.Message;
+        }
+    }
+
+    private async Task StopRecordingAsync()
+    {
+        if (_Module is null) return;
+        _IsRecording = false;
+        _IsProcessing = true;
+        _Message = "Preparing and transcribing the complete report locally…";
+        try { await _Module.InvokeVoidAsync("stopRecording"); }
+        catch (Exception ex)
+        {
+            _IsProcessing = false;
+            _IsError = true;
+            _Message = "Could not stop recording: " + ex.Message;
+        }
+    }
+
+    private async Task UploadChangedAsync(ChangeEventArgs _)
+    {
+        try
+        {
+            _Message = "Preparing selected audio file…";
+            _Transcript = "";
+            _IsError = false;
+            _IsProcessing = true;
+            await EnsureModuleAsync();
+            await _Module!.InvokeVoidAsync("clearEchoVoiceHighlights");
+            await _Module.InvokeVoidAsync("transcribeSelectedFile", _FileInput, _DotNetRef, "en");
+        }
+        catch (Exception ex)
+        {
+            _IsProcessing = false;
+            _IsError = true;
+            _Message = "Could not process the selected audio file: " + ex.Message;
+        }
+    }
+
+    [JSInvokable]
+    public async Task OnVoiceStageChanged(string stage)
+    {
+        _IsProcessing = true;
+        _IsError = false;
+        _Message = stage;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    [JSInvokable]
+    public async Task OnVoiceTextReceived(string transcript)
+    {
+        _IsRecording = false;
+        _IsProcessing = false;
+        _IsError = false;
+        _Transcript = transcript?.Trim() ?? "";
+        if (string.IsNullOrWhiteSpace(_Transcript))
+        {
+            _Message = "No speech was recognized.";
+            await InvokeAsync(StateHasChanged);
+            return;
+        }
+        await OnTranscriptReady.InvokeAsync(_Transcript);
+        _Message = "Transcription complete. Explicitly recognized values were applied to the unsaved form; review before saving.";
+        await InvokeAsync(StateHasChanged);
+    }
+
+    [JSInvokable]
+    public async Task OnVoiceError(string message)
+    {
+        _IsRecording = false;
+        _IsProcessing = false;
+        _IsError = true;
+        _Message = message;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _DotNetRef?.Dispose();
+        if (_Module is not null)
+        {
+            try { await _Module.DisposeAsync(); } catch { }
+        }
+    }
+}

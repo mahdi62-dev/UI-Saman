@@ -1,4 +1,4 @@
-﻿using BLL;
+using BLL;
 using DAL;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
@@ -161,6 +161,7 @@ public partial class SFHeartEcho : ComponentBase
         PanelVisible = true;
 
         await Task.Run(() => DoSave());
+        await ClearEchoVoiceHighlightsAsync();
 
         PanelVisible = false;
         _EnableSave = true;
@@ -175,6 +176,61 @@ public partial class SFHeartEcho : ComponentBase
         PanelVisible = false;
 
         _PopupReportDialogVisible = true;
+    }
+
+    private string _VoiceApplySummary = "";
+
+    private async Task ApplyVoiceTranscriptAsync(string transcript)
+    {
+        var options = new Dictionary<string, List<BLL.Models.ADR>>
+        {
+            ["AdrSFEchoLASizeList"] = AdrSFEchoLASizeList,
+            ["AdrSFEchoRASizeList"] = AdrSFEchoRASizeList,
+            ["AdrSFEchoAorticRootSizeList"] = AdrSFEchoAorticRootSizeList,
+            ["AdrSFEchoLVSizeList"] = AdrSFEchoLVSizeList,
+            ["AdrSFEchoLVFunctionList"] = AdrSFEchoLVFunctionList,
+            ["AdrSFEchoLVThicknessList"] = AdrSFEchoLVThicknessList,
+            ["AdrSFEchoDiastolicFunctionList"] = AdrSFEchoDiastolicFunctionList,
+            ["AdrSFEchoRVSizeList"] = AdrSFEchoRVSizeList,
+            ["AdrSFEchoRVFunctionList"] = AdrSFEchoRVFunctionList,
+            ["AdrSFEchoRegurgitationSeverityList"] = AdrSFEchoRegurgitationSeverityList,
+            ["AdrSFEchoStenosisTypeList"] = AdrSFEchoStenosisTypeList,
+            ["AdrSFEchoThoracicAortList"] = AdrSFEchoThoracicAortList,
+            ["AdrSFEchoSPAPSeverityList"] = AdrSFEchoSPAPSeverityList,
+            ["AdrSFEchoIVCStatus"] = AdrSFEchoIVCStatus,
+            ["AdrSFEchoIVCRespiratoryCollapse"] = AdrSFEchoIVCRespiratoryCollapse,
+            ["AdrSFEchoPericardiumList"] = AdrSFEchoPericardiumList,
+            ["AdrSFEchoPEGradeList"] = AdrSFEchoPEGradeList
+        };
+
+        var result = EchoVoiceFieldUpdater.Apply(_echo, transcript, options);
+        _VoiceApplySummary = result.AppliedCount == 0
+            ? "No form fields matched the spoken field names. No fields changed."
+            : $"Updated {result.AppliedCount} field(s): {string.Join(", ", result.Applied)}. Not saved. Review before using Save.";
+        if (result.Skipped.Count > 0)
+            _VoiceApplySummary += $" Skipped {result.Skipped.Count} field(s) with unclear or invalid values.";
+
+        await InvokeAsync(StateHasChanged);
+        try
+        {
+            var module = await JSRuntime.InvokeAsync<IJSObjectReference>("import", "./js/localLvefVoice.js");
+            try { await module.InvokeVoidAsync("applyEchoVoiceHighlights", result.AppliedProperties, result.SkippedProperties); }
+            finally { await module.DisposeAsync(); }
+        }
+        catch { /* Keep field updates even if visual highlighting is unavailable. */ }
+    }
+
+    private async Task ClearEchoVoiceHighlightsAsync()
+    {
+        _VoiceApplySummary = "";
+        try
+        {
+            var module = await JSRuntime.InvokeAsync<IJSObjectReference>("import", "./js/localLvefVoice.js");
+            try { await module.InvokeVoidAsync("clearEchoVoiceHighlights"); }
+            finally { await module.DisposeAsync(); }
+        }
+        catch { }
+        await InvokeAsync(StateHasChanged);
     }
 
     protected void DoSave()
@@ -238,6 +294,7 @@ public partial class SFHeartEcho : ComponentBase
             PanelVisible = true;
 
             await Task.Run(() => DoSave());
+            await ClearEchoVoiceHighlightsAsync();
 
             PanelVisible = false;
             _EnableSave = true;
