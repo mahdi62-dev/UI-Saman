@@ -1,3 +1,4 @@
+using System.Text.Json;
 using API.APP;
 using BLL.Models;
 using DevExpress.Blazor;
@@ -162,6 +163,7 @@ public partial class CashEnc : ComponentBase
             _bllCash.RecalculateEncBillSummary(_selectedPatient.EncID, _AppDataState.Oper.OperPersID);
             RefreshSelectedPatientFinancialSnapshot();
             _pageList = (IsDepositWorkMode || IsRefundMode) ? new List<CashEncPage>() : _bllCash.CashEncPageList(_selectedPatient.EncID);
+            LoadDoctorDiscountSuggestions();
             _cashList = _bllCash.CashEncReceiptList(_selectedPatient.EncID);
             _receiptGroupList = _bllCash.CashEncReceiptGroupList(_selectedPatient.EncID);
             NewCash();
@@ -172,6 +174,31 @@ public partial class CashEnc : ComponentBase
         catch (Exception ex)
         {
             ShowMessage("خطا در خواندن برگه‌ها/قبض‌های بیمار: " + ex.Message, true);
+        }
+    }
+
+    private void LoadDoctorDiscountSuggestions()
+    {
+        if (_selectedPatient == null || _pageList.Count == 0) return;
+
+        try
+        {
+            var visit = new BLL.DrVisit().DrVisitCRUD(new BLL.Models.DrVisit
+            {
+                CRUD = 1,
+                EncID = _selectedPatient.EncID
+            });
+            if (string.IsNullOrWhiteSpace(visit?.F1)) return;
+
+            var visitInfo = JsonSerializer.Deserialize<VisitItem>(visit.F1);
+            if (visitInfo == null) return;
+            foreach (var page in _pageList)
+                page.DiscountSuggestionCode = visitInfo.DiscountSuggestionCode ?? "";
+        }
+        catch (Exception ex)
+        {
+            // اختیاری است: پیشنهاد پزشک نباید مانع مشاهده یا دریافت وجه در صندوق شود.
+            ShowMessage("پیشنهاد پزشک برای تخفیف بارگذاری نشد: " + ex.Message, true);
         }
     }
 

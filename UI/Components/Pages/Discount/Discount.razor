@@ -34,6 +34,17 @@
                             </DxToolbar>
                         </div>
 
+                        @if (!string.IsNullOrWhiteSpace(_doctorSuggestionLoadWarning))
+                        {
+                            <div class="alert alert-warning py-2 mt-2">@_doctorSuggestionLoadWarning</div>
+                        }
+                        else
+                        {
+                            <div class="alert alert-info py-2 mt-2 text-end" dir="rtl">
+                                پیشنهاد پزشک برای تخفیف: <strong>@(string.IsNullOrWhiteSpace(_doctorDiscountSuggestion) ? "ثبت نشده" : _doctorDiscountSuggestion)</strong>
+                            </div>
+                        }
+
                         <div class="row">
 
                             @*قابل دریافت*@

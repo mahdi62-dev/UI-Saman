@@ -1,4 +1,4 @@
-﻿@page "/DrVisit"
+@page "/DrVisit"
 @layout MainLayout
 
 <style>
@@ -66,6 +66,29 @@
 
                     <div class="card-body p-0 pb-2 overflow-auto pt-2 text-primary ps-3">
                         <p>@_selStringName</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row mt-2">
+                <div class="col-md-12">
+                    <label class="control-label">Patient Discount</label>
+                    <div class="d-flex flex-wrap gap-4 align-items-center">
+                        <label class="d-inline-flex align-items-center gap-2">
+                            <DxCheckBox Checked='@(_VisitItem.DiscountSuggestionCode == "ZC")'
+                                        CheckedChanged='@((bool value) => SetDiscountSuggestion("ZC", value))' />
+                            <span>ZC</span>
+                        </label>
+                        <label class="d-inline-flex align-items-center gap-2">
+                            <DxCheckBox Checked='@(_VisitItem.DiscountSuggestionCode == "NC")'
+                                        CheckedChanged='@((bool value) => SetDiscountSuggestion("NC", value))' />
+                            <span>NC</span>
+                        </label>
+                        <label class="d-inline-flex align-items-center gap-2">
+                            <DxCheckBox Checked='@(_VisitItem.DiscountSuggestionCode == "HC")'
+                                        CheckedChanged='@((bool value) => SetDiscountSuggestion("HC", value))' />
+                            <span>HC</span>
+                        </label>
                     </div>
                 </div>
             </div>

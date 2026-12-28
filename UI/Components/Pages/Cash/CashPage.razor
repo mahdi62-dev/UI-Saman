@@ -1,4 +1,4 @@
-﻿@page "/CashPage"
+@page "/CashPage"
 @using APP
 @layout MainLayout
 
@@ -210,6 +210,18 @@
                     </Items>
                 </DxToolbar>
             </div>
+
+            @if (!string.IsNullOrWhiteSpace(_doctorSuggestionLoadWarning))
+            {
+                <div class="alert alert-warning py-2 mt-2">@_doctorSuggestionLoadWarning</div>
+            }
+            else if (!string.IsNullOrWhiteSpace(_doctorDiscountSuggestion))
+            {
+                <div class="alert alert-info py-2 mt-2">
+                    پیشنهاد پزشک برای تخفیف: <strong>@_doctorDiscountSuggestion</strong>
+                    <span class="me-2">(فقط جهت اطلاع؛ مبلغ تخفیف از این کد محاسبه نمی‌شود.)</span>
+                </div>
+            }
 
             <div class="row">
 

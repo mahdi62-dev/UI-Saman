@@ -1,4 +1,4 @@
-﻿using System.Text.Encodings.Web;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using BLL.Models;
 using DevExpress.Blazor;
@@ -71,7 +71,9 @@ public partial class DrVisit : ComponentBase
 
         _drVisit = _bllDrVisit.DrVisitCRUD(_drVisit);
 
-        if (!string.IsNullOrEmpty(_drVisit.F1)) _VisitItem = JsonSerializer.Deserialize<VisitItem>(_drVisit.F1);
+        if (!string.IsNullOrEmpty(_drVisit.F1))
+            _VisitItem = JsonSerializer.Deserialize<VisitItem>(_drVisit.F1) ?? new VisitItem();
+
     }
 
     protected void DataLoad()
@@ -138,6 +140,14 @@ public partial class DrVisit : ComponentBase
 
         UpdateSelectedVisitText();
         if (_drVisit.VisitItem == "") _drVisit.VisitItem = null;
+    }
+
+    private void SetDiscountSuggestion(string code, bool isChecked)
+    {
+        if (isChecked)
+            _VisitItem.DiscountSuggestionCode = code;
+        else if (_VisitItem.DiscountSuggestionCode == code)
+            _VisitItem.DiscountSuggestionCode = null;
     }
 
     private async Task AsyncSave()

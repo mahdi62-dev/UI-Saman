@@ -1,4 +1,5 @@
 using System.Data;
+using System.Text.Json;
 using API.APP.HTML;
 using BLL;
 using DevExpress.Blazor;
@@ -29,6 +30,8 @@ public partial class Discount : ComponentBase
     protected EncSidebar _encSidebar;
 
     protected BLL.Models.Page _page = new();
+    protected string _doctorDiscountSuggestion = "";
+    protected string _doctorSuggestionLoadWarning = "";
     protected int _PercentDis;
 
     protected long _RemainAmount;
@@ -116,11 +119,36 @@ public partial class Discount : ComponentBase
         _DiscountList = _bllDiscount.DiscountCRUD(_discount);
 
         _RemainAmount = _AppDataState.PageCur.RemainAmount;
+        LoadDoctorDiscountSuggestion();
 
         if (MyGrid != null)
         {
             MyGrid.ClearSelection();
             MyGrid.Reload();
+        }
+    }
+
+    private void LoadDoctorDiscountSuggestion()
+    {
+        _doctorDiscountSuggestion = "";
+        _doctorSuggestionLoadWarning = "";
+        var encID = _AppDataState.PageCur?.EncID ?? 0;
+        if (encID <= 0) return;
+
+        try
+        {
+            var visit = new BLL.DrVisit().DrVisitCRUD(new BLL.Models.DrVisit
+            {
+                CRUD = 1,
+                EncID = encID
+            });
+            if (string.IsNullOrWhiteSpace(visit?.F1)) return;
+            var visitInfo = JsonSerializer.Deserialize<BLL.Models.VisitItem>(visit.F1);
+            _doctorDiscountSuggestion = visitInfo?.DiscountSuggestionCode ?? "";
+        }
+        catch (Exception ex)
+        {
+            _doctorSuggestionLoadWarning = "خواندن پیشنهاد پزشک برای تخفیف انجام نشد: " + ex.Message;
         }
     }
 

@@ -190,13 +190,13 @@
                                 <div class="cash-enc-tab-title">برگه‌های بیمار</div>
                                 <div class="cash-enc-table-wrap small-wrap">
                                     <table class="table table-sm table-hover cash-enc-table">
-                                        <thead class="table-light"><tr><th>انتخاب</th><th>PageID</th><th>شماره</th><th>تاریخ</th><th>بخش</th><th>کل برگه</th><th>سهم بیمار برگه</th><th>پرداخت برگه</th><th>تخفیف برگه</th><th>مانده برگه</th><th>وضعیت برگه</th></tr></thead>
+                                        <thead class="table-light"><tr><th>انتخاب</th><th>PageID</th><th>شماره</th><th>تاریخ</th><th>بخش</th><th>پیشنهاد پزشک</th><th>کل برگه</th><th>سهم بیمار برگه</th><th>پرداخت برگه</th><th>تخفیف برگه</th><th>مانده برگه</th><th>وضعیت برگه</th></tr></thead>
                                         <tbody>
                                         @foreach (var pg in _pageList)
                                         {
                                             <tr class="@PageRowClass(pg)">
                                                 <td><DxCheckBox Checked="@pg.Selected" CheckedChanged="@((bool v) => TogglePage(pg, v))" Enabled="@(EffectivePageRemain(pg) > 0)" /></td>
-                                                <td>@pg.PageID</td><td>@pg.PageCode</td><td>@pg.Date</td><td>@pg.DepName</td><td>@pg.TotalAmount.ToString("N0")</td><td>@pg.PatientAmount.ToString("N0")</td><td>@pg.PayAmount.ToString("N0")</td><td>@pg.DiscountAmount.ToString("N0")</td><td>@EffectivePageRemain(pg).ToString("N0")</td><td>@EffectivePageStatus(pg)</td>
+                                                <td>@pg.PageID</td><td>@pg.PageCode</td><td>@pg.Date</td><td>@pg.DepName</td><td>@(string.IsNullOrWhiteSpace(pg.DiscountSuggestionCode) ? "—" : pg.DiscountSuggestionCode)</td><td>@pg.TotalAmount.ToString("N0")</td><td>@pg.PatientAmount.ToString("N0")</td><td>@pg.PayAmount.ToString("N0")</td><td>@pg.DiscountAmount.ToString("N0")</td><td>@EffectivePageRemain(pg).ToString("N0")</td><td>@EffectivePageStatus(pg)</td>
                                             </tr>
                                         }
                                         </tbody>

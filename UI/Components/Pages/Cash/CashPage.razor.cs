@@ -1,4 +1,5 @@
-﻿using System.Data;
+using System.Data;
+using System.Text.Json;
 using API.APP.HTML;
 using APP;
 using BLL;
@@ -234,6 +235,8 @@ public partial class CashPage : ComponentBase
     protected ADR _bllADR = new();
 
     protected BLL.Models.Page _page = new();
+    protected string _doctorDiscountSuggestion = "";
+    protected string _doctorSuggestionLoadWarning = "";
 
     private List<BLL.Models.ADR> AdrPayTypeList = new();
     private List<BLL.Models.ADR> AdrBankList = new();
@@ -319,6 +322,26 @@ public partial class CashPage : ComponentBase
         //CheckReadOnly();
     }
 
+    private void LoadDoctorDiscountSuggestion()
+    {
+        _doctorDiscountSuggestion = "";
+        _doctorSuggestionLoadWarning = "";
+        if (_page?.EncID <= 0 || _page.PageID <= 0) return;
+        try
+        {
+            var visit = new BLL.DrVisit().DrVisitCRUD(new BLL.Models.DrVisit { CRUD = 1, EncID = _page.EncID });
+            if (string.IsNullOrWhiteSpace(visit?.F1)) return;
+            var info = JsonSerializer.Deserialize<BLL.Models.VisitItem>(visit.F1);
+            if (info == null) return;
+            _doctorDiscountSuggestion = info.DiscountSuggestionCode ?? "";
+        }
+        catch (Exception ex)
+        {
+            // خطا را در UI نشان می‌دهیم، اما عملیات مالی فعلی را متوقف نمی‌کنیم.
+            _doctorSuggestionLoadWarning = "خواندن پیشنهاد پزشک انجام نشد: " + ex.Message;
+        }
+    }
+
     private void CashPageDataLoad()
     {
         _Cash = new BLL.Models.Cash();
@@ -326,6 +349,7 @@ public partial class CashPage : ComponentBase
         CheckReadOnly();
 
         _page = _bllPage.PageCashLoad(0, _AppDataState.PageCur.DepID, _AppDataState.PageCur.PageCode);
+        LoadDoctorDiscountSuggestion();
 
         _Cash.CRUD = 1;
         _Cash.EncID = _page.EncID;

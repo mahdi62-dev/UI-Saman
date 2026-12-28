@@ -1,4 +1,5 @@
-﻿using System.Data;
+using System.Data;
+using System.Text.Json;
 using API.APP.HTML;
 using APP;
 using BLL;
@@ -26,6 +27,8 @@ public partial class CashPagePopup : ComponentBase
 
     protected BLL.Page _bllPage = new();
     protected BLL.Models.Page _page = new();
+    protected string _doctorDiscountSuggestion = "";
+    protected string _doctorSuggestionLoadWarning = "";
     protected BLL.Models.Cash _Cash = new();
     protected BLL.Cash _bllCash = new();
     protected Report _bllReportRun = new();
@@ -62,6 +65,7 @@ public partial class CashPagePopup : ComponentBase
         CheckReadOnly();
 
         _page = _bllPage.PageCashLoad(0, DepID, PageCode);
+        LoadDoctorDiscountSuggestion();
 
         _Cash.CRUD = 1;
         _Cash.EncID = _page.EncID;
@@ -70,6 +74,30 @@ public partial class CashPagePopup : ComponentBase
         _Cash.PayAmount = _page.RemainAmount;
         _CashList = _bllCash.CashListCRUD(_Cash);
         _bllCash.CashPageReceiptInfoLoad(_CashList);
+    }
+
+    private void LoadDoctorDiscountSuggestion()
+    {
+        _doctorDiscountSuggestion = "";
+        _doctorSuggestionLoadWarning = "";
+        if (_page.EncID <= 0) return;
+
+        try
+        {
+            var visit = new BLL.DrVisit().DrVisitCRUD(new BLL.Models.DrVisit
+            {
+                CRUD = 1,
+                EncID = _page.EncID
+            });
+            if (string.IsNullOrWhiteSpace(visit?.F1)) return;
+
+            var visitInfo = JsonSerializer.Deserialize<BLL.Models.VisitItem>(visit.F1);
+            _doctorDiscountSuggestion = visitInfo?.DiscountSuggestionCode ?? "";
+        }
+        catch (Exception ex)
+        {
+            _doctorSuggestionLoadWarning = "خواندن پیشنهاد پزشک انجام نشد: " + ex.Message;
+        }
     }
 
     protected void DoSave()
