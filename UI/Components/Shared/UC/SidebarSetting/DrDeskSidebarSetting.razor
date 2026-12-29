@@ -1,4 +1,4 @@
-﻿@using EncInfo = BLL.Models.EncInfo
+@using EncInfo = BLL.Models.EncInfo
 
 <a class="card setting-toggle bg-primary-subtle" role="button" onclick="@LoadList">
     <div class="card-body d-flex align-items-center py-md-2 px-2 py-1">
@@ -123,7 +123,7 @@
                         </CellDisplayTemplate>
                     </DxGridDataColumn>
 
-                    <DxGridDataColumn FieldName="ServiceName" Caption="سرویس" TextAlignment="GridTextAlignment.Right" Width="17%" FilterMenuButtonDisplayMode="GridFilterMenuButtonDisplayMode.Never" />
+                    <DxGridDataColumn FieldName="DepName" Caption="بخش پذیرش" TextAlignment="GridTextAlignment.Right" Width="17%" FilterMenuButtonDisplayMode="GridFilterMenuButtonDisplayMode.Never" />
 
                     <DxGridDataColumn FieldName="Note" Caption="یادداشت" TextAlignment="GridTextAlignment.Right" Width="30%" FilterMenuButtonDisplayMode="GridFilterMenuButtonDisplayMode.Never">
                         <CellDisplayTemplate Context="noteCell">

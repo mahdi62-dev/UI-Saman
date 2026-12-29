@@ -896,6 +896,8 @@ public partial class Page : ComponentBase
         _RepID = "100023";
         _Connstr = CSet.cnStringHIS;
         _var1 = _page.PageID.ToString();
+        _var2 = string.Empty;
+        _IsVarRaplace = true;
         _PopupReportDialogVisible = true;
     }
 
@@ -924,6 +926,8 @@ public partial class Page : ComponentBase
             _RepID = "100027";
             _Connstr = CSet.cnStringHIS;
             _var1 = _page.PageID.ToString();
+            _var2 = string.Empty;
+            _IsVarRaplace = true;
             _PopupReportDialogVisible = true;
         }
     }
