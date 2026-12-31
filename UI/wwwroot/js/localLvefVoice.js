@@ -2,6 +2,9 @@ let recorder = null;
 let stream = null;
 let chunks = [];
 let dotnetRef = null;
+let pendingWav = null;
+let pendingAudioUrl = '';
+let cancelRequested = false;
 
 export async function startRecording(dotNetObject, language = 'fa') {
     if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
@@ -12,6 +15,8 @@ export async function startRecording(dotNetObject, language = 'fa') {
     }
 
     dotnetRef = dotNetObject;
+    cancelRequested = false;
+    pendingWav = null;
     await notifyStage('مرحله ۱: درخواست مجوز میکروفون…');
     stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
     chunks = [];
@@ -30,12 +35,18 @@ export async function startRecording(dotNetObject, language = 'fa') {
     };
 
     recorder.onstop = async () => {
+        if (cancelRequested) {
+            cleanup();
+            return;
+        }
         try {
             const recorded = new Blob(chunks, { type: recorder?.mimeType || 'audio/webm' });
             if (!recorded.size) throw new Error('مرحله ضبط: فایل صوتی خالی است.');
 
             await notifyStage(`مرحله ۲: ${Math.round(recorded.size / 1024)} KB ضبط شد؛ در حال تبدیل به WAV…`);
             const wav = await browserBlobToMono16kWav(recorded);
+            clearPendingAudio();
+            pendingWav = wav;
             await notifyStage(`مرحله ۳: WAV آماده شد (${Math.round(wav.size / 1024)} KB)؛ در حال ارسال به برنامه…`);
             await sendWavToServer(wav, language, 'lvef-voice.wav');
         } catch (error) {
@@ -54,6 +65,82 @@ export async function startRecording(dotNetObject, language = 'fa') {
 
 export function stopRecording() {
     if (recorder && recorder.state !== 'inactive') recorder.stop();
+}
+
+export function cancelRecordingAndDiscard() {
+    cancelRequested = true;
+    clearPendingAudio();
+    if (recorder && recorder.state !== 'inactive') {
+        try { recorder.stop(); } catch { }
+    }
+    cleanup();
+}
+
+export function discardPendingEchoAudio() {
+    clearPendingAudio();
+}
+
+function clearPendingAudio() {
+    pendingWav = null;
+    if (pendingAudioUrl) URL.revokeObjectURL(pendingAudioUrl);
+    pendingAudioUrl = '';
+}
+
+export function hasPendingEchoAudio() {
+    return !!pendingWav && pendingWav.size > 0;
+}
+
+export function getPendingEchoAudioUrl() {
+    if (!pendingWav || pendingWav.size === 0) return '';
+    if (!pendingAudioUrl) pendingAudioUrl = URL.createObjectURL(pendingWav);
+    return pendingAudioUrl;
+}
+
+export async function savePendingEchoAudio(encID, pageID, userPersID) {
+    if (!pendingWav || pendingWav.size === 0)
+        throw new Error('فایل WAV ضبط/انتخاب‌شده در حافظه موجود نیست؛ دوباره ضبط یا انتخاب کن.');
+    if (pendingWav.size > 15 * 1024 * 1024)
+        throw new Error('فایل صوتی از سقف ۱۵ مگابایت بیشتر است.');
+    if (!encID || !pageID)
+        throw new Error('شناسهٔ مراجعه و صفحه برای ذخیرهٔ صوت معتبر نیست.');
+
+    const form = new FormData();
+    form.append('audio', pendingWav, `PETVoice_${encID}_${pageID}.wav`);
+    form.append('encID', String(encID));
+    form.append('pageID', String(pageID));
+    form.append('userPersID', String(userPersID || 0));
+    const response = await fetch('/api/localvoice/save-echo-audio', {
+        method: 'POST', body: form, credentials: 'same-origin'
+    });
+    const body = await response.text();
+    if (!response.ok) {
+        let traceId = '';
+        try { traceId = JSON.parse(body).traceId || ''; } catch { }
+        console.error('Echo audio save failed:', response.status, body);
+        throw new Error(`ذخیرهٔ صوت انجام نشد${traceId ? `؛ کد پیگیری ${traceId}` : ` (HTTP ${response.status})`}.`);
+    }
+    let result;
+    try { result = JSON.parse(body); } catch { throw new Error('پاسخ ذخیرهٔ صوت از سرور معتبر نبود.'); }
+    if (result.saved !== true) throw new Error('سرور تأیید ذخیرهٔ فایل صوتی را برنگرداند.');
+    pendingWav = null;
+    return true;
+}
+
+export async function fetchSavedEchoAudioList(encID) {
+    const response = await fetch(`/api/localvoice/echo-audio/list?encID=${encodeURIComponent(encID)}`, {
+        credentials: 'same-origin', cache: 'no-store'
+    });
+    if (!response.ok) throw new Error('Audio list could not be loaded.');
+    return await response.text();
+}
+
+export async function deleteSavedEchoAudio(eaid, encID, userPersID) {
+    if (!window.confirm('این فایل صوتی به‌طور کامل از دیتابیس حذف شود؟')) return false;
+    const url = `/api/localvoice/echo-audio/${encodeURIComponent(eaid)}?encID=${encodeURIComponent(encID)}&userPersID=${encodeURIComponent(userPersID || 0)}`;
+    const response = await fetch(url, { method: 'DELETE', credentials: 'same-origin' });
+    if (response.status === 409) return false;
+    if (!response.ok) throw new Error('Audio delete failed.');
+    return true;
 }
 
 export function clearEchoVoiceHighlights() {
@@ -83,6 +170,8 @@ export async function transcribeSelectedFile(inputElement, dotNetObject, languag
     try {
         await notifyStage(`Selected ${file.name} (${Math.round(file.size / 1024)} KB); converting audio locally…`);
         const wav = await browserBlobToMono16kWav(file);
+        clearPendingAudio();
+        pendingWav = wav;
         await notifyStage(`WAV ready (${Math.round(wav.size / 1024)} KB); sending to the local app…`);
         await sendWavToServer(wav, language, 'echo-report.wav');
     } catch (error) {

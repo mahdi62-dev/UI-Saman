@@ -3,6 +3,7 @@ using DAL;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 using UI.APK;
+using UI.Components.Shared.UC.Voice;
 
 namespace UI.Components.Shared.UC.SF;
 
@@ -179,6 +180,10 @@ public partial class SFHeartEcho : ComponentBase
     }
 
     private string _VoiceApplySummary = "";
+    private EchoVoiceDraftInput? _EchoVoiceInput;
+
+    private Task OpenEchoVoiceFromToolbarAsync() =>
+        _EchoVoiceInput?.OpenFromToolbarAsync() ?? Task.CompletedTask;
 
     private async Task ApplyVoiceTranscriptAsync(string transcript)
     {
@@ -203,6 +208,7 @@ public partial class SFHeartEcho : ComponentBase
             ["AdrSFEchoPEGradeList"] = AdrSFEchoPEGradeList
         };
 
+        _echo.VoiceTranscript = transcript;
         var result = EchoVoiceFieldUpdater.Apply(_echo, transcript, options);
         _VoiceApplySummary = result.AppliedCount == 0
             ? "No form fields matched the spoken field names. No fields changed."

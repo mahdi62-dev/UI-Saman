@@ -129,6 +129,11 @@
     mask-image: url("../images/icons/logout.svg");
 }
 
+.tb-icon-microphone {
+    -webkit-mask-image: url("../images/icons/microphone.svg");
+    mask-image: url("../images/icons/microphone.svg");
+}
+
 .tb-icon-save {
     -webkit-mask-image: url("../images/icons/save.svg");
     mask-image: url("../images/icons/save.svg");

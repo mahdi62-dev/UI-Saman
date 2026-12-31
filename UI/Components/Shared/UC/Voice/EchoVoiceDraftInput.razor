@@ -1,5 +1,5 @@
-@using Microsoft.AspNetCore.Components
 @implements IAsyncDisposable
+@using System.Text.Json
 @inject IJSRuntime JS
 
 <style>
@@ -7,140 +7,327 @@
     [data-voice-field].voice-field--changed, [data-voice-field].voice-field--changed * { color: #146c43 !important; }
     [data-voice-field].voice-field--ambiguous { background: #fff8dc; outline: 1px solid #e0b84f; border-radius: 4px; }
     [data-voice-field].voice-field--ambiguous, [data-voice-field].voice-field--ambiguous * { color: #8a6500 !important; }
+
+    .echo-voice-open { width:34px; height:32px; display:inline-flex; align-items:center; justify-content:center; padding:0; border:1px solid #b8c9d7; border-radius:4px; color:#176b86; background:#fff; font-size:17px; vertical-align:middle; }
+    .echo-voice-open:hover, .echo-voice-open:focus { color:#fff; background:#176b86; border-color:#176b86; }
+    .echo-voice-open:focus-visible { outline:2px solid #176b86; outline-offset:2px; }
+    .echo-voice-backdrop { position:fixed; inset:0; z-index:21000; display:flex; align-items:center; justify-content:center; padding:1rem; background:rgba(29,42,54,.48); }
+    .echo-voice-dialog { width:min(820px,96vw); max-height:92vh; display:flex; flex-direction:column; overflow:hidden; background:#fff; border:1px solid #b8c9d7; border-radius:6px; box-shadow:0 12px 34px rgba(20,36,50,.28); direction:rtl; text-align:right; font-family:inherit; color:#344b5a; }
+    .echo-voice-head { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:.75rem 1rem; color:#263b4b; background:#f2f6f8; border-bottom:1px solid #d5e0e7; }
+    .echo-voice-head h5 { margin:0; font-weight:700; font-size:1.05rem; text-align:right; }
+    .echo-voice-head small { display:block; margin-top:3px; color:#687b89; text-align:right; }
+    .echo-voice-body, .echo-voice-footer, .echo-voice-dialog label { text-align:right; }
+    .echo-voice-dialog .echo-voice-transcript { text-align:left; }
+    .echo-voice-dialog .echo-voice-actions { direction:rtl; }
+    .echo-voice-dialog .echo-voice-footer > div { direction:rtl; }
+    .echo-voice-dialog button, .echo-voice-dialog label.btn { font-family:inherit; }
+    .echo-voice-close { width:30px; height:30px; border:1px solid transparent; border-radius:4px; background:transparent; color:#516675; font-size:1.4rem; line-height:1; }
+    .echo-voice-close:hover { color:#a52b2b; background:#fff; border-color:#d8e0e5; }
+    .echo-voice-body { overflow:auto; padding:1rem; }
+    .echo-voice-status { display:flex; align-items:center; justify-content:space-between; gap:.7rem; min-height:42px; padding:.4rem .65rem; border:1px solid #dce5ea; border-radius:4px; background:#f7f9fa; color:#405463; }
+    .echo-voice-status-copy { display:flex; align-items:center; gap:.55rem; min-width:0; }
+    .echo-voice-status-copy span:last-child { overflow-wrap:anywhere; }
+    .echo-voice-status-actions { display:flex; align-items:center; justify-content:flex-start; flex-wrap:wrap; gap:.4rem; flex-shrink:0; }
+    .echo-voice-status-actions .btn { padding:.3rem .55rem; font-size:.84rem; }
+    @@media (max-width:560px) { .echo-voice-status { align-items:flex-start; flex-direction:column; } .echo-voice-status-actions { width:100%; padding-right:1.4rem; } }
+    .echo-voice-dot { width:9px; height:9px; border-radius:50%; background:#458365; }
+    .echo-voice-dot.recording { background:#c0392b; box-shadow:0 0 0 4px #c0392b1c; animation:echoPulse 1.2s infinite; }
+    @@keyframes echoPulse { 50% { box-shadow:0 0 0 8px #c0392b08; opacity:.7; } }
+    .echo-voice-transcript { width:100%; min-height:180px; resize:vertical; padding:.75rem; direction:ltr; text-align:left; border:1px solid #c7d4dc; border-radius:4px; line-height:1.6; }
+    .echo-voice-transcript:focus { outline:0; border-color:#42869a; box-shadow:0 0 0 2px #42869a20; }
+    .echo-voice-actions { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem; }
+    .echo-voice-footer { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:.7rem; padding:.7rem 1rem; border-top:1px solid #dce5ea; background:#f7f9fa; }
+    .echo-voice-save-audio { display:flex; align-items:flex-start; gap:.55rem; padding:.55rem .7rem; border:1px solid #dce5ea; background:#f8fafb; border-radius:4px; }
+    .echo-voice-inline-guide { margin-top:7px; color:#657985; text-align:right; font-size:.74rem; line-height:1.5; }
+    .echo-voice-inline-guide .oi { color:#41869a; margin-left:4px; }
+    .echo-voice-inline-guide code { color:#344b5a; font-family:Consolas,'Courier New',monospace; font-size:.72rem; white-space:normal; }
+    .echo-audio-list { margin-top:10px; padding:9px 10px; border:1px solid #dce5ea; border-radius:4px; background:#fff; }
+    .echo-audio-list-title { display:flex; align-items:center; gap:7px; margin-bottom:7px; color:#2d596b; font-weight:700; font-size:.86rem; }
+    .echo-audio-item { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:center; padding:7px 0; border-top:1px solid #edf0f2; }
+    .echo-audio-meta { color:#647987; font-size:.74rem; overflow-wrap:anywhere; }
+    .echo-audio-item audio { width:min(420px,100%); height:34px; }
+    .echo-audio-delete { width:32px; height:30px; padding:0; color:#a33; }
+    @@media (max-width:620px) { .echo-audio-item { grid-template-columns:1fr auto; } .echo-audio-item audio { grid-column:1 / -1; width:100%; } }
 </style>
 
-<div class="border rounded p-3 mb-3 bg-light" dir="rtl">
-    <div class="d-flex flex-wrap align-items-center gap-2">
-        @if (!_IsRecording)
-        {
-            <DxButton Text="🎙️ ضبط گزارش انگلیسی" RenderStyle="ButtonRenderStyle.Primary"
-                      Click="StartRecordingAsync" Enabled="@(!_IsProcessing)" />
-        }
-        else
-        {
-            <DxButton Text="⏹ پایان ضبط و تشخیص" RenderStyle="ButtonRenderStyle.Warning"
-                      Click="StopRecordingAsync" />
-        }
-        @if (!_IsProcessing && !_IsRecording)
-        {
-            <label for="EchoReportAudioUpload" class="btn btn-outline-secondary mb-0" style="cursor:pointer">
-                📁 بارگذاری فایل صوتی انگلیسی
-            </label>
-            <input id="EchoReportAudioUpload" type="file" accept="audio/*,.wav,.mp3,.m4a,.mp4,.webm,.ogg"
-                   style="display:none" @ref="_FileInput" @onchange="UploadChangedAsync" />
-        }
-        @if (_IsRecording)
-        {
-            <span class="badge bg-danger">در حال ضبط</span>
-        }
-        @if (_IsProcessing)
-        {
-            <span class="text-muted">@_Message</span>
-        }
-    </div>
+@if (!HideLauncher)
+{
+    <button type="button" class="echo-voice-open" title="دیکتهٔ صوتی گزارش اکو" aria-label="دیکتهٔ صوتی گزارش اکو" @onclick="OpenAsync"><span class="oi oi-microphone" aria-hidden="true"></span></button>
+}
+@if (!string.IsNullOrWhiteSpace(ApplySummary))
+{
+    <span class="small fw-bold text-success me-2">@ApplySummary</span>
+}
 
-    @if (!_IsRecording && !_IsProcessing && !string.IsNullOrWhiteSpace(_Message))
-    {
-        <div class="small mt-2 @(_IsError ? "text-danger" : "text-muted")">@_Message</div>
-    }
+@if (_Visible)
+{
+    <div class="echo-voice-backdrop" role="presentation">
+        <section class="echo-voice-dialog" role="dialog" aria-modal="true" aria-labelledby="echoVoiceTitle">
+            <header class="echo-voice-head">
+                <div>
+                    <h5 id="echoVoiceTitle">دیکتهٔ صوتی گزارش اکو</h5>
+                    <small>ضبط انگلیسی · بازبینی متن · اعمال انتخابی روی فرم</small>
+                </div>
+                <button class="echo-voice-close" type="button" title="بستن" aria-label="بستن" @onclick="CancelAsync" disabled="@_Processing">&times;</button>
+            </header>
 
-    @if (!string.IsNullOrWhiteSpace(_Transcript))
-    {
-        <div class="alert alert-light border mt-3 mb-0" dir="ltr">
-            <strong>Recognized report — review the changed fields before saving:</strong>
-            <div class="mt-1" style="white-space:pre-wrap">@_Transcript</div>
-            @if (!string.IsNullOrWhiteSpace(ApplySummary))
-            {
-                <div class="mt-2 fw-bold">@ApplySummary</div>
-            }
-        </div>
-    }
-    <div class="small text-muted mt-2" dir="ltr">
-        Speak in English, pause briefly between fields, and say the section plus field name when labels repeat (for example, “Aortic regurgitation severity: moderate”).
-        For dropdowns, use the exact option shown in the list, for example: “LV function: moderately reduced.” For checkboxes, state status explicitly: “IAS intact; ASD absent; PFO present.”
-        Green means a field/value matched and was applied—not clinically verified. Yellow means the named field had an unclear or invalid value and was not changed. Nothing is saved automatically; review the form before using Save.
+            <div class="echo-voice-body">
+                <div class="echo-voice-status mb-3">
+                    <div class="echo-voice-status-copy">
+                        <span class="echo-voice-dot @(_Recording ? "recording" : "")"></span>
+                        <span>@(_Processing ? _Message : _Recording ? "در حال ضبط؛ برای پایان روی توقف بزنید." : string.IsNullOrWhiteSpace(_Message) ? "آمادهٔ ضبط یا انتخاب فایل صوتی" : _Message)</span>
+                    </div>
+                    <div class="echo-voice-status-actions">
+                        @if (!_Recording)
+                        {
+                            <button type="button" class="btn btn-primary" title="شروع ضبط از میکروفون" @onclick="StartRecordingAsync" disabled="@_Processing"><span class="oi oi-microphone me-1" aria-hidden="true"></span> شروع ضبط</button>
+                        }
+                        else
+                        {
+                            <button type="button" class="btn btn-danger" title="توقف ضبط و ارسال برای تشخیص" @onclick="StopRecordingAsync"><span class="oi oi-media-stop me-1" aria-hidden="true"></span> توقف و تشخیص</button>
+                        }
+                        @if (!_Recording && !_Processing)
+                        {
+                            <label class="btn btn-outline-secondary mb-0" title="انتخاب فایل صوتی WAV یا فایل پشتیبانی‌شده" style="cursor:pointer">
+                                <span class="oi oi-folder me-1" aria-hidden="true"></span> انتخاب فایل صوتی
+                                <input type="file" accept="audio/*,.wav,.mp3,.m4a,.mp4,.webm,.ogg" @ref="_FileInput" @onchange="UploadChangedAsync" style="display:none" />
+                            </label>
+                        }
+                    </div>
+                </div>
+
+                <label class="form-label fw-bold" for="echoVoiceTranscript">متن تشخیص‌داده‌شده — پیش از اعمال قابل ویرایش است</label>
+                <textarea id="echoVoiceTranscript" class="echo-voice-transcript" @bind="_Transcript" placeholder="پس از ضبط، متن انگلیسی اینجا نمایش داده می‌شود…" disabled="@_Processing"></textarea>
+
+                <div class="echo-voice-inline-guide"><span class="oi oi-info" aria-hidden="true"></span>نمونه‌ها: عدد <code dir="ltr">LVEF 45 percent</code>، فهرست <code dir="ltr">LA size Normal LA Size</code>، بله/خیر <code dir="ltr">PFO present</code>، متن آزاد <code dir="ltr">Conclusion: Normal systolic function</code>؛ نام فیلد را واضح بگویید.</div>
+                <div class="alert alert-warning mt-2 mb-0 py-2" role="note">پیش از ثبت فرم، متن تشخیص‌داده‌شده و تمام مقادیر پزشکی را با صدای ضبط‌شده بازبینی و اصلاح کنید.</div>
+
+                @if (_HasPendingAudio && !string.IsNullOrWhiteSpace(_PendingAudioUrl))
+                {
+                    <div class="mt-2">
+                        <label class="form-label fw-bold">پخش صدای همین جلسه (تا زمان بازبودن پنجره)</label>
+                        <audio controls preload="metadata" src="@_PendingAudioUrl" style="width:100%" aria-label="پخش صدای موقت همین پنجره"></audio>
+                    </div>
+                }
+
+                @if (_SavedAudioItems.Count > 0)
+                {
+                    <section class="echo-audio-list" aria-label="صداهای ذخیره‌شدهٔ همین بیمار">
+                        <div class="echo-audio-list-title"><span class="oi oi-audio" aria-hidden="true"></span> فایل‌های صوتی این بیمار (@_SavedAudioItems.Count)</div>
+                        @foreach (var item in _SavedAudioItems)
+                        {
+                            <div class="echo-audio-item" @key="item.Eaid">
+                                <div>
+                                    <div class="echo-audio-meta">@item.FileName · @item.SizeKb.ToString("0.#") KB · @item.SavedAt</div>
+                                    <audio controls preload="none" src="@GetSavedAudioUrl(item.Eaid)" aria-label="پخش فایل صوتی اکو"></audio>
+                                </div>
+                                <button type="button" class="btn btn-outline-danger echo-audio-delete" title="حذف فایل صوتی" aria-label="حذف فایل صوتی" @onclick="() => DeleteSavedAudioAsync(item.Eaid)" disabled="@_Processing"><span class="oi oi-trash" aria-hidden="true"></span></button>
+                            </div>
+                        }
+                    </section>
+                }
+                else if (_AudioListLoaded)
+                {
+                    <div class="small text-muted mt-2"><span class="oi oi-audio" aria-hidden="true"></span> برای این بیمار فایل صوتی ذخیره‌شده‌ای وجود ندارد.</div>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(_Error))
+                {
+                    <div class="alert alert-danger mt-3 mb-0" role="alert">@_Error</div>
+                }
+            </div>
+
+            <footer class="echo-voice-footer">
+                <span class="small text-muted">@(_AudioSaved ? "فایل صوتی در AttFile ذخیره شد." : "")</span>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-outline-secondary" title="بستن پنجره و کنارگذاشتن متن/صوت موقت" @onclick="CancelAsync" disabled="@_Processing"><span class="oi oi-x me-1" aria-hidden="true"></span> انصراف</button>
+                    <button type="button" class="btn btn-success" title="اعمال فیلدهای قابل‌شناسایی؛ گزارش ذخیره نمی‌شود" @onclick="ApplyAsync" disabled="@(_Processing || _Recording || string.IsNullOrWhiteSpace(_Transcript))"><span class="oi oi-check me-1" aria-hidden="true"></span> اعمال متن روی فرم</button>
+                </div>
+            </footer>
+        </section>
     </div>
-</div>
+}
 
 @code {
     [Parameter] public EventCallback<string> OnTranscriptReady { get; set; }
     [Parameter] public string? ApplySummary { get; set; }
+    [Parameter] public bool HideLauncher { get; set; }
+
+    public Task OpenFromToolbarAsync() => OpenAsync();
+    [Parameter] public int EncID { get; set; }
+    [Parameter] public int PageID { get; set; }
+    [Parameter] public int UserPersID { get; set; }
 
     private IJSObjectReference? _Module;
     private ElementReference _FileInput;
     private DotNetObjectReference<EchoVoiceDraftInput>? _DotNetRef;
-    private bool _IsRecording;
-    private bool _IsProcessing;
-    private bool _IsError;
+    private bool _Visible;
+    private bool _Recording;
+    private bool _Processing;
+    private bool _SaveAudio = false;
+    private string _PendingAudioUrl = "";
+    private bool _AudioSaved;
+    private bool _HasPendingAudio;
+    private bool _AudioSaveFailed;
+    private bool _AudioListLoaded;
+    private List<SavedEchoAudioItem> _SavedAudioItems = new();
     private string _Message = "";
+    private string _Error = "";
     private string _Transcript = "";
 
     private async Task EnsureModuleAsync()
     {
-        _Module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/localLvefVoice.js");
+        _Module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/localLvefVoice.js?v=echo-voice-3");
         _DotNetRef ??= DotNetObjectReference.Create(this);
+    }
+
+    private async Task OpenAsync()
+    {
+        _Transcript = "";
+        _Error = "";
+        _Message = EncID > 0 && PageID > 0
+            ? ""
+            : "شناسهٔ مراجعه یا صفحه در این فرم در دسترس نیست؛ ضبط و اعمال متن ممکن است، اما ذخیرهٔ فایل صوتی غیرفعال است.";
+        _AudioSaved = false;
+        _SaveAudio = false;
+        _PendingAudioUrl = "";
+        _HasPendingAudio = false;
+        _AudioSaveFailed = false;
+        _Visible = true;
+        await EnsureModuleAsync();
+        await _Module!.InvokeVoidAsync("discardPendingEchoAudio");
+        await _Module.InvokeVoidAsync("clearEchoVoiceHighlights");
+    }
+
+    private async Task LoadSavedAudioAsync()
+    {
+        _AudioListLoaded = false;
+        _SavedAudioItems.Clear();
+        if (EncID <= 0) return;
+        try
+        {
+            await EnsureModuleAsync();
+            var json = await _Module!.InvokeAsync<string>("fetchSavedEchoAudioList", EncID);
+            _SavedAudioItems = JsonSerializer.Deserialize<List<SavedEchoAudioItem>>(json,
+                new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new();
+            _AudioListLoaded = true;
+        }
+        catch
+        {
+            _AudioListLoaded = true;
+            _Error = "فهرست صداهای ذخیره‌شده بارگذاری نشد.";
+        }
+    }
+
+    private string GetSavedAudioUrl(int eaid) => $"/api/localvoice/echo-audio/{eaid}?encID={EncID}";
+
+    private async Task DeleteSavedAudioAsync(int eaid)
+    {
+        if (_Module is null || _Processing) return;
+        _Error = "";
+        try
+        {
+            var deleted = await _Module.InvokeAsync<bool>("deleteSavedEchoAudio", eaid, EncID, UserPersID);
+            if (!deleted)
+            {
+                _Error = "حذف فایل انجام نشد؛ ممکن است محدودیت زمانی حذف گذشته باشد.";
+                return;
+            }
+            await LoadSavedAudioAsync();
+        }
+        catch
+        {
+            _Error = "حذف فایل صوتی انجام نشد.";
+        }
+    }
+
+    private sealed class SavedEchoAudioItem
+    {
+        public SavedEchoAudioItem() { }
+        public int Eaid { get; set; }
+        public string FileName { get; set; } = "";
+        public double SizeKb { get; set; }
+        public string SavedAt { get; set; } = "";
     }
 
     private async Task StartRecordingAsync()
     {
+        _Error = "";
+        if (_HasPendingAudio)
+        {
+            if (_SaveAudio)
+            {
+                await AutoSavePendingAudioAsync();
+                if (_HasPendingAudio) return;
+            }
+            else
+            {
+                if (_Module is not null) await _Module.InvokeVoidAsync("discardPendingEchoAudio");
+                _HasPendingAudio = false;
+            }
+        }
+        _Transcript = "";
+        _AudioSaved = false;
         try
         {
-            _Message = "";
-            _Transcript = "";
-            _IsError = false;
             await EnsureModuleAsync();
-            await _Module!.InvokeVoidAsync("clearEchoVoiceHighlights");
-            await _Module.InvokeVoidAsync("startRecording", _DotNetRef, "en");
-            _IsRecording = true;
-            _Message = "Say the field name, then its value. You can pause briefly between sections.";
+            await _Module!.InvokeVoidAsync("startRecording", _DotNetRef, "en");
+            _Recording = true;
+            _Message = "در حال ضبط…";
         }
         catch (Exception ex)
         {
-            _IsError = true;
-            _Message = "Microphone could not start. Check browser permission and HTTPS. " + ex.Message;
+            _Error = "میکروفون شروع نشد؛ مجوز مرورگر و HTTPS/localhost را بررسی کن. " + ex.Message;
         }
     }
 
     private async Task StopRecordingAsync()
     {
         if (_Module is null) return;
-        _IsRecording = false;
-        _IsProcessing = true;
-        _Message = "Preparing and transcribing the complete report locally…";
+        _Recording = false;
+        _Processing = true;
+        _Error = "";
+        _Message = "در حال تبدیل صوت و تشخیص گفتار…";
         try { await _Module.InvokeVoidAsync("stopRecording"); }
-        catch (Exception ex)
-        {
-            _IsProcessing = false;
-            _IsError = true;
-            _Message = "Could not stop recording: " + ex.Message;
-        }
+        catch (Exception ex) { _Processing = false; _Error = "ضبط متوقف نشد: " + ex.Message; }
     }
 
     private async Task UploadChangedAsync(ChangeEventArgs _)
     {
+        _Error = "";
+        if (_HasPendingAudio)
+        {
+            if (_SaveAudio)
+            {
+                await AutoSavePendingAudioAsync();
+                if (_HasPendingAudio) return;
+            }
+            else
+            {
+                if (_Module is not null) await _Module.InvokeVoidAsync("discardPendingEchoAudio");
+                _HasPendingAudio = false;
+            }
+        }
+        _Transcript = "";
+        _AudioSaved = false;
+        _Processing = true;
+        _Message = "در حال آماده‌سازی فایل صوتی…";
         try
         {
-            _Message = "Preparing selected audio file…";
-            _Transcript = "";
-            _IsError = false;
-            _IsProcessing = true;
             await EnsureModuleAsync();
-            await _Module!.InvokeVoidAsync("clearEchoVoiceHighlights");
-            await _Module.InvokeVoidAsync("transcribeSelectedFile", _FileInput, _DotNetRef, "en");
+            await _Module!.InvokeVoidAsync("transcribeSelectedFile", _FileInput, _DotNetRef, "en");
         }
         catch (Exception ex)
         {
-            _IsProcessing = false;
-            _IsError = true;
-            _Message = "Could not process the selected audio file: " + ex.Message;
+            _Processing = false;
+            _Error = "فایل صوتی پردازش نشد: " + ex.Message;
         }
     }
 
     [JSInvokable]
     public async Task OnVoiceStageChanged(string stage)
     {
-        _IsProcessing = true;
-        _IsError = false;
+        _Processing = true;
         _Message = stage;
         await InvokeAsync(StateHasChanged);
     }
@@ -148,37 +335,120 @@
     [JSInvokable]
     public async Task OnVoiceTextReceived(string transcript)
     {
-        _IsRecording = false;
-        _IsProcessing = false;
-        _IsError = false;
+        _Recording = false;
+        _Processing = false;
+        _Error = "";
         _Transcript = transcript?.Trim() ?? "";
-        if (string.IsNullOrWhiteSpace(_Transcript))
-        {
-            _Message = "No speech was recognized.";
-            await InvokeAsync(StateHasChanged);
-            return;
-        }
-        await OnTranscriptReady.InvokeAsync(_Transcript);
-        _Message = "Transcription complete. Explicitly recognized values were applied to the unsaved form; review before saving.";
+        _HasPendingAudio = true;
+        try { _PendingAudioUrl = await _Module!.InvokeAsync<string>("getPendingEchoAudioUrl"); } catch { _PendingAudioUrl = ""; }
+        _Message = string.IsNullOrWhiteSpace(_Transcript) ? (_SaveAudio ? "گفتاری تشخیص داده نشد؛ صوت ذخیره می‌شود." : "گفتاری تشخیص داده نشد.") : "تشخیص تمام شد؛ متن را بازبینی و در صورت نیاز ویرایش کن.";
         await InvokeAsync(StateHasChanged);
+        if (_SaveAudio) await AutoSavePendingAudioAsync();
     }
 
     [JSInvokable]
     public async Task OnVoiceError(string message)
     {
-        _IsRecording = false;
-        _IsProcessing = false;
-        _IsError = true;
-        _Message = message;
+        _Recording = false;
+        _Processing = false;
+        _Error = message;
+        _Message = "پردازش کامل نشد.";
+        try
+        {
+            await EnsureModuleAsync();
+            _HasPendingAudio = await _Module!.InvokeAsync<bool>("hasPendingEchoAudio");
+            if (_HasPendingAudio && _SaveAudio) await AutoSavePendingAudioAsync();
+        }
+        catch { }
         await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task AutoSavePendingAudioAsync()
+    {
+        if (_Processing || !_HasPendingAudio || !_SaveAudio) return;
+        if (EncID <= 0 || PageID <= 0)
+        {
+            _Error = "شناسهٔ مراجعه یا صفحه معتبر نیست؛ فایل ضبط‌شده ذخیره نشد.";
+            return;
+        }
+        _Processing = true;
+        _Error = "";
+        try
+        {
+            await EnsureModuleAsync();
+            var saved = await _Module!.InvokeAsync<bool>("savePendingEchoAudio", EncID, PageID, UserPersID);
+            if (!saved) throw new InvalidOperationException("سرور ذخیرهٔ صوت را تأیید نکرد.");
+            _AudioSaved = true;
+            _HasPendingAudio = false;
+            _AudioSaveFailed = false;
+            _Message = "فایل صوتی ذخیره شد؛ پنجره باز است و می‌توانید آن را پخش یا حذف کنید.";
+            await LoadSavedAudioAsync();
+        }
+        catch (Exception ex)
+        {
+            var shortError = ex.Message.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
+            _AudioSaveFailed = true;
+            _Error = "ذخیرهٔ صوت انجام نشد. " + shortError;
+        }
+        finally
+        {
+            _Processing = false;
+        }
+    }
+
+    private Task ApplyAsync() => ApplyCoreAsync();
+
+    private async Task ApplyCoreAsync()
+    {
+        var text = _Transcript.Trim();
+        if (string.IsNullOrWhiteSpace(text)) return;
+        if (_HasPendingAudio && _SaveAudio)
+            await AutoSavePendingAudioAsync();
+
+        _Processing = true;
+        if (!_AudioSaveFailed) _Error = "";
+        try
+        {
+            await EnsureModuleAsync();
+            await OnTranscriptReady.InvokeAsync(text);
+            _Transcript = "";
+            _AudioSaveFailed = false;
+            _Message = "متن روی فرم اعمال شد؛ پنجرهٔ صدا بسته می‌شود. برای ماندگاری تغییرها، فرم اکو را ذخیره کنید.";
+            await CancelAsync();
+        }
+        catch (Exception ex)
+        {
+            var shortError = ex.Message.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
+            _Error = "متن روی فرم اعمال نشد؛ فرم را بازبینی کنید و دوباره تلاش کنید. " + shortError;
+        }
+        finally
+        {
+            _Processing = false;
+        }
+    }
+
+    private async Task CancelAsync()
+    {
+        if (_Module is not null)
+        {
+            try { await _Module.InvokeVoidAsync("cancelRecordingAndDiscard"); } catch { }
+        }
+        _Recording = false;
+        _Processing = false;
+        _Visible = false;
+        _PendingAudioUrl = "";
+        _HasPendingAudio = false;
+        _Transcript = "";
+        _Error = "";
     }
 
     public async ValueTask DisposeAsync()
     {
-        _DotNetRef?.Dispose();
         if (_Module is not null)
         {
+            try { await _Module.InvokeVoidAsync("cancelRecordingAndDiscard"); } catch { }
             try { await _Module.DisposeAsync(); } catch { }
         }
+        _DotNetRef?.Dispose();
     }
 }
