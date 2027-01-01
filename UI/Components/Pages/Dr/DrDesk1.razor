@@ -1,4 +1,4 @@
-﻿@page "/DrDesk1"
+@page "/DrDesk1"
 @inject IJSRuntime JS
 
 
@@ -72,9 +72,11 @@
                                             {
                                                 var sfId = itemEncDocuments.ID;
                                                 var isservice = itemEncDocuments.IsService;
+                                                var isStandaloneAttachment = itemEncDocuments.IsStandaloneAttachment == 1;
 
                                                 <tr>
-                                                    <td class="text-primary p-2" role="button" @onclick="@(e => EncSpecialFormHistory(sfId))">
+                                                    <td class="text-primary p-2" role="button"
+                                                        @onclick="@(e => DocumentHistoryClick(sfId, isStandaloneAttachment))">
                                                         <small>@itemEncDocuments.Name</small>
                                                     </td>
                                                     <td/>
@@ -88,7 +90,10 @@
 
                                                         @if (itemEncDocuments.AttachCount > 0)
                                                         {
-                                                            <div class="badge rounded-pill bg-secondary" title="Attach">
+                                                            <div class="badge rounded-pill bg-secondary" title="Attach"
+                                                                 role="button"
+                                                                 @onclick="@(e => StandaloneAttachmentHistoryIfStandalone(isStandaloneAttachment, sfId))"
+                                                                 @onclick:stopPropagation="true">
                                                                 <small>@itemEncDocuments.AttachCount</small>
                                                             </div>
                                                         }

@@ -1,4 +1,4 @@
-﻿using BLL.Models;
+using BLL.Models;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 using UI.APK;
@@ -98,6 +98,29 @@ public partial class DrDesk1 : ComponentBase
 
         _AppDataState.EncCur.EncID = encid;
         _encSidebar.EncSearch(0);
+    }
+
+    private void DocumentHistoryClick(int id, bool isStandaloneAttachment)
+    {
+        if (isStandaloneAttachment)
+            StandaloneAttachmentHistory(id);
+        else
+            EncSpecialFormHistory(id);
+    }
+
+    private void StandaloneAttachmentHistoryIfStandalone(bool isStandaloneAttachment, int attTagID)
+    {
+        if (isStandaloneAttachment)
+            StandaloneAttachmentHistory(attTagID);
+    }
+
+    private void StandaloneAttachmentHistory(int attTagID)
+    {
+        drDesk.SFIDType = attTagID;
+        drDesk.FuncType = 6;
+        _DrDeskEncServiceHistory = _bllDrDesk.DrDeskStandaloneAttachmentHistoryCRUD(drDesk);
+        _ShowSFForms = false;
+        _showAttFile = false;
     }
 
     private void EncSpecialFormHistory(int sfId)
